@@ -19,7 +19,7 @@ export function CalendarSection() {
   return (
     <div className="flex flex-col gap-2.5">
       <label className="flex flex-col gap-1 text-[13px] text-muted">
-        Último día de cursada
+        Último día del horario de fin de año
         <input
           type="date"
           defaultValue={semesterEndsOn}

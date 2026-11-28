@@ -1,15 +1,32 @@
-import type { Block, BlockKind, Milestone, ScheduleKey } from "@/modules/settings";
-import { daysBetween, isWeekend, timeToMinutes, type DateKey } from "@/shared/lib/dates";
+import type { Block, BlockKind, Milestone, ScheduleKey, Settings } from "@/modules/settings";
+import { daysBetween, isWeekend, timeToMinutes, weekdayIndex, weekdayLong, type DateKey } from "@/shared/lib/dates";
 import type { DaySummary, ExtraBlock } from "./day-log";
 
-/** Qué horario corresponde a una fecha. */
-export function resolveSchedule(date: DateKey, semesterEndsOn: DateKey): ScheduleKey {
-  if (isWeekend(date)) return "weekend";
-  return date <= semesterEndsOn ? "semester" : "vacation";
+export interface DaySchedule {
+  key: ScheduleKey | "classes";
+  title: string;
+  blocks: Block[];
 }
 
-export const SCHEDULE_TITLES: Record<ScheduleKey, string> = {
-  semester: "Etapa: cierre de semestre",
+/**
+ * Qué horario corresponde a una fecha:
+ * - dentro de la cursada, el de ese día (el sábado solo si tiene bloques; si no, finde);
+ * - fines de semana, finde;
+ * - días de semana, fin de año hasta su último día y después vacaciones.
+ */
+export function scheduleForDate(date: DateKey, settings: Pick<Settings, "schedules" | "classWeek" | "calendar">): DaySchedule {
+  const weekday = weekdayIndex(date);
+  const season = settings.calendar.classSeason;
+  if (season && date >= season.startsOn && date <= season.endsOn && weekday <= 5) {
+    const blocks = settings.classWeek[weekday] ?? [];
+    if (weekday < 5 || blocks.length > 0) return { key: "classes", title: `Cursada · ${weekdayLong(date).toLowerCase()}`, blocks };
+  }
+  const key: ScheduleKey = isWeekend(date) ? "weekend" : date <= settings.calendar.semesterEndsOn ? "semester" : "vacation";
+  return { key, title: SCHEDULE_TITLES[key], blocks: settings.schedules[key] };
+}
+
+const SCHEDULE_TITLES: Record<ScheduleKey, string> = {
+  semester: "Etapa: fin de año",
   vacation: "Etapa: vacaciones",
   weekend: "Fin de semana",
 };

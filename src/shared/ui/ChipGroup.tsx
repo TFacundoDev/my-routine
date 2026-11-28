@@ -11,12 +11,14 @@ interface ChipGroupProps<T extends string | number> {
   onChange: (value: T) => void;
   label: string;
   className?: string;
+  /** Botones por fila. Por defecto, todos en una sola fila. */
+  columns?: number;
 }
 
 /** Selector de una opción entre varias, con botones de igual ancho. */
-export function ChipGroup<T extends string | number>({ options, value, onChange, label, className }: ChipGroupProps<T>) {
+export function ChipGroup<T extends string | number>({ options, value, onChange, label, className, columns }: ChipGroupProps<T>) {
   return (
-    <div role="group" aria-label={label} className={cn("grid gap-1.5", className)} style={{ gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))` }}>
+    <div role="group" aria-label={label} className={cn("grid gap-1.5", className)} style={{ gridTemplateColumns: `repeat(${columns ?? options.length}, minmax(0, 1fr))` }}>
       {options.map((option) => {
         const active = option.value === value;
         return (

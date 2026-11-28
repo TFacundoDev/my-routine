@@ -20,8 +20,7 @@ import {
   isBlockDone,
   parseKm,
   nextMilestone,
-  resolveSchedule,
-  SCHEDULE_TITLES,
+  scheduleForDate,
   type PlannedBlock,
 } from "../domain/day";
 import type { DayLog } from "../domain/day-log";
@@ -54,9 +53,9 @@ export function TodayScreen() {
   const [extraTitle, setExtraTitle] = useState("");
   const [extraTime, setExtraTime] = useState("11:00");
 
-  const schedule = settings ? resolveSchedule(date, settings.calendar.semesterEndsOn) : null;
+  const schedule = settings ? scheduleForDate(date, settings) : null;
   const plan = useMemo<PlannedBlock[]>(
-    () => (settings && schedule && log ? buildDayPlan(settings.schedules[schedule], log.extraBlocks) : []),
+    () => (settings && schedule && log ? buildDayPlan(schedule.blocks, log.extraBlocks) : []),
     [settings, schedule, log],
   );
   const skipped = new Set(log?.skippedBlockIds ?? []);
@@ -189,7 +188,7 @@ export function TodayScreen() {
       <ProgressBar value={doneCount} max={total} label="Avance del día" />
 
       <div className="mt-2 flex flex-col gap-0.5">
-        <span className="text-xs font-semibold text-muted">{SCHEDULE_TITLES[schedule]}</span>
+        <span className="text-xs font-semibold text-muted">{schedule.title}</span>
         {milestone && <span className="text-sm">{describeMilestone(milestone)}</span>}
       </div>
 
