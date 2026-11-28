@@ -4,25 +4,20 @@ import { useState } from "react";
 import { useSettings } from "@/modules/settings";
 import { cn } from "@/shared/lib/cn";
 import { minutesOfDay, todayKey } from "@/shared/lib/dates";
-import { Icon, PageHeader, ProgressBar, useToast } from "@/shared/ui";
-import { useChooseMeal, useMealChoices } from "../application/use-meals";
-import { currentMeal, findMeal, findOption, MEALS, proteinForDay, visibleOptions, type Meal } from "../domain/meals";
-import { MealSheet } from "./MealSheet";
+import { Icon, PageHeader, ProgressBar } from "@/shared/ui";
+import { useMealChoices } from "../application/use-meals";
+import { choiceName, choiceProtein, currentMeal, hasChoice, MEALS, proteinForDay, type Meal } from "../domain/meals";
+import { MealPicker } from "./MealPicker";
 
 export function NutritionScreen() {
   const date = todayKey();
-  const toast = useToast();
   const { data: choices = [] } = useMealChoices(date);
   const { data: settings } = useSettings();
-  const choose = useChooseMeal();
   const nowMeal = currentMeal(minutesOfDay(new Date()));
   const [openMeal, setOpenMeal] = useState<Meal | null>(null);
 
   const goal = settings?.goals.proteinGrams ?? 140;
   const protein = proteinForDay(choices);
-  const hidden = settings?.hiddenFoods ?? [];
-  const chosenKeyFor = (meal: Meal) => choices.find((c) => c.meal === meal)?.optionKey ?? null;
-  const openDef = openMeal ? findMeal(openMeal) : null;
 
   return (
     <div className="flex flex-col gap-2 pb-28">
@@ -31,7 +26,8 @@ export function NutritionScreen() {
 
       <ul className="flex flex-col gap-2">
         {MEALS.map((def) => {
-          const chosen = findOption(chosenKeyFor(def.meal));
+          const choice = choices.find((c) => c.meal === def.meal);
+          const chosen = hasChoice(choice) && choice ? { name: choiceName(choice), protein: choiceProtein(choice) } : null;
           const isNow = def.meal === nowMeal;
           return (
             <li key={def.meal}>
@@ -70,23 +66,7 @@ export function NutritionScreen() {
         })}
       </ul>
 
-      <MealSheet
-        def={openDef}
-        options={openDef ? visibleOptions(openDef, hidden) : []}
-        chosenKey={openMeal ? chosenKeyFor(openMeal) : null}
-        onClose={() => setOpenMeal(null)}
-        onChoose={(optionKey) => {
-          if (!openMeal) return;
-          const meal = openMeal;
-          const previous = chosenKeyFor(meal);
-          choose.mutate({ date, meal, optionKey });
-          setOpenMeal(null);
-          const name = findMeal(meal).name;
-          toast.showUndo(optionKey ? `${name}: ${findOption(optionKey)?.name}` : `${name} sin elegir`, () =>
-            choose.mutate({ date, meal, optionKey: previous }),
-          );
-        }}
-      />
+      <MealPicker date={date} meal={openMeal} onClose={() => setOpenMeal(null)} />
     </div>
   );
 }

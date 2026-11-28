@@ -133,8 +133,41 @@ export const mealChoiceSchema = baseEntitySchema.extend({
   date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
   meal: mealSchema,
   optionKey: z.string().nullable(),
+  /** Algo que no está en las opciones, escrito a mano. */
+  customName: z.string().nullable().default(null),
+  customProtein: z.number().int().min(0).max(300).nullable().default(null),
 });
 export type MealChoice = z.infer<typeof mealChoiceSchema>;
+
+/** Lo que se elige para una comida: una opción de la lista u otra cosa escrita a mano. */
+export type MealPick = { optionKey: string } | { customName: string; customProtein: number | null };
+
+type ChoiceFields = Pick<MealChoice, "optionKey" | "customName" | "customProtein">;
+
+export function hasChoice(choice: Partial<ChoiceFields> | undefined): boolean {
+  return Boolean(choice?.optionKey || choice?.customName);
+}
+
+export function choiceName(choice: Partial<ChoiceFields> | undefined): string | null {
+  if (!choice) return null;
+  return choice.customName ?? findOption(choice.optionKey ?? null)?.name ?? null;
+}
+
+export function choiceProtein(choice: Partial<ChoiceFields>): number {
+  if (choice.customName) return choice.customProtein ?? 0;
+  return findOption(choice.optionKey ?? null)?.protein ?? 0;
+}
+
+/** Qué comida es un bloque del horario según su nombre ("Cena y postre" cuenta como cena). */
+export function mealFromTitle(title: string): Meal | null {
+  const t = title.toLowerCase();
+  if (t.includes("desayuno")) return "breakfast";
+  if (t.includes("almuerzo")) return "lunch";
+  if (t.includes("merienda")) return "snack";
+  if (t.includes("cena")) return "dinner";
+  if (t.includes("postre")) return "dessert";
+  return null;
+}
 
 export function findMeal(meal: Meal): MealDef {
   return MEALS.find((m) => m.meal === meal) ?? MEALS[0]!;
@@ -150,8 +183,8 @@ export function findOption(key: string | null): MealOption | undefined {
 }
 
 /** Proteína de lo que se anotó en el día. */
-export function proteinForDay(choices: Pick<MealChoice, "optionKey">[]): number {
-  return choices.reduce((sum, c) => sum + (findOption(c.optionKey)?.protein ?? 0), 0);
+export function proteinForDay(choices: Partial<ChoiceFields>[]): number {
+  return choices.reduce((sum, c) => sum + choiceProtein(c), 0);
 }
 
 export function visibleOptions(def: MealDef, hiddenFoods: readonly string[]): MealOption[] {

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { categoryLabel, useEnglishDay } from "@/modules/english";
 import { useWorkoutProgress } from "@/modules/gym";
+import { choiceName, hasChoice, MealPicker, mealFromTitle, useMealChoices, type Meal } from "@/modules/nutrition";
 import { useBackupReminder, useDownloadBackup, useSettings, type BlockKind } from "@/modules/settings";
 import { useNow } from "@/shared/hooks/use-now";
 import { formatClock, formatDayShort, minutesOfDay, todayKey } from "@/shared/lib/dates";
@@ -41,6 +42,8 @@ export function TodayScreen() {
   const updateDay = useUpdateDay(date);
   const workout = useWorkoutProgress(date);
   const english = useEnglishDay(date, settings?.goals.englishMinutes ?? 60);
+  const { data: mealChoices = [] } = useMealChoices(date);
+  const [mealFor, setMealFor] = useState<Meal | null>(null);
   const backup = useBackupReminder();
   const downloadBackup = useDownloadBackup();
   const [optionsFor, setOptionsFor] = useState<PlannedBlock | null>(null);
@@ -68,7 +71,13 @@ export function TodayScreen() {
     }
     return null;
   };
-  const autoDone = new Set(counted.filter((b) => progressFor(b.kind)?.complete).map((b) => b.id));
+  // Las comidas se marcan solas cuando anotás qué comiste.
+  const mealOf = (block: PlannedBlock): Meal | null => (block.kind === "meal" ? mealFromTitle(block.title) : null);
+  const mealChoice = (block: PlannedBlock) => {
+    const meal = mealOf(block);
+    return meal ? mealChoices.find((c) => c.meal === meal && hasChoice(c)) : undefined;
+  };
+  const autoDone = new Set(counted.filter((b) => progressFor(b.kind)?.complete || mealChoice(b)).map((b) => b.id));
   const manualDone = new Set(log?.doneBlockIds ?? []);
   const doneCount = counted.filter((b) => isBlockDone(b, manualDone, autoDone)).length;
   const total = counted.length;
@@ -89,6 +98,12 @@ export function TodayScreen() {
   if (!settings || !log || !schedule) return <p className="pt-10 text-sm text-muted">Cargando…</p>;
 
   const toggle = (block: PlannedBlock) => {
+    // Una comida se marca anotando qué comiste.
+    const meal = mealOf(block);
+    if (meal) {
+      setMealFor(meal);
+      return;
+    }
     const wasDone = isBlockDone(block, manualDone, autoDone);
     if (wasDone && autoDone.has(block.id) && !manualDone.has(block.id)) {
       toast.show({ message: "Se marcó solo al completarlo. Cambialo desde su pestaña." });
@@ -211,7 +226,13 @@ export function TodayScreen() {
             block={block}
             done={!skipped.has(block.id) && isBlockDone(block, manualDone, autoDone)}
             skipped={skipped.has(block.id)}
-            detail={block.kind === "run" && manualDone.has(block.id) && !skipped.has(block.id) ? formatKm(log.runKm ?? settings.goals.runKm) : null}
+            detail={
+              skipped.has(block.id)
+                ? null
+                : block.kind === "run" && manualDone.has(block.id)
+                  ? formatKm(log.runKm ?? settings.goals.runKm)
+                  : choiceName(mealChoice(block))
+            }
             current={block.id === current}
             progress={progressFor(block.kind)}
             link={LINKS[block.kind] ?? null}
@@ -263,6 +284,8 @@ export function TodayScreen() {
           </div>
         )}
       </Sheet>
+
+      <MealPicker date={date} meal={mealFor} onClose={() => setMealFor(null)} />
 
       <Sheet open={runFor !== null} onClose={() => setRunFor(null)} title="¿Cuántos km corriste?">
         {runFor && (
