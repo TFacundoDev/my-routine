@@ -10,12 +10,12 @@ describe("registro del día (local)", () => {
     await Promise.all([
       repo.update("2026-11-30", (l) => ({ ...l, doneBlockIds: [...l.doneBlockIds, "desayuno"] })),
       repo.update("2026-11-30", (l) => ({ ...l, summary: { done: 1, total: 9, ranKm: 0 } })),
-      repo.update("2026-11-30", (l) => ({ ...l, energy: 4 })),
+      repo.update("2026-11-30", (l) => ({ ...l, runKm: 3 })),
     ]);
     const log = await repo.getOrCreate("2026-11-30");
     expect(log.doneBlockIds).toEqual(["desayuno"]);
     expect(log.summary?.total).toBe(9);
-    expect(log.energy).toBe(4);
+    expect(log.runKm).toBe(3);
   });
 
   it("crea el día una sola vez aunque se pida en paralelo", async () => {

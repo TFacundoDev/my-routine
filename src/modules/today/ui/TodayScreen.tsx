@@ -19,13 +19,13 @@ import {
   formatKm,
   isBlockDone,
   parseKm,
+  describeDaysLeft,
   nextMilestone,
+  upcomingMilestones,
   scheduleForDate,
   type PlannedBlock,
 } from "../domain/day";
-import type { DayLog } from "../domain/day-log";
 import { BlockRow, type BlockProgress } from "./BlockRow";
-import { CheckinCard } from "./CheckinCard";
 
 const LINKS: Partial<Record<BlockKind, { href: string; tone: "accent" | "gym" }>> = {
   english: { href: "/aprender/ingles", tone: "accent" },
@@ -46,6 +46,7 @@ export function TodayScreen() {
   const [mealFor, setMealFor] = useState<Meal | null>(null);
   const backup = useBackupReminder();
   const downloadBackup = useDownloadBackup();
+  const [datesOpen, setDatesOpen] = useState(false);
   const [optionsFor, setOptionsFor] = useState<PlannedBlock | null>(null);
   const [runFor, setRunFor] = useState<PlannedBlock | null>(null);
   const [kmText, setKmText] = useState("");
@@ -84,6 +85,7 @@ export function TodayScreen() {
   const ranKm = counted.some((b) => b.kind === "run" && isBlockDone(b, manualDone, autoDone)) ? (log?.runKm ?? settings?.goals.runKm ?? 0) : 0;
   const current = currentBlockId(counted, minutesOfDay(now));
   const milestone = settings ? nextMilestone(date, settings.calendar.milestones) : null;
+  const upcoming = settings ? upcomingMilestones(date, settings.calendar.milestones) : [];
 
   // Guarda el resumen del día para que Progreso no tenga que recalcularlo.
   const summaryKey = `${doneCount}/${total}/${ranKm}`;
@@ -140,12 +142,6 @@ export function TodayScreen() {
     toast.showUndo(`Corriste ${formatKm(km)}`, () => updateDay.mutate((l) => ({ ...l, ...previous })));
   };
 
-  const setCheckin = (patch: Partial<Pick<DayLog, "sleepOk" | "energy">>) => {
-    const next = { sleepOk: log.sleepOk, energy: log.energy, ...patch };
-    updateDay.mutate((l) => ({ ...l, ...patch }));
-    if (next.sleepOk !== null && next.energy !== null) toast.show({ message: "Anotado, ¡buen día!" });
-  };
-
   const setSkipped = (block: PlannedBlock, skip: boolean) => {
     const previous = { skippedBlockIds: log.skippedBlockIds, doneBlockIds: log.doneBlockIds };
     updateDay.mutate((l) => ({
@@ -189,14 +185,40 @@ export function TodayScreen() {
 
       <div className="mt-2 flex flex-col gap-0.5">
         <span className="text-xs font-semibold text-muted">{schedule.title}</span>
-        {milestone && <span className="text-sm">{describeMilestone(milestone)}</span>}
+        {milestone && (
+          <button
+            type="button"
+            aria-expanded={datesOpen}
+            aria-controls="upcoming-dates"
+            onClick={() => setDatesOpen((o) => !o)}
+            className="-ml-1 flex min-h-9 cursor-pointer items-center gap-1 self-start rounded-lg px-1 text-left text-sm"
+          >
+            {describeMilestone(milestone)}
+            <Icon name={datesOpen ? "chevronUp" : "chevronDown"} size={16} className="text-muted" />
+            <span className="sr-only">{datesOpen ? "Ocultar próximas fechas" : "Ver próximas fechas"}</span>
+          </button>
+        )}
+        {datesOpen && (
+          <ul id="upcoming-dates" aria-label="Próximas fechas" className="mt-1 flex flex-col gap-1.5 rounded-2xl bg-surface p-3">
+            {upcoming.map((m) => (
+              <li key={`${m.date}-${m.label}`} className="flex items-baseline justify-between gap-3 text-sm">
+                <span className="min-w-0">
+                  <span className="mr-2 text-muted">{formatDayShort(m.date)}</span>
+                  {m.label}
+                </span>
+                <span className="flex-none text-[13px] font-semibold text-muted">{describeDaysLeft(m.days)}</span>
+              </li>
+            ))}
+            <li>
+              <Link href="/ajustes" className="text-[13px] text-accent">
+                Editar fechas en Ajustes
+              </Link>
+            </li>
+          </ul>
+        )}
       </div>
 
       <div className="mt-1 flex flex-col gap-2">
-        {(log.sleepOk === null || log.energy === null) && (
-          <CheckinCard sleepOk={log.sleepOk} energy={log.energy} onSleep={(ok) => setCheckin({ sleepOk: ok })} onEnergy={(n) => setCheckin({ energy: n })} />
-        )}
-
         {backup.visible && (
           <section aria-label="Aviso de respaldo" className="flex flex-col gap-2 rounded-2xl bg-warn-soft px-3.5 py-3 text-warn-ink">
             <p className="text-sm">
