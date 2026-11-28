@@ -23,10 +23,9 @@ export function useUpdateDay(date: string) {
   const client = useQueryClient();
   const key = todayKeys.day(date);
   return useMutation({
-    mutationFn: async (update: (log: DayLog) => DayLog) => {
-      const repo = getDayLogRepository();
-      return repo.save(update(await repo.getOrCreate(date)));
-    },
+    // Mismo scope = los cambios del día se aplican de a uno, en orden.
+    scope: { id: `day-${date}` },
+    mutationFn: (update: (log: DayLog) => DayLog) => getDayLogRepository().update(date, update),
     onMutate: async (update) => {
       await client.cancelQueries({ queryKey: key });
       const previous = client.getQueryData<DayLog>(key);

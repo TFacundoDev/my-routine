@@ -1,4 +1,5 @@
 import { createEntity, touch } from "@/shared/domain/entity";
+import { getDb } from "@/shared/infrastructure/db";
 import { LocalTable } from "@/shared/infrastructure/local-table";
 import { dayLogSchema, type DayLog } from "../domain/day-log";
 import type { DayLogRepository } from "./day-log.repository";
@@ -37,5 +38,15 @@ export class LocalDayLogRepository implements DayLogRepository {
 
   save(log: DayLog): Promise<DayLog> {
     return this.table.put(touch(log, {}));
+  }
+
+  async update(date: string, updater: (log: DayLog) => DayLog): Promise<DayLog> {
+    await this.getOrCreate(date);
+    const db = getDb();
+    return db.transaction("rw", db.dayLogs, async () => {
+      const current = (await this.table.where("date", date))[0];
+      if (!current) throw new Error(`No existe el registro del día ${date}`);
+      return this.table.put(touch(updater(current), {}));
+    });
   }
 }
