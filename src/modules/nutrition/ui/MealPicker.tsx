@@ -20,8 +20,21 @@ const toPick = (choice: MealChoice | undefined): MealPick | null => {
   return null;
 };
 
-/** Panel para anotar qué comiste en una comida: una opción de la lista u otra cosa. */
+/** Panel que sube desde abajo (celular) para anotar qué comiste en una comida. */
 export function MealPicker({ date, meal, onClose }: MealPickerProps) {
+  const def = meal ? findMeal(meal) : null;
+  return (
+    <Sheet open={def !== null} onClose={onClose} title={def?.name ?? ""}>
+      {meal && <MealOptions key={meal} date={date} meal={meal} onDone={onClose} scroll />}
+    </Sheet>
+  );
+}
+
+/**
+ * Las opciones de una comida: elegir una de la lista u otra cosa escrita a mano.
+ * En el celular va dentro del panel; en la compu, directo en la pantalla.
+ */
+export function MealOptions({ date, meal, onDone, scroll = false }: { date: string; meal: Meal; onDone: () => void; scroll?: boolean }) {
   const toast = useToast();
   const { data: choices = [] } = useMealChoices(date);
   const { data: settings } = useSettings();
@@ -30,19 +43,18 @@ export function MealPicker({ date, meal, onClose }: MealPickerProps) {
   const [customName, setCustomName] = useState("");
   const [customProtein, setCustomProtein] = useState("");
 
-  const def = meal ? findMeal(meal) : null;
-  const current = meal ? choices.find((c) => c.meal === meal) : undefined;
-  const options = def ? visibleOptions(def, settings?.hiddenFoods ?? []) : [];
+  const def = findMeal(meal);
+  const current = choices.find((c) => c.meal === meal);
+  const options = visibleOptions(def, settings?.hiddenFoods ?? []);
 
   const close = () => {
     setCustomOpen(false);
     setCustomName("");
     setCustomProtein("");
-    onClose();
+    onDone();
   };
 
   const save = (pick: MealPick | null) => {
-    if (!meal || !def) return;
     const previous = toPick(current);
     choose.mutate({ date, meal, pick });
     close();
@@ -54,9 +66,7 @@ export function MealPicker({ date, meal, onClose }: MealPickerProps) {
   const proteinValid = parsedProtein === null || (Number.isInteger(parsedProtein) && parsedProtein >= 0 && parsedProtein <= 300);
 
   return (
-    <Sheet open={def !== null} onClose={close} title={def?.name ?? ""}>
-      {def && (
-        <div className="-mx-1 flex max-h-[70dvh] flex-col gap-2 overflow-y-auto px-1 pb-1">
+        <div className={cn("flex flex-col gap-2", scroll && "-mx-1 max-h-[70dvh] overflow-y-auto px-1 pb-1")}>
           <p className="flex-none text-[13px] text-muted">
             {def.tip} Meta: ~{def.target} g de proteína.
           </p>
@@ -129,8 +139,6 @@ export function MealPicker({ date, meal, onClose }: MealPickerProps) {
             </button>
           )}
         </div>
-      )}
-    </Sheet>
   );
 }
 

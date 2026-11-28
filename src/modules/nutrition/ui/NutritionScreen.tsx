@@ -4,10 +4,11 @@ import { useState } from "react";
 import { useSettings } from "@/modules/settings";
 import { cn } from "@/shared/lib/cn";
 import { minutesOfDay, todayKey } from "@/shared/lib/dates";
-import { Icon, PageHeader, ProgressBar } from "@/shared/ui";
+import { useIsDesktop } from "@/shared/hooks/use-media-query";
+import { Icon, MasterDetail, MasterItem, PageHeader, ProgressBar } from "@/shared/ui";
 import { useMealChoices } from "../application/use-meals";
-import { choiceName, choiceProtein, currentMeal, hasChoice, MEALS, proteinForDay, type Meal } from "../domain/meals";
-import { MealPicker } from "./MealPicker";
+import { choiceName, choiceProtein, currentMeal, findMeal, hasChoice, MEALS, proteinForDay, type Meal } from "../domain/meals";
+import { MealOptions, MealPicker } from "./MealPicker";
 
 export function NutritionScreen() {
   const date = todayKey();
@@ -15,6 +16,9 @@ export function NutritionScreen() {
   const { data: settings } = useSettings();
   const nowMeal = currentMeal(minutesOfDay(new Date()));
   const [openMeal, setOpenMeal] = useState<Meal | null>(null);
+  const isDesktop = useIsDesktop();
+  // En la compu siempre hay una comida elegida: la que tocaste o la que corresponde ahora.
+  const desktopMeal = openMeal ?? nowMeal;
 
   const goal = settings?.goals.proteinGrams ?? 140;
   const protein = proteinForDay(choices);
@@ -30,18 +34,56 @@ export function NutritionScreen() {
         <PageHeader eyebrow="Lo que comiste hoy" title="Comida" />
       </div>
 
-      <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_300px] lg:items-start lg:gap-6">
-      <aside className="hidden flex-col gap-2 rounded-2xl bg-surface p-4 lg:sticky lg:top-6 lg:order-2 lg:flex" aria-label="Proteína de hoy">
-        <span className="text-[13px] font-medium text-muted">Proteína de hoy</span>
-        <span className="font-display text-[32px] font-bold leading-none">
-          {protein} g <span className="text-[15px] font-medium text-muted">de {goal} g</span>
-        </span>
-        <ProgressBar value={protein} max={goal} label="Proteína del día" className="h-2" />
-        <span className="text-[13px] text-muted">{protein >= goal ? "Llegaste a la meta de hoy." : `Te faltan ${goal - protein} g para la meta.`}</span>
-      </aside>
-
-      <ul className="flex flex-col gap-2 lg:order-1">
-        {MEALS.map((def) => {
+      {isDesktop ? (
+        // Compu: la proteína y las comidas a la izquierda; las opciones de la elegida a la derecha, sin ventana.
+        <MasterDetail
+          listWidth="320px"
+          list={
+            <>
+              <section className="mb-2 flex flex-col gap-2 rounded-2xl bg-surface p-4" aria-label="Proteína de hoy">
+                <span className="text-[13px] font-medium text-muted">Proteína de hoy</span>
+                <span className="font-display text-[28px] font-bold leading-none">
+                  {protein} g <span className="text-[15px] font-medium text-muted">de {goal} g</span>
+                </span>
+                <ProgressBar value={protein} max={goal} label="Proteína del día" className="h-2" />
+                <span className="text-[13px] text-muted">{protein >= goal ? "Llegaste a la meta de hoy." : `Te faltan ${goal - protein} g para la meta.`}</span>
+              </section>
+              {MEALS.map((def) => {
+                const choice = choices.find((c) => c.meal === def.meal);
+                const chosen = hasChoice(choice) && choice ? { name: choiceName(choice), protein: choiceProtein(choice) } : null;
+                return (
+                  <MasterItem
+                    key={def.meal}
+                    title={
+                      <span className="flex items-center gap-2">
+                        {def.name}
+                        {def.meal === nowMeal && <span className="text-[11px] font-bold tracking-wider text-accent">AHORA</span>}
+                      </span>
+                    }
+                    subtitle={chosen ? chosen.name : `Elegir · meta ~${def.target} g`}
+                    active={def.meal === desktopMeal}
+                    onSelect={() => setOpenMeal(def.meal)}
+                    leading={
+                      <span aria-hidden="true" className={cn("flex size-8 items-center justify-center rounded-full", chosen ? "bg-ok text-white" : "bg-bg text-muted")}>
+                        <Icon name={chosen ? "check" : "food"} size={16} strokeWidth={chosen ? 3 : 2} />
+                      </span>
+                    }
+                    trailing={chosen && <span className="text-sm font-semibold">{chosen.protein} g</span>}
+                  />
+                );
+              })}
+            </>
+          }
+        >
+          <section aria-labelledby="meal-title" className="flex flex-col gap-3 rounded-2xl bg-surface p-5">
+            <h2 id="meal-title" className="font-display text-xl font-bold">
+              {findMeal(desktopMeal).name}
+            </h2>
+            <MealOptions key={desktopMeal} date={date} meal={desktopMeal} onDone={() => undefined} />
+          </section>
+        </MasterDetail>
+      ) : (
+      <ul className="flex flex-col gap-2">        {MEALS.map((def) => {
           const choice = choices.find((c) => c.meal === def.meal);
           const chosen = hasChoice(choice) && choice ? { name: choiceName(choice), protein: choiceProtein(choice) } : null;
           const isNow = def.meal === nowMeal;
@@ -81,9 +123,9 @@ export function NutritionScreen() {
           );
         })}
       </ul>
-      </div>
+      )}
 
-      <MealPicker date={date} meal={openMeal} onClose={() => setOpenMeal(null)} />
+      {!isDesktop && <MealPicker date={date} meal={openMeal} onClose={() => setOpenMeal(null)} />}
     </div>
   );
 }
