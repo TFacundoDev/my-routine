@@ -1,13 +1,14 @@
 "use client";
 
 import { useState } from "react";
-import { Button, Fab, PageHeader, Sheet, useToast } from "@/shared/ui";
+import { Button, Fab, PageHeader, Sheet, useToast, useConfirm } from "@/shared/ui";
 import { useLearning, useLearningActions } from "../application/use-learning";
 import { InboxPanel } from "./InboxPanel";
 import { TopicCard } from "./TopicCard";
 
 export function LearningScreen() {
   const toast = useToast();
+  const confirm = useConfirm();
   const { data } = useLearning();
   const actions = useLearningActions();
   const [inboxOpen, setInboxOpen] = useState(false);
@@ -41,7 +42,8 @@ export function LearningScreen() {
         topics={topics}
         open={inboxOpen}
         onToggle={() => setInboxOpen((o) => !o)}
-        onDiscard={(item) => {
+        onDiscard={async (item) => {
+          if (!(await confirm({ title: `¿Descartar «${item.title}»?`, message: "Se borra de la bandeja.", confirmLabel: "Descartar" }))) return;
           actions.deleteInbox.mutate(item.id);
           toast.showUndo("Descartado", () => actions.restore.mutate({ kind: "inbox", id: item.id }));
         }}
@@ -121,13 +123,17 @@ export function LearningScreen() {
           open={openTopic === topic.id}
           onToggle={() => setOpenTopic((id) => (id === topic.id ? null : topic.id))}
           onSaveItem={(item) => actions.saveItem.mutate(item)}
-          onDeleteItem={(item) => {
+          onDeleteItem={async (item) => {
+            if (!(await confirm({ title: `¿Quitar «${item.title}»?`, message: `Se borra del tema ${topic.name}.`, confirmLabel: "Quitar" }))) return;
             actions.deleteItem.mutate(item.id);
             toast.showUndo(`«${item.title}» quitado`, () => actions.restore.mutate({ kind: "item", id: item.id }));
           }}
           onAddItem={(title) => actions.addItem.mutate({ topicId: topic.id, title })}
           onSaveNotes={(notes) => actions.saveTopic.mutate({ ...topic, notes })}
-          onDeleteTopic={() => {
+          onDeleteTopic={async () => {
+            const count = items.filter((i) => i.topicId === topic.id).length;
+            const message = count > 0 ? `Se borra junto con sus ${count} ${count === 1 ? "concepto" : "conceptos"}.` : undefined;
+            if (!(await confirm({ title: `¿Eliminar el tema «${topic.name}»?`, message }))) return;
             actions.deleteTopic.mutate(topic.id);
             toast.showUndo(`Tema «${topic.name}» eliminado`, () => actions.restore.mutate({ kind: "topic", id: topic.id }));
           }}

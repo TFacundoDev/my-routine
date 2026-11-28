@@ -1,6 +1,7 @@
 export { Button, type ButtonProps } from "./Button";
 export { CheckButton } from "./CheckButton";
 export { ChipGroup } from "./ChipGroup";
+export { ConfirmProvider, useConfirm, type ConfirmOptions } from "./Confirm";
 export { Disclosure } from "./Disclosure";
 export { Fab } from "./Fab";
 export { BareInput, TextAreaField, TextField } from "./fields";

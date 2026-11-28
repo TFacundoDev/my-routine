@@ -2,7 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { getMealChoiceRepository } from "../data";
-import { proteinForDay, type Meal } from "../domain/meals";
+import { hasChoice, proteinForDay, type Meal, type MealPick } from "../domain/meals";
 
 export const nutritionKeys = {
   all: ["nutrition"] as const,
@@ -18,8 +18,8 @@ export function useChooseMeal() {
   const client = useQueryClient();
   return useMutation({
     scope: { id: "meal-choices" },
-    mutationFn: ({ date, meal, optionKey }: { date: string; meal: Meal; optionKey: string | null }) =>
-      getMealChoiceRepository().choose(date, meal, optionKey),
+    mutationFn: ({ date, meal, pick }: { date: string; meal: Meal; pick: MealPick | null }) =>
+      getMealChoiceRepository().choose(date, meal, pick),
     onSuccess: () => client.invalidateQueries({ queryKey: nutritionKeys.all }),
   });
 }
@@ -33,7 +33,7 @@ export function useProteinAverage(from: string, to: string): number | null | und
   if (!data) return undefined;
   const byDate = new Map<string, typeof data>();
   for (const c of data) byDate.set(c.date, [...(byDate.get(c.date) ?? []), c]);
-  const days = [...byDate.values()].filter((choices) => choices.some((c) => c.optionKey));
+  const days = [...byDate.values()].filter((choices) => choices.some(hasChoice));
   if (days.length === 0) return null;
   return Math.round(days.reduce((sum, choices) => sum + proteinForDay(choices), 0) / days.length);
 }

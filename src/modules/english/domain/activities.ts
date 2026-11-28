@@ -1,3 +1,5 @@
+import type { EnglishSession } from "./english";
+
 export type ActivityCategory = "listening" | "speaking" | "vocabulary";
 
 export interface Activity {
@@ -29,3 +31,25 @@ export const ACTIVITIES: Activity[] = [
   { key: "practice-words", category: "vocabulary", title: "Practicar mis palabras", minutes: 10, how: "Tocá Practicar y repasá las tarjetas.", why: "no olvidar lo que ya anotaste" },
   { key: "interview-phrases", category: "vocabulary", title: "Frases para entrevistas", minutes: 10, how: "Aprendé 3 frases para contar tu experiencia y tus proyectos.", why: "tener respuestas listas" },
 ];
+
+export interface EnglishDay {
+  minutes: number;
+  goal: number;
+  /** Tipos de práctica que todavía no se hicieron hoy. */
+  missing: ActivityCategory[];
+  /** Cumplido: llegó a la meta de minutos e hizo al menos una actividad de cada tipo. */
+  complete: boolean;
+  /** Actividades ya hechas hoy. */
+  doneKeys: ReadonlySet<string>;
+}
+
+export function englishDay(sessions: Pick<EnglishSession, "activityKey" | "minutes">[], goal: number): EnglishDay {
+  const minutes = sessions.reduce((sum, s) => sum + s.minutes, 0);
+  const done = new Set(sessions.map((s) => ACTIVITIES.find((a) => a.key === s.activityKey)?.category));
+  const missing = CATEGORIES.map((c) => c.value).filter((c) => !done.has(c));
+  return { minutes, goal, missing, complete: minutes >= goal && missing.length === 0, doneKeys: new Set(sessions.map((s) => s.activityKey)) };
+}
+
+export function categoryLabel(category: ActivityCategory): string {
+  return CATEGORIES.find((c) => c.value === category)?.label ?? category;
+}

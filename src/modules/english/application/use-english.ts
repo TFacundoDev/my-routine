@@ -2,6 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { getEnglishRepository } from "../data";
+import { englishDay, type EnglishDay } from "../domain/activities";
 import { minutesOn, type Word } from "../domain/english";
 
 export const englishKeys = {
@@ -18,16 +19,25 @@ export function useEnglishMinutesBetween(from: string, to: string): number | und
   return data ? minutesOn(data) : undefined;
 }
 
-/** Minutos de inglés del día, para la barra de Hoy. */
-export function useEnglishMinutes(date: string): number | undefined {
-  return useEnglishMinutesBetween(date, date);
+/** Cómo va el inglés del día: minutos y tipos de práctica que faltan. */
+export function useEnglishDay(date: string, goal: number): EnglishDay | undefined {
+  const { data } = useQuery({
+    queryKey: englishKeys.sessions(date, date),
+    queryFn: () => getEnglishRepository().sessionsBetween(date, date),
+  });
+  return data ? englishDay(data, goal) : undefined;
 }
 
-export function useLogEnglish() {
+/** Marca o desmarca una actividad de inglés del día. */
+export function useToggleEnglish() {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: ({ date, activityKey, minutes }: { date: string; activityKey: string; minutes: number }) =>
-      getEnglishRepository().logSession(date, activityKey, minutes),
+    scope: { id: "english-sessions" },
+    mutationFn: async ({ date, activityKey, minutes, done }: { date: string; activityKey: string; minutes: number; done: boolean }) => {
+      const repo = getEnglishRepository();
+      if (done) await repo.logSession(date, activityKey, minutes);
+      else await repo.removeSessions(date, activityKey);
+    },
     onSuccess: () => client.invalidateQueries({ queryKey: ["english", "sessions"] }),
   });
 }

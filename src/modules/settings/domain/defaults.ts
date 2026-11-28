@@ -44,7 +44,9 @@ export function defaultSettings(now: Date = new Date()): Settings {
         block("w-dinner", "21:00", "Cena y postre", "meal"),
       ],
     },
+    classWeek: [[], [], [], [], [], []],
     calendar: {
+      classSeason: null,
       semesterEndsOn: "2026-12-18",
       milestones: [
         { date: "2026-12-14", label: "Entrega del bootcamp" },

@@ -7,12 +7,17 @@ export interface BlockProgress {
   value: number;
   max: number;
   unit: string;
+  /** Lo que falta además del número, si hay algo. */
+  note: string | null;
+  complete: boolean;
 }
 
 interface BlockRowProps {
   block: PlannedBlock;
   done: boolean;
   skipped: boolean;
+  /** Dato extra que se muestra junto a la hora (por ejemplo, los km corridos). */
+  detail?: string | null;
   current: boolean;
   progress: BlockProgress | null;
   link: { href: string; tone: "accent" | "gym" } | null;
@@ -20,7 +25,7 @@ interface BlockRowProps {
   onOptions: () => void;
 }
 
-export function BlockRow({ block, done, skipped, current, progress, link, onToggle, onOptions }: BlockRowProps) {
+export function BlockRow({ block, done, skipped, detail = null, current, progress, link, onToggle, onOptions }: BlockRowProps) {
   const active = !done && !skipped;
   return (
     <div
@@ -40,6 +45,7 @@ export function BlockRow({ block, done, skipped, current, progress, link, onTogg
         <span className={cn("text-base font-semibold", done && "text-muted line-through", skipped && "text-muted")}>{block.title}</span>
         <span className="text-[13px] text-muted">
           {block.time}
+          {detail && ` · ${detail}`}
           {skipped && " · hoy no"}
           {block.extra && !skipped && " · solo hoy"}
           {progress && active && " · se marca solo al completarlo"}
@@ -52,6 +58,7 @@ export function BlockRow({ block, done, skipped, current, progress, link, onTogg
             </span>
           </span>
         )}
+        {progress?.note && active && <span className="text-xs text-muted">{progress.note}</span>}
       </div>
       {link && active && (
         <Link

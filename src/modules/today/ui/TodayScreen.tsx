@@ -2,24 +2,25 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import { useEnglishMinutes } from "@/modules/english";
+import { categoryLabel, useEnglishDay } from "@/modules/english";
 import { useWorkoutProgress } from "@/modules/gym";
+import { choiceName, hasChoice, MealPicker, mealFromTitle, useMealChoices, type Meal } from "@/modules/nutrition";
 import { useBackupReminder, useDownloadBackup, useSettings, type BlockKind } from "@/modules/settings";
 import { useNow } from "@/shared/hooks/use-now";
 import { formatClock, formatDayShort, minutesOfDay, todayKey } from "@/shared/lib/dates";
 import { newId } from "@/shared/lib/id";
-import { Button, Icon, PageHeader, ProgressBar, Sheet, useToast } from "@/shared/ui";
+import { Button, Icon, PageHeader, ProgressBar, Sheet, useConfirm, useToast } from "@/shared/ui";
 import { useDayLog, useUpdateDay } from "../application/use-day";
 import {
   activeBlocks,
   buildDayPlan,
-  closingMessage,
   currentBlockId,
   describeMilestone,
+  formatKm,
   isBlockDone,
+  parseKm,
   nextMilestone,
-  resolveSchedule,
-  SCHEDULE_TITLES,
+  scheduleForDate,
   type PlannedBlock,
 } from "../domain/day";
 import type { DayLog } from "../domain/day-log";
@@ -35,42 +36,52 @@ export function TodayScreen() {
   const now = useNow();
   const date = todayKey(now);
   const toast = useToast();
+  const confirm = useConfirm();
   const { data: settings } = useSettings();
   const { data: log } = useDayLog(date);
   const updateDay = useUpdateDay(date);
-  const englishMinutes = useEnglishMinutes(date) ?? 0;
   const workout = useWorkoutProgress(date);
+  const english = useEnglishDay(date, settings?.goals.englishMinutes ?? 60);
+  const { data: mealChoices = [] } = useMealChoices(date);
+  const [mealFor, setMealFor] = useState<Meal | null>(null);
   const backup = useBackupReminder();
   const downloadBackup = useDownloadBackup();
   const [optionsFor, setOptionsFor] = useState<PlannedBlock | null>(null);
+  const [runFor, setRunFor] = useState<PlannedBlock | null>(null);
+  const [kmText, setKmText] = useState("");
   const [extraOpen, setExtraOpen] = useState(false);
   const [extraTitle, setExtraTitle] = useState("");
   const [extraTime, setExtraTime] = useState("11:00");
 
-  const schedule = settings ? resolveSchedule(date, settings.calendar.semesterEndsOn) : null;
+  const schedule = settings ? scheduleForDate(date, settings) : null;
   const plan = useMemo<PlannedBlock[]>(
-    () => (settings && schedule && log ? buildDayPlan(settings.schedules[schedule], log.extraBlocks) : []),
+    () => (settings && schedule && log ? buildDayPlan(schedule.blocks, log.extraBlocks) : []),
     [settings, schedule, log],
   );
   const skipped = new Set(log?.skippedBlockIds ?? []);
   const counted = activeBlocks(plan, skipped);
 
-  const englishGoal = settings?.goals.englishMinutes ?? 60;
   const progressFor = (kind: BlockKind): BlockProgress | null => {
-    if (kind === "english") return { value: Math.min(englishMinutes, englishGoal), max: englishGoal, unit: "min" };
-    if (kind === "gym" && workout) return { value: workout.done, max: workout.total, unit: "ejercicios" };
+    if (kind === "english" && english) {
+      const note = english.missing.length > 0 ? `Falta: ${english.missing.map(categoryLabel).join(", ").toLowerCase()}` : null;
+      return { value: Math.min(english.minutes, english.goal), max: english.goal, unit: "min", note, complete: english.complete };
+    }
+    if (kind === "gym" && workout) {
+      return { value: workout.done, max: workout.total, unit: "ejercicios", note: null, complete: workout.total > 0 && workout.done >= workout.total };
+    }
     return null;
   };
-  const autoDone = new Set(
-    counted.filter((b) => {
-      const p = progressFor(b.kind);
-      return p !== null && p.max > 0 && p.value >= p.max;
-    }).map((b) => b.id),
-  );
+  // Las comidas se marcan solas cuando anotás qué comiste.
+  const mealOf = (block: PlannedBlock): Meal | null => (block.kind === "meal" ? mealFromTitle(block.title) : null);
+  const mealChoice = (block: PlannedBlock) => {
+    const meal = mealOf(block);
+    return meal ? mealChoices.find((c) => c.meal === meal && hasChoice(c)) : undefined;
+  };
+  const autoDone = new Set(counted.filter((b) => progressFor(b.kind)?.complete || mealChoice(b)).map((b) => b.id));
   const manualDone = new Set(log?.doneBlockIds ?? []);
   const doneCount = counted.filter((b) => isBlockDone(b, manualDone, autoDone)).length;
   const total = counted.length;
-  const ranKm = counted.some((b) => b.kind === "run" && isBlockDone(b, manualDone, autoDone)) ? (settings?.goals.runKm ?? 0) : 0;
+  const ranKm = counted.some((b) => b.kind === "run" && isBlockDone(b, manualDone, autoDone)) ? (log?.runKm ?? settings?.goals.runKm ?? 0) : 0;
   const current = currentBlockId(counted, minutesOfDay(now));
   const milestone = settings ? nextMilestone(date, settings.calendar.milestones) : null;
 
@@ -87,20 +98,46 @@ export function TodayScreen() {
   if (!settings || !log || !schedule) return <p className="pt-10 text-sm text-muted">Cargando…</p>;
 
   const toggle = (block: PlannedBlock) => {
+    // Una comida se marca anotando qué comiste.
+    const meal = mealOf(block);
+    if (meal) {
+      setMealFor(meal);
+      return;
+    }
     const wasDone = isBlockDone(block, manualDone, autoDone);
     if (wasDone && autoDone.has(block.id) && !manualDone.has(block.id)) {
       toast.show({ message: "Se marcó solo al completarlo. Cambialo desde su pestaña." });
       return;
     }
-    const previous = log.doneBlockIds;
+    // Al marcar Correr se preguntan los km, con la meta ya escrita.
+    if (block.kind === "run" && !wasDone) {
+      openRunSheet(block);
+      return;
+    }
+    const previous = { doneBlockIds: log.doneBlockIds, runKm: log.runKm };
     updateDay.mutate((l) => ({
       ...l,
-      closedAt: null,
       doneBlockIds: wasDone ? l.doneBlockIds.filter((id) => id !== block.id) : [...l.doneBlockIds, block.id],
+      runKm: block.kind === "run" && wasDone ? null : l.runKm,
     }));
-    toast.showUndo(`«${block.title}» ${wasDone ? "desmarcado" : "marcado"}`, () =>
-      updateDay.mutate((l) => ({ ...l, doneBlockIds: previous })),
-    );
+    toast.showUndo(`«${block.title}» ${wasDone ? "desmarcado" : "marcado"}`, () => updateDay.mutate((l) => ({ ...l, ...previous })));
+  };
+
+  const openRunSheet = (block: PlannedBlock) => {
+    setKmText(String(log.runKm ?? settings.goals.runKm).replace(".", ","));
+    setOptionsFor(null);
+    setRunFor(block);
+  };
+
+  const saveRun = (block: PlannedBlock, km: number) => {
+    const previous = { doneBlockIds: log.doneBlockIds, runKm: log.runKm };
+    updateDay.mutate((l) => ({
+      ...l,
+      runKm: km,
+      doneBlockIds: l.doneBlockIds.includes(block.id) ? l.doneBlockIds : [...l.doneBlockIds, block.id],
+    }));
+    setRunFor(null);
+    toast.showUndo(`Corriste ${formatKm(km)}`, () => updateDay.mutate((l) => ({ ...l, ...previous })));
   };
 
   const setCheckin = (patch: Partial<Pick<DayLog, "sleepOk" | "energy">>) => {
@@ -113,7 +150,6 @@ export function TodayScreen() {
     const previous = { skippedBlockIds: log.skippedBlockIds, doneBlockIds: log.doneBlockIds };
     updateDay.mutate((l) => ({
       ...l,
-      closedAt: null,
       skippedBlockIds: skip ? [...l.skippedBlockIds, block.id] : l.skippedBlockIds.filter((id) => id !== block.id),
       doneBlockIds: skip ? l.doneBlockIds.filter((id) => id !== block.id) : l.doneBlockIds,
     }));
@@ -123,7 +159,9 @@ export function TodayScreen() {
     );
   };
 
-  const removeExtra = (block: PlannedBlock) => {
+  const removeExtra = async (block: PlannedBlock) => {
+    setOptionsFor(null);
+    if (!(await confirm({ title: `¿Quitar «${block.title}» de hoy?`, confirmLabel: "Quitar" }))) return;
     const previous = log.extraBlocks;
     updateDay.mutate((l) => ({
       ...l,
@@ -135,8 +173,6 @@ export function TodayScreen() {
   };
 
   const allDone = total > 0 && doneCount === total;
-  const closing = closingMessage(doneCount, total);
-  const showClosing = allDone || log.closedAt !== null;
 
   return (
     <div className="flex flex-col gap-2 pb-28">
@@ -152,7 +188,7 @@ export function TodayScreen() {
       <ProgressBar value={doneCount} max={total} label="Avance del día" />
 
       <div className="mt-2 flex flex-col gap-0.5">
-        <span className="text-xs font-semibold text-muted">{SCHEDULE_TITLES[schedule]}</span>
+        <span className="text-xs font-semibold text-muted">{schedule.title}</span>
         {milestone && <span className="text-sm">{describeMilestone(milestone)}</span>}
       </div>
 
@@ -192,6 +228,13 @@ export function TodayScreen() {
             block={block}
             done={!skipped.has(block.id) && isBlockDone(block, manualDone, autoDone)}
             skipped={skipped.has(block.id)}
+            detail={
+              skipped.has(block.id)
+                ? null
+                : block.kind === "run" && manualDone.has(block.id)
+                  ? formatKm(log.runKm ?? settings.goals.runKm)
+                  : choiceName(mealChoice(block))
+            }
             current={block.id === current}
             progress={progressFor(block.kind)}
             link={LINKS[block.kind] ?? null}
@@ -209,15 +252,11 @@ export function TodayScreen() {
           Agregar algo a hoy
         </button>
 
-        {showClosing ? (
+        {allDone && (
           <section aria-live="polite" className="mt-1 flex flex-col gap-1.5 rounded-2xl bg-ok-soft p-4 text-ok-ink">
-            <p className="font-display text-xl font-bold">{closing.title}</p>
-            <p className="text-sm">{closing.text}</p>
+            <p className="font-display text-xl font-bold">Día completo</p>
+            <p className="text-sm">Hiciste todo lo que te propusiste. Eso es constancia.</p>
           </section>
-        ) : (
-          <Button size="lg" className="mt-1" onClick={() => updateDay.mutate((l) => ({ ...l, closedAt: new Date().toISOString() }))}>
-            Cerrar el día
-          </Button>
         )}
       </div>
 
@@ -233,6 +272,9 @@ export function TodayScreen() {
                 onClick={() => setSkipped(optionsFor, true)}
               />
             )}
+            {optionsFor.kind === "run" && manualDone.has(optionsFor.id) && !skipped.has(optionsFor.id) && (
+              <SheetAction title="Cambiar los km" text={`Anotaste ${formatKm(log.runKm ?? settings.goals.runKm)}.`} onClick={() => openRunSheet(optionsFor)} />
+            )}
             {optionsFor.extra && (
               <SheetAction title="Quitar de hoy" text="Lo agregaste solo para hoy: se borra de la lista." onClick={() => removeExtra(optionsFor)} />
             )}
@@ -242,6 +284,36 @@ export function TodayScreen() {
               </Link>
             )}
           </div>
+        )}
+      </Sheet>
+
+      <MealPicker date={date} meal={mealFor} onClose={() => setMealFor(null)} />
+
+      <Sheet open={runFor !== null} onClose={() => setRunFor(null)} title="¿Cuántos km corriste?">
+        {runFor && (
+          <form
+            className="flex flex-col gap-3"
+            onSubmit={(e) => {
+              e.preventDefault();
+              const km = parseKm(kmText);
+              if (km !== null) saveRun(runFor, km);
+            }}
+          >
+            <label className="flex items-center gap-2">
+              <input
+                aria-label="Kilómetros"
+                value={kmText}
+                onChange={(e) => setKmText(e.target.value)}
+                inputMode="decimal"
+                className="h-13 w-28 rounded-xl border border-line bg-surface px-3 text-xl font-semibold"
+              />
+              <span className="text-base text-muted">km</span>
+            </label>
+            {kmText.trim() !== "" && parseKm(kmText) === null && <p className="text-[13px] text-warn-ink">Escribí un número, por ejemplo 2,5.</p>}
+            <Button type="submit" variant="primary" size="lg" disabled={parseKm(kmText) === null}>
+              Listo
+            </Button>
+          </form>
         )}
       </Sheet>
 

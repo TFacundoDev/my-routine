@@ -15,15 +15,24 @@ export function Sheet({ open, onClose, title, children }: SheetProps) {
   const titleId = useId();
   const panelRef = useRef<HTMLDivElement>(null);
 
+  // onClose suele ser una función nueva en cada render: se guarda en un ref para que
+  // escribir en un campo no vuelva a disparar el efecto y le robe el foco.
+  const onCloseRef = useRef(onClose);
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  });
+
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
+      if (e.key === "Escape") onCloseRef.current();
     };
     document.addEventListener("keydown", onKey);
-    panelRef.current?.querySelector<HTMLElement>("input, textarea, button")?.focus();
+    // Foco inicial solo al abrir: el primer campo si hay, si no el primer botón.
+    const panel = panelRef.current;
+    (panel?.querySelector<HTMLElement>("input, textarea") ?? panel?.querySelector<HTMLElement>("button"))?.focus();
     return () => document.removeEventListener("keydown", onKey);
-  }, [open, onClose]);
+  }, [open]);
 
   if (!open) return null;
 

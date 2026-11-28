@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { currentMeal, findMeal, MEALS, proteinForDay, visibleOptions } from "./meals";
+import { choiceName, currentMeal, findMeal, mealFromTitle, MEALS, proteinForDay, visibleOptions } from "./meals";
 
 describe("comidas", () => {
   it("tiene las cinco comidas del día", () => {
@@ -29,5 +29,20 @@ describe("comidas", () => {
   it("las claves de opciones no se repiten", () => {
     const keys = MEALS.flatMap((m) => m.options.map((o) => o.key));
     expect(new Set(keys).size).toBe(keys.length);
+  });
+});
+
+describe("lo que comiste", () => {
+  it("algo escrito a mano suma la proteína que anotaste, o nada si no sabés", () => {
+    const custom = { optionKey: null, customName: "Empanadas", customProtein: 20 };
+    expect(proteinForDay([custom, { optionKey: "b-eggs" }])).toBe(45);
+    expect(proteinForDay([{ ...custom, customProtein: null }])).toBe(0);
+    expect(choiceName(custom)).toBe("Empanadas");
+  });
+
+  it("reconoce la comida de un bloque de Hoy por su nombre", () => {
+    expect(mealFromTitle("Desayuno")).toBe("breakfast");
+    expect(mealFromTitle("Cena y postre")).toBe("dinner");
+    expect(mealFromTitle("Bootcamp")).toBeNull();
   });
 });

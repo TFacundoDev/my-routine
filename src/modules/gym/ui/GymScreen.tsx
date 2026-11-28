@@ -18,8 +18,8 @@ export function GymScreen() {
   const weekday = weekdayChoice ?? resolvePlanForDate(date, sets)?.weekday ?? defaultWeekday(date);
   const plan = WEEK_PLAN.find((p) => p.weekday === weekday) ?? WEEK_PLAN[0]!;
 
-  const { data: swaps = {} } = useSwaps();
-  const { data: lastSessions = {} } = useLastSessions(date, plan);
+  const { data: swaps } = useSwaps();
+  const { data: lastSessions = {} } = useLastSessions(date, plan, swaps ?? {});
   const { data: settings } = useSettings();
   const saveSet = useSaveSet();
   const setSwap = useSetSwap();
@@ -51,7 +51,7 @@ export function GymScreen() {
                 key={exercise.key}
                 number={i + 1}
                 exercise={exercise}
-                replacement={swaps[exercise.key]}
+                replacement={swaps?.[exercise.key]}
                 sets={exerciseSets}
                 lastSession={lastSessions[exercise.key] ?? []}
                 open={open === i}
@@ -62,7 +62,7 @@ export function GymScreen() {
                     date,
                     exerciseKey: exercise.key,
                     setIndex,
-                    patch: { ...patch, performedAs: swaps[exercise.key] ?? null },
+                    patch: { ...patch, performedAs: swaps?.[exercise.key] ?? null },
                   });
                   if (patch.done) rest.start(settings?.goals.restSeconds ?? 90);
                 }}

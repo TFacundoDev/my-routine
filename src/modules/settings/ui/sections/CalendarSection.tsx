@@ -1,12 +1,13 @@
 "use client";
 
-import { Button, Icon } from "@/shared/ui";
+import { Button, Icon, useConfirm } from "@/shared/ui";
 import { useSettings, useUpdateSettings } from "../../application/use-settings";
 import type { Milestone } from "../../domain/settings";
 
 const inputClass = "h-11 rounded-xl border border-line bg-surface px-2 text-sm text-ink";
 
 export function CalendarSection() {
+  const confirm = useConfirm();
   const { data: settings } = useSettings();
   const update = useUpdateSettings();
   if (!settings) return null;
@@ -18,7 +19,7 @@ export function CalendarSection() {
   return (
     <div className="flex flex-col gap-2.5">
       <label className="flex flex-col gap-1 text-[13px] text-muted">
-        Último día de cursada
+        Último día del horario de fin de año
         <input
           type="date"
           defaultValue={semesterEndsOn}
@@ -50,7 +51,9 @@ export function CalendarSection() {
           <button
             type="button"
             aria-label={`Quitar ${m.label}`}
-            onClick={() => writeMilestones(milestones.filter((_, j) => j !== i))}
+            onClick={async () => {
+              if (await confirm({ title: `¿Quitar «${m.label}»?`, confirmLabel: "Quitar" })) writeMilestones(milestones.filter((_, j) => j !== i));
+            }}
             className="flex size-11 cursor-pointer items-center justify-center rounded-xl border border-line text-muted"
           >
             <Icon name="close" size={16} />

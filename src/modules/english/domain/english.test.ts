@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createEntity } from "@/shared/domain/entity";
+import { englishDay } from "./activities";
 import { minutesOn, missingLabel, practiceQueue, wordStatus, type EnglishSession, type Word } from "./english";
 
 const word = (patch: Partial<Word>): Word =>
@@ -26,5 +27,22 @@ describe("estado de las palabras", () => {
   it("suma los minutos del día", () => {
     const s = (minutes: number) => createEntity<EnglishSession>({ date: "2026-11-30", activityKey: "a", minutes });
     expect(minutesOn([s(15), s(20)])).toBe(35);
+  });
+});
+
+describe("inglés del día", () => {
+  const s = (activityKey: string, minutes: number) => ({ activityKey, minutes });
+
+  it("con los minutos no alcanza: hace falta una actividad de cada tipo", () => {
+    const day = englishDay([s("series", 25), s("tech-video", 20), s("dictation", 15)], 60);
+    expect(day.minutes).toBe(60);
+    expect(day.missing).toEqual(["speaking", "vocabulary"]);
+    expect(day.complete).toBe(false);
+  });
+
+  it("se cumple con los tres tipos y la meta de minutos", () => {
+    const day = englishDay([s("series", 25), s("ai-chat", 20), s("practice-words", 10), s("think-aloud", 10)], 60);
+    expect(day.missing).toEqual([]);
+    expect(day.complete).toBe(true);
   });
 });
