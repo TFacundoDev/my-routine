@@ -28,11 +28,16 @@ export function useEnglishDay(date: string, goal: number): EnglishDay | undefine
   return data ? englishDay(data, goal) : undefined;
 }
 
-export function useLogEnglish() {
+/** Marca o desmarca una actividad de inglés del día. */
+export function useToggleEnglish() {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: ({ date, activityKey, minutes }: { date: string; activityKey: string; minutes: number }) =>
-      getEnglishRepository().logSession(date, activityKey, minutes),
+    scope: { id: "english-sessions" },
+    mutationFn: async ({ date, activityKey, minutes, done }: { date: string; activityKey: string; minutes: number; done: boolean }) => {
+      const repo = getEnglishRepository();
+      if (done) await repo.logSession(date, activityKey, minutes);
+      else await repo.removeSessions(date, activityKey);
+    },
     onSuccess: () => client.invalidateQueries({ queryKey: ["english", "sessions"] }),
   });
 }

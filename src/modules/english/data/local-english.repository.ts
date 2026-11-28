@@ -16,6 +16,11 @@ export class LocalEnglishRepository implements EnglishRepository {
     return this.sessions.put(createEntity<EnglishSession>({ date, activityKey, minutes }));
   }
 
+  async removeSessions(date: string, activityKey: string): Promise<void> {
+    const sessions = await this.sessions.where("date", date);
+    await Promise.all(sessions.filter((s) => s.activityKey === activityKey).map((s) => this.sessions.put(softDelete(s))));
+  }
+
   async words(): Promise<Word[]> {
     return (await this.wordTable.all()).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   }

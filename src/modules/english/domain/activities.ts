@@ -39,13 +39,15 @@ export interface EnglishDay {
   missing: ActivityCategory[];
   /** Cumplido: llegó a la meta de minutos e hizo al menos una actividad de cada tipo. */
   complete: boolean;
+  /** Actividades ya hechas hoy. */
+  doneKeys: ReadonlySet<string>;
 }
 
 export function englishDay(sessions: Pick<EnglishSession, "activityKey" | "minutes">[], goal: number): EnglishDay {
   const minutes = sessions.reduce((sum, s) => sum + s.minutes, 0);
   const done = new Set(sessions.map((s) => ACTIVITIES.find((a) => a.key === s.activityKey)?.category));
   const missing = CATEGORIES.map((c) => c.value).filter((c) => !done.has(c));
-  return { minutes, goal, missing, complete: minutes >= goal && missing.length === 0 };
+  return { minutes, goal, missing, complete: minutes >= goal && missing.length === 0, doneKeys: new Set(sessions.map((s) => s.activityKey)) };
 }
 
 export function categoryLabel(category: ActivityCategory): string {
