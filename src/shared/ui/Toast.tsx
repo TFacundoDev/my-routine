@@ -55,7 +55,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   return (
     <ToastContext.Provider value={api}>
       {children}
-      <div aria-live="polite" className="pointer-events-none fixed inset-x-4 bottom-24 z-40 mx-auto max-w-lg">
+      <div aria-live="polite" className="pointer-events-none fixed bottom-24 left-4 right-24 z-40 max-w-md">
         {toast && (
           <div key={toast.id} role="status" className="pointer-events-auto flex min-h-11 items-center justify-between gap-2.5 rounded-2xl bg-inverse py-1.5 pl-4 pr-1.5 text-inverse-ink shadow-lg">
             <span className="text-sm">{toast.message}</span>

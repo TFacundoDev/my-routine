@@ -25,9 +25,13 @@ export class LocalLearningRepository implements LearningRepository {
   private async seedOnce(): Promise<void> {
     if (await readMeta<boolean>(SEEDED_KEY)) return;
     await writeMeta(SEEDED_KEY, true);
+    // Cada punto se crea con un milisegundo de diferencia para conservar el orden de la lista.
+    let clock = Date.now();
     for (const [position, seed] of SEED_TOPICS.entries()) {
       const topic = await this.topics.put(createEntity<Topic>({ name: seed.name, notes: "", position }));
-      await this.items.putMany(seed.items.map(([title, status]) => createEntity<TopicItem>({ topicId: topic.id, title, status })));
+      await this.items.putMany(
+        seed.items.map(([title, status]) => createEntity<TopicItem>({ topicId: topic.id, title, status }, new Date(clock++))),
+      );
     }
   }
 
