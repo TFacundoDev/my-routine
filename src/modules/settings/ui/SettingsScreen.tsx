@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
-import { Disclosure, Icon, PageHeader } from "@/shared/ui";
+import { useIsDesktop } from "@/shared/hooks/use-media-query";
+import { Disclosure, Icon, MasterDetail, MasterItem, PageHeader } from "@/shared/ui";
 import { AppearanceSection } from "./sections/AppearanceSection";
 import { CalendarSection } from "./sections/CalendarSection";
 import { DataSection } from "./sections/DataSection";
@@ -23,6 +24,8 @@ interface SettingsScreenProps {
 
 export function SettingsScreen({ extraSections = [] }: SettingsScreenProps) {
   const [open, setOpen] = useState<string | null>(null);
+  const isDesktop = useIsDesktop();
+  const [selected, setSelected] = useState("schedule");
 
   const sections: SettingsSectionDef[] = [
     { id: "schedule", title: "Mi horario", description: "Bloques de cada día", content: <ScheduleSection /> },
@@ -40,24 +43,46 @@ export function SettingsScreen({ extraSections = [] }: SettingsScreenProps) {
         Progreso
       </Link>
       <PageHeader title="Ajustes" />
-      {/* En la compu, las secciones en dos columnas. */}
-      <div className="flex flex-col gap-2 lg:grid lg:grid-cols-2 lg:items-start lg:gap-3">
-      {sections.map((s) => (
-        <Disclosure
-          key={s.id}
-          open={open === s.id}
-          onToggle={() => setOpen((current) => (current === s.id ? null : s.id))}
-          header={
-            <span className="flex flex-col gap-0.5">
-              <span className="text-base font-semibold">{s.title}</span>
-              <span className="text-[13px] text-muted">{s.description}</span>
-            </span>
-          }
+      {isDesktop ? (
+        // Compu: las secciones como menú a la izquierda y la elegida ocupando el resto.
+        <MasterDetail
+          listWidth="240px"
+          list={sections.map((s) => (
+            <MasterItem key={s.id} title={s.title} subtitle={s.description} active={selected === s.id} onSelect={() => setSelected(s.id)} />
+          ))}
         >
-          {s.content}
-        </Disclosure>
-      ))}
-      </div>
+          {(() => {
+            const current = sections.find((s) => s.id === selected) ?? sections[0]!;
+            return (
+              <section aria-labelledby="settings-section-title" className="flex flex-col gap-3 rounded-2xl bg-surface p-5">
+                <div className="flex flex-col gap-0.5">
+                  <h2 id="settings-section-title" className="font-display text-xl font-bold">
+                    {current.title}
+                  </h2>
+                  <p className="text-[13px] text-muted">{current.description}</p>
+                </div>
+                <div className="max-w-2xl">{current.content}</div>
+              </section>
+            );
+          })()}
+        </MasterDetail>
+      ) : (
+        sections.map((s) => (
+          <Disclosure
+            key={s.id}
+            open={open === s.id}
+            onToggle={() => setOpen((current) => (current === s.id ? null : s.id))}
+            header={
+              <span className="flex flex-col gap-0.5">
+                <span className="text-base font-semibold">{s.title}</span>
+                <span className="text-[13px] text-muted">{s.description}</span>
+              </span>
+            }
+          >
+            {s.content}
+          </Disclosure>
+        ))
+      )}
     </div>
   );
 }
