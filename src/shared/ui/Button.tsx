@@ -1,7 +1,7 @@
 import type { ButtonHTMLAttributes } from "react";
 import { cn } from "../lib/cn";
 
-type Variant = "primary" | "secondary" | "ghost" | "success" | "accent" | "link";
+type Variant = "primary" | "secondary" | "ghost" | "success" | "accent" | "danger" | "link";
 type Size = "md" | "lg";
 
 const variants: Record<Variant, string> = {
@@ -10,6 +10,7 @@ const variants: Record<Variant, string> = {
   ghost: "bg-transparent text-ink border border-transparent",
   success: "bg-ok text-white border border-ok",
   accent: "bg-accent text-white border border-accent",
+  danger: "bg-danger text-white border border-danger",
   link: "bg-transparent text-accent border border-transparent px-0",
 };
 

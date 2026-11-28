@@ -9,7 +9,7 @@ import { useBackupReminder, useDownloadBackup, useSettings, type BlockKind } fro
 import { useNow } from "@/shared/hooks/use-now";
 import { formatClock, formatDayShort, minutesOfDay, todayKey } from "@/shared/lib/dates";
 import { newId } from "@/shared/lib/id";
-import { Button, Icon, PageHeader, ProgressBar, Sheet, useToast } from "@/shared/ui";
+import { Button, Icon, PageHeader, ProgressBar, Sheet, useConfirm, useToast } from "@/shared/ui";
 import { useDayLog, useUpdateDay } from "../application/use-day";
 import {
   activeBlocks,
@@ -37,6 +37,7 @@ export function TodayScreen() {
   const now = useNow();
   const date = todayKey(now);
   const toast = useToast();
+  const confirm = useConfirm();
   const { data: settings } = useSettings();
   const { data: log } = useDayLog(date);
   const updateDay = useUpdateDay(date);
@@ -159,7 +160,9 @@ export function TodayScreen() {
     );
   };
 
-  const removeExtra = (block: PlannedBlock) => {
+  const removeExtra = async (block: PlannedBlock) => {
+    setOptionsFor(null);
+    if (!(await confirm({ title: `¿Quitar «${block.title}» de hoy?`, confirmLabel: "Quitar" }))) return;
     const previous = log.extraBlocks;
     updateDay.mutate((l) => ({
       ...l,

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Button, ChipGroup, useToast } from "@/shared/ui";
+import { Button, ChipGroup, useToast, useConfirm } from "@/shared/ui";
 import { useWordMutations, useWords } from "../application/use-english";
 import { practiceQueue, wordStatus, type Word, type WordStatus } from "../domain/english";
 import { PracticeCard } from "./PracticeCard";
@@ -21,6 +21,7 @@ interface WordsPanelProps {
 /** Vocabulario propio: completar, repasar y practicar con tarjetas. */
 export function WordsPanel({ filter, onFilterChange }: WordsPanelProps) {
   const toast = useToast();
+  const confirm = useConfirm();
   const { data: words = [] } = useWords();
   const { save, remove, restore } = useWordMutations();
   const [openWord, setOpenWord] = useState<string | null>(null);
@@ -72,7 +73,8 @@ export function WordsPanel({ filter, onFilterChange }: WordsPanelProps) {
             open={openWord === w.id}
             onToggle={() => setOpenWord((id) => (id === w.id ? null : w.id))}
             onSave={(next) => save.mutate(next)}
-            onDiscard={() => {
+            onDiscard={async () => {
+              if (!(await confirm({ title: `¿Descartar «${w.word}»?`, message: "Se borra de tus palabras.", confirmLabel: "Descartar" }))) return;
               remove.mutate(w.id);
               setOpenWord(null);
               toast.showUndo(`«${w.word}» descartada`, () => restore.mutate(w.id));

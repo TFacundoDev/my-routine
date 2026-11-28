@@ -5,7 +5,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { ThemeSync } from "@/modules/settings";
 import { requestPersistentStorage } from "@/shared/infrastructure/persistence";
 import { createQueryClient } from "@/shared/query/query-client";
-import { ToastProvider } from "@/shared/ui";
+import { ConfirmProvider, ToastProvider } from "@/shared/ui";
 
 export function Providers({ children }: { children: ReactNode }) {
   const [queryClient] = useState(createQueryClient);
@@ -20,8 +20,10 @@ export function Providers({ children }: { children: ReactNode }) {
   return (
     <QueryClientProvider client={queryClient}>
       <ToastProvider>
-        <ThemeSync />
-        {children}
+        <ConfirmProvider>
+          <ThemeSync />
+          {children}
+        </ConfirmProvider>
       </ToastProvider>
     </QueryClientProvider>
   );

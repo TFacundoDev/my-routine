@@ -2,13 +2,14 @@
 
 import { useState } from "react";
 import { newId } from "@/shared/lib/id";
-import { Button, ChipGroup, Icon } from "@/shared/ui";
+import { Button, ChipGroup, Icon, useConfirm } from "@/shared/ui";
 import { useSettings, useUpdateSettings } from "../../application/use-settings";
 import { SCHEDULE_LABELS, type Block, type ScheduleKey } from "../../domain/settings";
 
 const KEYS: ScheduleKey[] = ["semester", "vacation", "weekend"];
 
 export function ScheduleSection() {
+  const confirm = useConfirm();
   const { data: settings } = useSettings();
   const update = useUpdateSettings();
   const [key, setKey] = useState<ScheduleKey>("semester");
@@ -59,7 +60,9 @@ export function ScheduleSection() {
           <button
             type="button"
             aria-label={`Quitar ${b.title}`}
-            onClick={() => writeBlocks(blocks.filter((x) => x.id !== b.id))}
+            onClick={async () => {
+              if (await confirm({ title: `¿Quitar «${b.title}»?`, confirmLabel: "Quitar" })) writeBlocks(blocks.filter((x) => x.id !== b.id));
+            }}
             className="flex size-11 cursor-pointer items-center justify-center rounded-xl border border-line text-muted"
           >
             <Icon name="close" size={16} />
