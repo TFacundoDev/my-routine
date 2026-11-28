@@ -1,0 +1,84 @@
+import Dexie, { type Table } from "dexie";
+import type { BaseEntity } from "../domain/entity";
+
+/**
+ * Base de datos local (IndexedDB) compartida por todos los módulos.
+ *
+ * Las tablas guardan registros genéricos: cada módulo valida con sus propios
+ * esquemas Zod al leer, en su capa `data/`. Así `shared/` no depende de ningún módulo
+ * y la validación ocurre en el borde, como pasará con la base remota.
+ *
+ * Cambios de esquema: agregar una nueva `version()` (nunca editar las anteriores).
+ */
+export type StoredRecord = BaseEntity & Record<string, unknown>;
+
+export interface MetaRecord {
+  key: string;
+  value: unknown;
+}
+
+export const TABLES = [
+  "settings",
+  "dayLogs",
+  "setLogs",
+  "exerciseSwaps",
+  "mealChoices",
+  "bodyWeights",
+  "englishSessions",
+  "words",
+  "topics",
+  "topicItems",
+  "inboxItems",
+] as const;
+
+export type TableName = (typeof TABLES)[number];
+
+export class AppDatabase extends Dexie {
+  settings!: Table<StoredRecord, string>;
+  dayLogs!: Table<StoredRecord, string>;
+  setLogs!: Table<StoredRecord, string>;
+  exerciseSwaps!: Table<StoredRecord, string>;
+  mealChoices!: Table<StoredRecord, string>;
+  bodyWeights!: Table<StoredRecord, string>;
+  englishSessions!: Table<StoredRecord, string>;
+  words!: Table<StoredRecord, string>;
+  topics!: Table<StoredRecord, string>;
+  topicItems!: Table<StoredRecord, string>;
+  inboxItems!: Table<StoredRecord, string>;
+  meta!: Table<MetaRecord, string>;
+
+  constructor(name = "my-routine") {
+    super(name);
+    this.version(1).stores({
+      settings: "id",
+      dayLogs: "id, &date",
+      setLogs: "id, date, exerciseKey, [exerciseKey+date]",
+      exerciseSwaps: "id, &exerciseKey",
+      mealChoices: "id, date, [date+meal]",
+      bodyWeights: "id, &weekStart",
+      englishSessions: "id, date",
+      words: "id, createdAt",
+      topics: "id, position",
+      topicItems: "id, topicId, updatedAt",
+      inboxItems: "id, createdAt",
+      meta: "key",
+    });
+  }
+
+  table_(name: TableName): Table<StoredRecord, string> {
+    return this.table(name) as Table<StoredRecord, string>;
+  }
+}
+
+let instance: AppDatabase | null = null;
+
+/** Instancia única, creada recién cuando se usa (nunca en el servidor). */
+export function getDb(): AppDatabase {
+  if (!instance) instance = new AppDatabase();
+  return instance;
+}
+
+/** Solo para tests: usar una base aislada. */
+export function setDbForTesting(db: AppDatabase): void {
+  instance = db;
+}
