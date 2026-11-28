@@ -134,11 +134,6 @@ export function LearningScreen() {
         />
       ))}
 
-      <div className="mt-2 flex flex-col gap-1 rounded-2xl border border-dashed border-line p-3.5">
-        <span className="text-sm font-semibold">Sugerencias con IA</span>
-        <span className="text-[13px] text-muted">Más adelante: qué aprender según lo que piden las búsquedas de trabajo.</span>
-      </div>
-
       <Fab label="Anotar un concepto" onClick={() => setSheetOpen(true)} />
       <Sheet open={sheetOpen} onClose={() => setSheetOpen(false)} title="Anotar un concepto">
         <form

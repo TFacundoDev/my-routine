@@ -24,7 +24,7 @@ export function GymScreen() {
   const saveSet = useSaveSet();
   const setSwap = useSetSwap();
   const rest = useCountdown();
-  const [open, setOpen] = useState<number | null>(0);
+  const [open, setOpen] = useState<number | null>(null);
 
   const done = plan.exercises.filter((e) => isExerciseComplete(e, sets)).length;
 
@@ -36,7 +36,7 @@ export function GymScreen() {
         value={weekday}
         onChange={(w) => {
           setWeekdayChoice(w);
-          setOpen(0);
+          setOpen(null);
         }}
         options={WEEK_PLAN.map((p) => ({ value: p.weekday, label: p.label }))}
       />

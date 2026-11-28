@@ -35,24 +35,16 @@ export interface PlannedBlock {
   extra: boolean;
 }
 
-/** Nombres que cambian en el modo liviano. */
-const LIGHT_TITLES: Partial<Record<BlockKind, string>> = {
-  english: "Inglés (15 min)",
-  gym: "Gym corto o caminar 20 min",
-};
+/** Todos los bloques del horario más los agregados para hoy, ordenados por hora. */
+export function buildDayPlan(blocks: Block[], extras: ExtraBlock[]): PlannedBlock[] {
+  const base = blocks.map<PlannedBlock>((b) => ({ id: b.id, time: b.time, title: b.title, kind: b.kind, extra: false }));
+  const added = extras.map<PlannedBlock>((e) => ({ ...e, kind: "generic", extra: true }));
+  return [...base, ...added].sort((a, b) => (timeToMinutes(a.time) ?? 0) - (timeToMinutes(b.time) ?? 0));
+}
 
-export const LIGHT_ENGLISH_MINUTES = 15;
-
-export function buildDayPlan(blocks: Block[], options: { light: boolean; extras: ExtraBlock[] }): PlannedBlock[] {
-  const base = (options.light ? blocks.filter((b) => b.minimal) : blocks).map<PlannedBlock>((b) => ({
-    id: b.id,
-    time: b.time,
-    title: options.light ? (LIGHT_TITLES[b.kind] ?? b.title) : b.title,
-    kind: b.kind,
-    extra: false,
-  }));
-  const extras = options.extras.map<PlannedBlock>((e) => ({ ...e, kind: "generic", extra: true }));
-  return [...base, ...extras].sort((a, b) => (timeToMinutes(a.time) ?? 0) - (timeToMinutes(b.time) ?? 0));
+/** Lo que cuenta para el día: todo menos lo que se marcó como "hoy no". */
+export function activeBlocks(plan: PlannedBlock[], skipped: ReadonlySet<string>): PlannedBlock[] {
+  return plan.filter((b) => !skipped.has(b.id));
 }
 
 /** El bloque en curso: el último que ya empezó. */
@@ -70,19 +62,17 @@ export function isBlockDone(block: PlannedBlock, manualDone: ReadonlySet<string>
   return manualDone.has(block.id) || autoDone.has(block.id);
 }
 
-export type DayResult = "complete" | "light" | "free";
+export type DayResult = "complete" | "partial" | "free";
 
-/** Cómo se ve el día en Progreso. Lo incompleto cuenta como libre: nunca como "fallado". */
-export function dayResult(summary: Pick<DaySummary, "done" | "total" | "light"> | null): DayResult {
-  if (!summary || summary.total === 0 || summary.done < summary.total) return "free";
-  return summary.light ? "light" : "complete";
+/** Cómo se ve el día en Progreso. Nunca hay "fallado": lo que no se hizo es libre. */
+export function dayResult(summary: Pick<DaySummary, "done" | "total"> | null): DayResult {
+  if (!summary || summary.total === 0 || summary.done === 0) return "free";
+  return summary.done >= summary.total ? "complete" : "partial";
 }
 
-export function closingMessage(done: number, total: number, light: boolean): { title: string; text: string } {
+export function closingMessage(done: number, total: number): { title: string; text: string } {
   if (total > 0 && done >= total) {
-    return light
-      ? { title: "Día liviano cumplido", text: "Hiciste lo mínimo que te propusiste. Eso también es constancia." }
-      : { title: "Día completo", text: "Hiciste todo lo que te propusiste. Eso es constancia." };
+    return { title: "Día completo", text: "Hiciste todo lo que te propusiste. Eso es constancia." };
   }
   return {
     title: `Hoy hiciste ${done} ${done === 1 ? "cosa" : "cosas"}`,

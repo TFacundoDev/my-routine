@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
 import type { Block } from "@/modules/settings";
-import { buildDayPlan, closingMessage, currentBlockId, dayResult, describeMilestone, nextMilestone, resolveSchedule } from "./day";
+import { activeBlocks, buildDayPlan, closingMessage, currentBlockId, dayResult, describeMilestone, nextMilestone, resolveSchedule } from "./day";
 
 const blocks: Block[] = [
-  { id: "b", time: "7:00", title: "Desayuno", kind: "meal", minimal: true },
-  { id: "e", time: "7:30", title: "Inglés", kind: "english", minimal: true },
-  { id: "w", time: "8:00", title: "Bootcamp", kind: "work", minimal: false },
-  { id: "g", time: "19:15", title: "Gym", kind: "gym", minimal: true },
+  { id: "b", time: "7:00", title: "Desayuno", kind: "meal" },
+  { id: "e", time: "7:30", title: "Inglés", kind: "english" },
+  { id: "w", time: "8:00", title: "Bootcamp", kind: "work" },
+  { id: "g", time: "19:15", title: "Gym", kind: "gym" },
 ];
 
 describe("etapas", () => {
@@ -31,19 +31,18 @@ describe("etapas", () => {
 });
 
 describe("plan del día", () => {
-  it("el modo liviano deja solo lo mínimo y ajusta los nombres", () => {
-    const plan = buildDayPlan(blocks, { light: true, extras: [] });
-    expect(plan.map((b) => b.id)).toEqual(["b", "e", "g"]);
-    expect(plan.find((b) => b.id === "e")?.title).toBe("Inglés (15 min)");
+  it("lo que hoy no se hace queda fuera de lo que cuenta", () => {
+    const plan = buildDayPlan(blocks, []);
+    expect(activeBlocks(plan, new Set(["w"])).map((b) => b.id)).toEqual(["b", "e", "g"]);
   });
 
   it("ordena los bloques puntuales por hora", () => {
-    const plan = buildDayPlan(blocks, { light: false, extras: [{ id: "x", time: "11:00", title: "Turno" }] });
+    const plan = buildDayPlan(blocks, [{ id: "x", time: "11:00", title: "Turno" }]);
     expect(plan.map((b) => b.id)).toEqual(["b", "e", "w", "x", "g"]);
   });
 
   it("marca como actual el último bloque que ya empezó", () => {
-    const plan = buildDayPlan(blocks, { light: false, extras: [] });
+    const plan = buildDayPlan(blocks, []);
     expect(currentBlockId(plan, 9 * 60)).toBe("w");
     expect(currentBlockId(plan, 6 * 60)).toBeNull();
   });
@@ -51,17 +50,17 @@ describe("plan del día", () => {
 
 describe("resultado del día", () => {
   it("nunca marca un día como fallado", () => {
-    expect(dayResult({ done: 3, total: 9, light: false })).toBe("free");
+    expect(dayResult({ done: 0, total: 9 })).toBe("free");
     expect(dayResult(null)).toBe("free");
   });
 
-  it("distingue completo y liviano", () => {
-    expect(dayResult({ done: 9, total: 9, light: false })).toBe("complete");
-    expect(dayResult({ done: 5, total: 5, light: true })).toBe("light");
+  it("distingue completo y parcial", () => {
+    expect(dayResult({ done: 9, total: 9 })).toBe("complete");
+    expect(dayResult({ done: 3, total: 9 })).toBe("partial");
   });
 
   it("el mensaje de cierre no culpa", () => {
-    expect(closingMessage(6, 9, false).title).toBe("Hoy hiciste 6 cosas");
-    expect(closingMessage(9, 9, false).title).toBe("Día completo");
+    expect(closingMessage(6, 9).title).toBe("Hoy hiciste 6 cosas");
+    expect(closingMessage(9, 9).title).toBe("Día completo");
   });
 });

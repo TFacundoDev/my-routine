@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { baseEntitySchema } from "@/shared/domain/entity";
 
-/** Qué representa un bloque del día. Define si se completa solo y qué hace el modo liviano. */
+/** Qué representa un bloque del día. Define si se completa solo (inglés, gym) y a qué pestaña lleva. */
 export const blockKindSchema = z.enum(["meal", "english", "gym", "run", "study", "work", "generic"]);
 export type BlockKind = z.infer<typeof blockKindSchema>;
 
@@ -10,8 +10,6 @@ export const blockSchema = z.object({
   time: z.string().regex(/^\d{1,2}:\d{2}$/),
   title: z.string().min(1),
   kind: blockKindSchema,
-  /** Si sigue apareciendo en el modo "día liviano". */
-  minimal: z.boolean(),
 });
 export type Block = z.infer<typeof blockSchema>;
 

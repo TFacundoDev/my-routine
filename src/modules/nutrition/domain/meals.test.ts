@@ -1,22 +1,33 @@
 import { describe, expect, it } from "vitest";
-import { currentMeal, MEALS, proteinForDay, visibleOptions } from "./meals";
+import { currentMeal, findMeal, MEALS, proteinForDay, visibleOptions } from "./meals";
 
 describe("comidas", () => {
-  it("suma la proteína de lo elegido más almuerzo y cena", () => {
-    expect(proteinForDay([])).toBe(70);
-    expect(proteinForDay([{ optionKey: "b-eggs" }, { optionKey: "s-sandwich" }, { optionKey: null }])).toBe(125);
+  it("tiene las cinco comidas del día", () => {
+    expect(MEALS.map((m) => m.meal)).toEqual(["breakfast", "lunch", "snack", "dinner", "dessert"]);
+  });
+
+  it("suma solo la proteína de lo que anotaste", () => {
+    expect(proteinForDay([])).toBe(0);
+    expect(proteinForDay([{ optionKey: "b-eggs" }, { optionKey: "l-chicken-rice" }, { optionKey: null }])).toBe(65);
   });
 
   it("oculta las opciones con alimentos que no comés", () => {
-    const breakfast = MEALS[0]!;
+    const breakfast = findMeal("breakfast");
     const visible = visibleOptions(breakfast, ["eggs"]);
-    expect(visible.map((o) => o.key)).not.toContain("b-eggs");
-    expect(visible.length).toBe(breakfast.options.length - 1);
+    expect(visible.some((o) => o.foods.includes("eggs"))).toBe(false);
+    expect(visible.length).toBeGreaterThan(0);
   });
 
   it("elige la comida según la hora", () => {
     expect(currentMeal(7 * 60)).toBe("breakfast");
-    expect(currentMeal(15 * 60)).toBe("snack");
+    expect(currentMeal(13 * 60)).toBe("lunch");
+    expect(currentMeal(16 * 60)).toBe("snack");
+    expect(currentMeal(20 * 60 + 30)).toBe("dinner");
     expect(currentMeal(22 * 60)).toBe("dessert");
+  });
+
+  it("las claves de opciones no se repiten", () => {
+    const keys = MEALS.flatMap((m) => m.options.map((o) => o.key));
+    expect(new Set(keys).size).toBe(keys.length);
   });
 });

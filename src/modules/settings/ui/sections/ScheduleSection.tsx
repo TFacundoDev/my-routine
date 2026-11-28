@@ -69,7 +69,7 @@ export function ScheduleSection() {
       <Button
         variant="link"
         className="self-start"
-        onClick={() => writeBlocks([...blocks, { id: newId(), time: "12:00", title: "Nuevo bloque", kind: "generic", minimal: false }])}
+        onClick={() => writeBlocks([...blocks, { id: newId(), time: "12:00", title: "Nuevo bloque", kind: "generic" }])}
       >
         + Agregar bloque
       </Button>
