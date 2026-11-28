@@ -24,7 +24,6 @@ export const dayLogSchema = baseEntitySchema.extend({
   extraBlocks: z.array(extraBlockSchema),
   sleepOk: z.boolean().nullable(),
   energy: z.number().int().min(1).max(5).nullable(),
-  closedAt: z.iso.datetime().nullable(),
   summary: daySummarySchema.nullable(),
 });
 export type DayLog = z.infer<typeof dayLogSchema>;

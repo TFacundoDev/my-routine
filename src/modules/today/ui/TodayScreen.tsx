@@ -13,7 +13,6 @@ import { useDayLog, useUpdateDay } from "../application/use-day";
 import {
   activeBlocks,
   buildDayPlan,
-  closingMessage,
   currentBlockId,
   describeMilestone,
   isBlockDone,
@@ -95,7 +94,6 @@ export function TodayScreen() {
     const previous = log.doneBlockIds;
     updateDay.mutate((l) => ({
       ...l,
-      closedAt: null,
       doneBlockIds: wasDone ? l.doneBlockIds.filter((id) => id !== block.id) : [...l.doneBlockIds, block.id],
     }));
     toast.showUndo(`«${block.title}» ${wasDone ? "desmarcado" : "marcado"}`, () =>
@@ -113,7 +111,6 @@ export function TodayScreen() {
     const previous = { skippedBlockIds: log.skippedBlockIds, doneBlockIds: log.doneBlockIds };
     updateDay.mutate((l) => ({
       ...l,
-      closedAt: null,
       skippedBlockIds: skip ? [...l.skippedBlockIds, block.id] : l.skippedBlockIds.filter((id) => id !== block.id),
       doneBlockIds: skip ? l.doneBlockIds.filter((id) => id !== block.id) : l.doneBlockIds,
     }));
@@ -135,8 +132,6 @@ export function TodayScreen() {
   };
 
   const allDone = total > 0 && doneCount === total;
-  const closing = closingMessage(doneCount, total);
-  const showClosing = allDone || log.closedAt !== null;
 
   return (
     <div className="flex flex-col gap-2 pb-28">
@@ -209,15 +204,11 @@ export function TodayScreen() {
           Agregar algo a hoy
         </button>
 
-        {showClosing ? (
+        {allDone && (
           <section aria-live="polite" className="mt-1 flex flex-col gap-1.5 rounded-2xl bg-ok-soft p-4 text-ok-ink">
-            <p className="font-display text-xl font-bold">{closing.title}</p>
-            <p className="text-sm">{closing.text}</p>
+            <p className="font-display text-xl font-bold">Día completo</p>
+            <p className="text-sm">Hiciste todo lo que te propusiste. Eso es constancia.</p>
           </section>
-        ) : (
-          <Button size="lg" className="mt-1" onClick={() => updateDay.mutate((l) => ({ ...l, closedAt: new Date().toISOString() }))}>
-            Cerrar el día
-          </Button>
         )}
       </div>
 

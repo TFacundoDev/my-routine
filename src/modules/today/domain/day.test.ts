@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Block } from "@/modules/settings";
-import { activeBlocks, buildDayPlan, closingMessage, currentBlockId, dayResult, describeMilestone, nextMilestone, resolveSchedule } from "./day";
+import { activeBlocks, buildDayPlan, currentBlockId, dayResult, describeMilestone, nextMilestone, resolveSchedule } from "./day";
 
 const blocks: Block[] = [
   { id: "b", time: "7:00", title: "Desayuno", kind: "meal" },
@@ -59,8 +59,4 @@ describe("resultado del día", () => {
     expect(dayResult({ done: 3, total: 9 })).toBe("partial");
   });
 
-  it("el mensaje de cierre no culpa", () => {
-    expect(closingMessage(6, 9).title).toBe("Hoy hiciste 6 cosas");
-    expect(closingMessage(9, 9).title).toBe("Día completo");
-  });
 });

@@ -19,7 +19,6 @@ export class LocalDayLogRepository implements DayLogRepository {
           extraBlocks: [],
           sleepOk: null,
           energy: null,
-          closedAt: null,
           summary: null,
         }),
       );

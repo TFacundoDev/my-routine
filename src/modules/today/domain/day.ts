@@ -69,13 +69,3 @@ export function dayResult(summary: Pick<DaySummary, "done" | "total"> | null): D
   if (!summary || summary.total === 0 || summary.done === 0) return "free";
   return summary.done >= summary.total ? "complete" : "partial";
 }
-
-export function closingMessage(done: number, total: number): { title: string; text: string } {
-  if (total > 0 && done >= total) {
-    return { title: "Día completo", text: "Hiciste todo lo que te propusiste. Eso es constancia." };
-  }
-  return {
-    title: `Hoy hiciste ${done} ${done === 1 ? "cosa" : "cosas"}`,
-    text: "Lo que quedó no cuenta en contra: no se acumula ni rompe nada. Mañana arrancás de cero.",
-  };
-}
