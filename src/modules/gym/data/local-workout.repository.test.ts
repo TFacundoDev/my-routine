@@ -19,4 +19,11 @@ describe("entrenamiento (local)", () => {
     expect((await repo.lastSession("bench", "2026-11-30", "Press con mancuernas"))[0]?.kg).toBe(16);
     expect(await repo.lastSession("bench", "2026-11-30", "Flexiones")).toEqual([]);
   });
+
+  it("una sesión marcada sin datos no tapa la última con kg y reps", async () => {
+    const repo = new LocalWorkoutRepository();
+    await repo.saveSet(set("2026-11-23", 40, null));
+    await repo.saveSet(createEntity<SetLog>({ date: "2026-11-25", exerciseKey: "bench", setIndex: 1, kg: null, reps: null, done: true, performedAs: null }));
+    expect((await repo.lastSession("bench", "2026-11-30", null))[0]?.date).toBe("2026-11-23");
+  });
 });

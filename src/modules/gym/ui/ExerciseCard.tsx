@@ -2,7 +2,7 @@
 
 import { useState, type ReactNode } from "react";
 import { cn } from "@/shared/lib/cn";
-import { Button, Disclosure } from "@/shared/ui";
+import { Button, CheckButton, Disclosure } from "@/shared/ui";
 import { describeScheme, type ExerciseDef } from "../domain/plan";
 import { describeLastSession, formatKg, isExerciseComplete, suggestWeight, type SetLog } from "../domain/workout";
 
@@ -16,6 +16,8 @@ interface ExerciseCardProps {
   onToggle: () => void;
   onSaveSet: (setIndex: number, patch: { kg?: number | null; reps?: number | null; done?: boolean }) => void;
   onSwap: (replacement: string | null) => void;
+  /** Marca o desmarca todas las series de una vez, desde la casilla de la lista. */
+  onToggleComplete: (done: boolean) => void;
   renderSet: (props: {
     index: number;
     log: SetLog | undefined;
@@ -26,7 +28,7 @@ interface ExerciseCardProps {
   }) => ReactNode;
 }
 
-export function ExerciseCard({ number, exercise, replacement, sets, lastSession, open, onToggle, onSaveSet, onSwap, renderSet }: ExerciseCardProps) {
+export function ExerciseCard({ number, exercise, replacement, sets, lastSession, open, onToggle, onSaveSet, onSwap, onToggleComplete, renderSet }: ExerciseCardProps) {
   const [swapOpen, setSwapOpen] = useState(false);
   const complete = isExerciseComplete(exercise, sets);
   const unit = exercise.measure === "seconds" ? "s" : "reps";
@@ -41,19 +43,19 @@ export function ExerciseCard({ number, exercise, replacement, sets, lastSession,
       open={open}
       onToggle={onToggle}
       highlighted={open}
+      leading={
+        <CheckButton
+          checked={complete}
+          label={`${complete ? "Desmarcar" : "Marcar"} ${replacement ?? exercise.name}`}
+          onToggle={() => onToggleComplete(!complete)}
+        />
+      }
       header={
         <span className="flex items-center gap-3">
-          <span
-            aria-hidden="true"
-            className={cn(
-              "flex size-8 flex-none items-center justify-center rounded-full text-sm font-bold",
-              complete ? "bg-ok text-white" : "bg-bg text-ink",
-            )}
-          >
-            {complete ? "✓" : number}
-          </span>
           <span className="flex min-w-0 flex-col gap-0.5">
-            <span className="text-[15px] font-semibold">{replacement ?? exercise.name}</span>
+            <span className={cn("text-[15px] font-semibold", complete && "text-muted line-through")}>
+              {number}. {replacement ?? exercise.name}
+            </span>
             <span className="text-[13px] text-muted">
               {describeScheme(exercise)}
               {complete && <span className="sr-only"> · completo</span>}

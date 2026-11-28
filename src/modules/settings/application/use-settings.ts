@@ -25,6 +25,16 @@ export function useUpdateSettings() {
       const repo = getSettingsRepository();
       return repo.save(update(await repo.get()));
     },
+    // Se muestra el cambio al instante, sin esperar a que se guarde (si falla, se vuelve atrás).
+    onMutate: async (update) => {
+      await client.cancelQueries({ queryKey: settingsKeys.all });
+      const previous = client.getQueryData<Settings>(settingsKeys.all);
+      if (previous) client.setQueryData(settingsKeys.all, update(previous));
+      return { previous };
+    },
+    onError: (_error, _update, context) => {
+      if (context?.previous) client.setQueryData(settingsKeys.all, context.previous);
+    },
     onSuccess: (saved) => client.setQueryData(settingsKeys.all, saved),
   });
 }
