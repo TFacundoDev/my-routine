@@ -5,13 +5,13 @@ type Variant = "primary" | "secondary" | "ghost" | "success" | "accent" | "dange
 type Size = "md" | "lg";
 
 const variants: Record<Variant, string> = {
-  primary: "bg-inverse text-inverse-ink border border-inverse",
-  secondary: "bg-surface text-ink border border-line",
-  ghost: "bg-transparent text-ink border border-transparent",
-  success: "bg-ok text-white border border-ok",
-  accent: "bg-accent text-white border border-accent",
-  danger: "bg-danger text-white border border-danger",
-  link: "bg-transparent text-accent border border-transparent px-0",
+  primary: "bg-inverse text-inverse-ink border border-inverse hover:opacity-90",
+  secondary: "bg-surface text-ink border border-line hover:bg-surface-muted",
+  ghost: "bg-transparent text-ink border border-transparent hover:bg-surface-muted",
+  success: "bg-ok text-white border border-ok hover:opacity-90",
+  accent: "bg-accent text-white border border-accent hover:opacity-90",
+  danger: "bg-danger text-white border border-danger hover:opacity-90",
+  link: "bg-transparent text-accent border border-transparent px-0 hover:underline",
 };
 
 const sizes: Record<Size, string> = {

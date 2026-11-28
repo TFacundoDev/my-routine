@@ -27,7 +27,7 @@ export function Disclosure({ open, onToggle, header, children, className, highli
           aria-expanded={open}
           aria-controls={contentId}
           onClick={onToggle}
-          className={cn("flex min-h-14 min-w-0 flex-1 cursor-pointer items-center gap-3 py-3 pr-3.5 text-left", leading ? "pl-3" : "pl-3.5")}
+          className={cn("flex min-h-14 min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-2xl py-3 pr-3.5 text-left transition-colors hover:bg-surface-muted/60", leading ? "pl-3" : "pl-3.5")}
         >
           <div className="min-w-0 flex-1">{header}</div>
           <Icon name={open ? "chevronUp" : "chevronDown"} size={18} className="flex-none text-muted" />
