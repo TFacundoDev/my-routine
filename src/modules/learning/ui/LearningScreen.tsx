@@ -1,0 +1,166 @@
+"use client";
+
+import { useState } from "react";
+import { Button, Fab, PageHeader, Sheet, useToast } from "@/shared/ui";
+import { useLearning, useLearningActions } from "../application/use-learning";
+import { InboxPanel } from "./InboxPanel";
+import { TopicCard } from "./TopicCard";
+
+export function LearningScreen() {
+  const toast = useToast();
+  const { data } = useLearning();
+  const actions = useLearningActions();
+  const [inboxOpen, setInboxOpen] = useState(false);
+  const [openTopic, setOpenTopic] = useState<string | null>(null);
+  const [newTopicOpen, setNewTopicOpen] = useState(false);
+  const [topicDraft, setTopicDraft] = useState("");
+  const [sheetOpen, setSheetOpen] = useState(false);
+  const [capture, setCapture] = useState("");
+
+  if (!data) return <p className="pt-10 text-sm text-muted">Cargando…</p>;
+  const { topics, items, inbox } = data;
+  const learned = items.filter((i) => i.status === 2).length;
+  const doing = items.filter((i) => i.status === 1);
+
+  const addCapture = () => {
+    const title = capture.trim();
+    if (!title) return;
+    actions.addInbox.mutate(title, {
+      onSuccess: (created) => toast.showUndo("Anotado en la bandeja", () => actions.deleteInbox.mutate(created.id)),
+    });
+    setCapture("");
+    setSheetOpen(false);
+  };
+
+  return (
+    <div className="flex flex-col gap-2 pb-44">
+      <PageHeader eyebrow={`${learned} aprendidos · ${doing.length} en curso`} title="Programación" />
+
+      <InboxPanel
+        inbox={inbox}
+        topics={topics}
+        open={inboxOpen}
+        onToggle={() => setInboxOpen((o) => !o)}
+        onDiscard={(item) => {
+          actions.deleteInbox.mutate(item.id);
+          toast.showUndo("Descartado", () => actions.restore.mutate({ kind: "inbox", id: item.id }));
+        }}
+        onAssign={(item, topic) => {
+          actions.addItem.mutate(
+            { topicId: topic.id, title: item.title },
+            {
+              onSuccess: (created) => {
+                actions.deleteInbox.mutate(item.id);
+                toast.showUndo(`Guardado en ${topic.name}`, () => {
+                  actions.deleteItem.mutate(created.id);
+                  actions.restore.mutate({ kind: "inbox", id: item.id });
+                });
+              },
+            },
+          );
+        }}
+        onMakeTopic={(item) => {
+          actions.addTopic.mutate(item.title, {
+            onSuccess: (created) => {
+              actions.deleteInbox.mutate(item.id);
+              setOpenTopic(created.id);
+              toast.showUndo(`Nuevo tema: ${item.title}`, () => {
+                actions.deleteTopic.mutate(created.id);
+                actions.restore.mutate({ kind: "inbox", id: item.id });
+              });
+            },
+          });
+        }}
+      />
+
+      {doing.length > 0 && (
+        <section aria-label="En curso" className="flex flex-col gap-1 rounded-2xl bg-inverse px-3.5 py-3 text-inverse-ink">
+          <span className="text-[11px] font-bold tracking-wider opacity-70">EN CURSO</span>
+          <span className="text-[15px] font-semibold">
+            {doing.slice(0, 2).map((i) => i.title).join(" · ")}
+            {doing.length > 2 && ` · +${doing.length - 2}`}
+          </span>
+        </section>
+      )}
+
+      <div className="mt-2 flex items-center justify-between">
+        <h2 className="font-display text-xl font-bold">Temas</h2>
+        <Button variant="link" onClick={() => setNewTopicOpen((o) => !o)}>
+          + Tema
+        </Button>
+      </div>
+      {newTopicOpen && (
+        <form
+          className="flex gap-2"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (!topicDraft.trim()) return;
+            actions.addTopic.mutate(topicDraft, { onSuccess: (t) => setOpenTopic(t.id) });
+            setTopicDraft("");
+            setNewTopicOpen(false);
+          }}
+        >
+          <input
+            aria-label="Nombre del tema"
+            value={topicDraft}
+            onChange={(e) => setTopicDraft(e.target.value)}
+            placeholder="Ej. Redis"
+            className="h-12 min-w-0 flex-1 rounded-xl border border-line bg-surface px-3 text-[15px]"
+          />
+          <Button type="submit" variant="primary" className="h-12">
+            Crear
+          </Button>
+        </form>
+      )}
+
+      {topics.map((topic) => (
+        <TopicCard
+          key={topic.id}
+          topic={topic}
+          items={items.filter((i) => i.topicId === topic.id)}
+          open={openTopic === topic.id}
+          onToggle={() => setOpenTopic((id) => (id === topic.id ? null : topic.id))}
+          onSaveItem={(item) => actions.saveItem.mutate(item)}
+          onDeleteItem={(item) => {
+            actions.deleteItem.mutate(item.id);
+            toast.showUndo(`«${item.title}» quitado`, () => actions.restore.mutate({ kind: "item", id: item.id }));
+          }}
+          onAddItem={(title) => actions.addItem.mutate({ topicId: topic.id, title })}
+          onSaveNotes={(notes) => actions.saveTopic.mutate({ ...topic, notes })}
+          onDeleteTopic={() => {
+            actions.deleteTopic.mutate(topic.id);
+            toast.showUndo(`Tema «${topic.name}» eliminado`, () => actions.restore.mutate({ kind: "topic", id: topic.id }));
+          }}
+        />
+      ))}
+
+      <div className="mt-2 flex flex-col gap-1 rounded-2xl border border-dashed border-line p-3.5">
+        <span className="text-sm font-semibold">Sugerencias con IA</span>
+        <span className="text-[13px] text-muted">Más adelante: qué aprender según lo que piden las búsquedas de trabajo.</span>
+      </div>
+
+      <Fab label="Anotar un concepto" onClick={() => setSheetOpen(true)} />
+      <Sheet open={sheetOpen} onClose={() => setSheetOpen(false)} title="Anotar un concepto">
+        <form
+          className="flex flex-col gap-3"
+          onSubmit={(e) => {
+            e.preventDefault();
+            addCapture();
+          }}
+        >
+          <input
+            aria-label="Concepto"
+            value={capture}
+            onChange={(e) => setCapture(e.target.value)}
+            placeholder="Ej. gRPC, colas de mensajes…"
+            className="h-13 rounded-xl border border-line bg-surface px-3.5 text-base"
+          />
+          <p className="text-[13px] text-muted">Va a la bandeja. Decidís después si lo aprendés.</p>
+          <Button type="submit" variant="primary" size="lg">
+            Anotar
+          </Button>
+        </form>
+      </Sheet>
+    </div>
+  );
+}
