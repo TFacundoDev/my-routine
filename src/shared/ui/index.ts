@@ -4,6 +4,7 @@ export { ChipGroup } from "./ChipGroup";
 export { ConfirmProvider, useConfirm, type ConfirmOptions } from "./Confirm";
 export { Disclosure } from "./Disclosure";
 export { Fab } from "./Fab";
+export { MasterDetail, MasterItem } from "./MasterDetail";
 export { BareInput, TextAreaField, TextField } from "./fields";
 export { Icon, type IconName } from "./Icon";
 export { PageHeader } from "./PageHeader";

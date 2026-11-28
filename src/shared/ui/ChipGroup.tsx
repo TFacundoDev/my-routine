@@ -18,7 +18,8 @@ interface ChipGroupProps<T extends string | number> {
 /** Selector de una opción entre varias, con botones de igual ancho. */
 export function ChipGroup<T extends string | number>({ options, value, onChange, label, className, columns }: ChipGroupProps<T>) {
   return (
-    <div role="group" aria-label={label} className={cn("grid gap-1.5", className)} style={{ gridTemplateColumns: `repeat(${columns ?? options.length}, minmax(0, 1fr))` }}>
+    // En la compu no se estira a todo el ancho: queda como un selector compacto.
+    <div role="group" aria-label={label} className={cn("grid gap-1.5 lg:max-w-xl", className)} style={{ gridTemplateColumns: `repeat(${columns ?? options.length}, minmax(0, 1fr))` }}>
       {options.map((option) => {
         const active = option.value === value;
         return (
@@ -29,7 +30,7 @@ export function ChipGroup<T extends string | number>({ options, value, onChange,
             onClick={() => onChange(option.value)}
             className={cn(
               "min-h-11 rounded-xl border px-2 text-sm font-semibold transition-colors cursor-pointer",
-              active ? "border-inverse bg-inverse text-inverse-ink" : "border-line bg-surface text-ink",
+              active ? "border-inverse bg-inverse text-inverse-ink" : "border-line bg-surface text-ink hover:bg-surface-muted",
             )}
           >
             {option.label}

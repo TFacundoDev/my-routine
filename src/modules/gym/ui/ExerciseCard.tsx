@@ -18,6 +18,8 @@ interface ExerciseCardProps {
   onSwap: (replacement: string | null) => void;
   /** Marca o desmarca todas las series de una vez, desde la casilla de la lista. */
   onToggleComplete: (done: boolean) => void;
+  /** "card": desplegable (celular). "panel": siempre abierto, en el panel de la derecha (compu). */
+  variant?: "card" | "panel";
   renderSet: (props: {
     index: number;
     log: SetLog | undefined;
@@ -28,7 +30,7 @@ interface ExerciseCardProps {
   }) => ReactNode;
 }
 
-export function ExerciseCard({ number, exercise, replacement, sets, lastSession, open, onToggle, onSaveSet, onSwap, onToggleComplete, renderSet }: ExerciseCardProps) {
+export function ExerciseCard({ number, exercise, replacement, sets, lastSession, open, onToggle, onSaveSet, onSwap, onToggleComplete, renderSet, variant = "card" }: ExerciseCardProps) {
   const [swapOpen, setSwapOpen] = useState(false);
   const complete = isExerciseComplete(exercise, sets);
   const unit = exercise.measure === "seconds" ? "s" : "reps";
@@ -38,32 +40,15 @@ export function ExerciseCard({ number, exercise, replacement, sets, lastSession,
   const showKg = exercise.measure === "reps";
   const options = replacement ? [exercise.name, ...exercise.alternatives.filter((a) => a !== replacement)] : exercise.alternatives;
 
-  return (
-    <Disclosure
-      open={open}
-      onToggle={onToggle}
-      highlighted={open}
-      leading={
-        <CheckButton
-          checked={complete}
-          label={`${complete ? "Desmarcar" : "Marcar"} ${replacement ?? exercise.name}`}
-          onToggle={() => onToggleComplete(!complete)}
-        />
-      }
-      header={
-        <span className="flex items-center gap-3">
-          <span className="flex min-w-0 flex-col gap-0.5">
-            <span className={cn("text-[15px] font-semibold", complete && "text-muted line-through")}>
-              {number}. {replacement ?? exercise.name}
-            </span>
-            <span className="text-[13px] text-muted">
-              {describeScheme(exercise)}
-              {complete && <span className="sr-only"> · completo</span>}
-            </span>
-          </span>
-        </span>
-      }
-    >
+  const check = (
+    <CheckButton
+      checked={complete}
+      label={`${complete ? "Desmarcar" : "Marcar"} ${replacement ?? exercise.name}`}
+      onToggle={() => onToggleComplete(!complete)}
+    />
+  );
+
+  const body = (
       <div className="flex flex-col gap-2">
         <p className="text-[13px] text-muted">
           {last ? `Última vez: ${last}` : "Sin registro todavía: arrancá con un peso cómodo"}
@@ -126,6 +111,46 @@ export function ExerciseCard({ number, exercise, replacement, sets, lastSession,
           </div>
         )}
       </div>
+  );
+
+  if (variant === "panel") {
+    return (
+      <section aria-labelledby={`exercise-${exercise.key}`} className="flex flex-col gap-3 rounded-2xl bg-surface p-5">
+        <div className="flex items-center gap-3">
+          {check}
+          <div className="flex min-w-0 flex-col gap-0.5">
+            <h2 id={`exercise-${exercise.key}`} className={cn("font-display text-xl font-bold", complete && "text-muted line-through")}>
+              {number}. {replacement ?? exercise.name}
+            </h2>
+            <span className="text-[13px] text-muted">{describeScheme(exercise)}</span>
+          </div>
+        </div>
+        <div className="max-w-xl">{body}</div>
+      </section>
+    );
+  }
+
+  return (
+    <Disclosure
+      open={open}
+      onToggle={onToggle}
+      highlighted={open}
+      leading={check}
+      header={
+        <span className="flex items-center gap-3">
+          <span className="flex min-w-0 flex-col gap-0.5">
+            <span className={cn("text-[15px] font-semibold", complete && "text-muted line-through")}>
+              {number}. {replacement ?? exercise.name}
+            </span>
+            <span className="text-[13px] text-muted">
+              {describeScheme(exercise)}
+              {complete && <span className="sr-only"> · completo</span>}
+            </span>
+          </span>
+        </span>
+      }
+    >
+      {body}
     </Disclosure>
   );
 }

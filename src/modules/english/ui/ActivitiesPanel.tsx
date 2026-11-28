@@ -57,7 +57,7 @@ export function ActivitiesPanel() {
           Cuáles, elegís vos.
         </p>
         <ul
-          className="flex gap-3 text-[13px]"
+          className="flex gap-3 text-[13px] lg:hidden"
           aria-label="Tipos de práctica de hoy"
         >
           {CATEGORIES.map((c) => {
@@ -85,12 +85,44 @@ export function ActivitiesPanel() {
             );
           })}
         </ul>
+        {/* En la compu, los tipos van en esta tarjeta como lista: muestran si ya hiciste uno y filtran las actividades. */}
+        <div role="radiogroup" aria-label="Tipo de práctica" className="mt-1 hidden flex-col gap-1 lg:flex">
+          {CATEGORIES.map((c) => {
+            const done = !missing.has(c.value);
+            const active = c.value === category;
+            return (
+              <button
+                key={c.value}
+                type="button"
+                role="radio"
+                aria-checked={active}
+                onClick={() => {
+                  setCategory(c.value);
+                  setOpen(null);
+                }}
+                className={cn(
+                  "flex min-h-11 cursor-pointer items-center gap-2.5 rounded-xl px-3 text-left text-[15px] transition-colors",
+                  active ? "bg-inverse font-semibold text-inverse-ink" : "hover:bg-bg",
+                )}
+              >
+                <span
+                  aria-hidden="true"
+                  className={cn("flex size-5 items-center justify-center rounded-full", done ? "bg-ok text-white" : cn("border-2", active ? "border-inverse-muted" : "border-line"))}
+                >
+                  {done && <Icon name="check" size={12} strokeWidth={4} />}
+                </span>
+                <span className="flex-1">{c.label}</span>
+                <span className={cn("text-xs", active ? "opacity-70" : "text-muted")}>{done ? "hecho" : "falta"}</span>
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       <div className="flex flex-col gap-2">
       <ChipGroup
         label="Tipo de práctica"
-        className="mt-2 lg:mt-0"
+        className="mt-2 lg:hidden"
         value={category}
         onChange={(c) => {
           setCategory(c);

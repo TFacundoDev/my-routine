@@ -18,9 +18,7 @@ interface TopicCardProps {
   onDeleteTopic: () => void;
 }
 
-export function TopicCard({ topic, items, open, onToggle, onSaveItem, onDeleteItem, onAddItem, onSaveNotes, onDeleteTopic }: TopicCardProps) {
-  const [draft, setDraft] = useState("");
-  const [notesOpen, setNotesOpen] = useState(false);
+export function TopicCard({ topic, items, open, onToggle, ...actions }: TopicCardProps) {
   const { learned, total } = topicProgress(items);
 
   return (
@@ -39,6 +37,32 @@ export function TopicCard({ topic, items, open, onToggle, onSaveItem, onDeleteIt
         </span>
       }
     >
+      <TopicBody topic={topic} items={items} {...actions} />
+    </Disclosure>
+  );
+}
+
+type TopicActions = Pick<TopicCardProps, "onSaveItem" | "onDeleteItem" | "onAddItem" | "onSaveNotes" | "onDeleteTopic">;
+
+/**
+ * Contenido de un tema: sus puntos, agregar uno, notas y eliminar.
+ * En la compu se muestra en el panel de la derecha con las notas siempre a la vista.
+ */
+export function TopicBody({
+  topic,
+  items,
+  notesAlwaysOpen = false,
+  onSaveItem,
+  onDeleteItem,
+  onAddItem,
+  onSaveNotes,
+  onDeleteTopic,
+}: TopicActions & { topic: Topic; items: TopicItem[]; notesAlwaysOpen?: boolean }) {
+  const [draft, setDraft] = useState("");
+  const [notesOpen, setNotesOpen] = useState(false);
+  const showNotes = notesAlwaysOpen || notesOpen;
+
+  return (
       <div className="flex flex-col">
         {items.length === 0 && <p className="py-2 text-sm text-muted">Todavía no tiene puntos. Agregá lo que querés aprender.</p>}
         {items.map((item) => (
@@ -83,25 +107,30 @@ export function TopicCard({ topic, items, open, onToggle, onSaveItem, onDeleteIt
             +
           </button>
         </form>
-        <div className="flex items-center justify-between">
-          <Button variant="link" aria-expanded={notesOpen} onClick={() => setNotesOpen((o) => !o)}>
-            {notesOpen ? "Ocultar notas" : "Mis notas del tema"}
-          </Button>
+        {showNotes && notesAlwaysOpen && <h3 className="mt-5 mb-1.5 text-sm font-semibold">Mis notas del tema</h3>}
+        {showNotes && (
+          <textarea
+            key={topic.id}
+            aria-label={`Notas de ${topic.name}`}
+            rows={notesAlwaysOpen ? 10 : 4}
+            defaultValue={topic.notes}
+            placeholder="Lo que entendiste, links, dudas"
+            onBlur={(e) => e.target.value !== topic.notes && onSaveNotes(e.target.value)}
+            className={cn("rounded-xl border border-line bg-surface px-3 py-2.5 text-sm", notesAlwaysOpen ? "resize-y" : "mt-2 resize-none")}
+          />
+        )}
+        <div className="flex items-center justify-between pt-1">
+          {!notesAlwaysOpen ? (
+            <Button variant="link" aria-expanded={notesOpen} onClick={() => setNotesOpen((o) => !o)}>
+              {notesOpen ? "Ocultar notas" : "Mis notas del tema"}
+            </Button>
+          ) : (
+            <span />
+          )}
           <Button variant="link" className="text-muted" onClick={onDeleteTopic}>
             Eliminar tema
           </Button>
         </div>
-        {notesOpen && (
-          <textarea
-            aria-label={`Notas de ${topic.name}`}
-            rows={4}
-            defaultValue={topic.notes}
-            placeholder="Lo que entendiste, links, dudas"
-            onBlur={(e) => e.target.value !== topic.notes && onSaveNotes(e.target.value)}
-            className="resize-none rounded-xl border border-line bg-surface px-3 py-2.5 text-sm"
-          />
-        )}
       </div>
-    </Disclosure>
   );
 }
