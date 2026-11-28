@@ -11,7 +11,7 @@ export const gymKeys = {
   all: ["gym"] as const,
   day: (date: string) => ["gym", "day", date] as const,
   swaps: () => ["gym", "swaps"] as const,
-  last: (date: string, weekday: number) => ["gym", "last", date, weekday] as const,
+  last: (date: string, weekday: number, swaps: Record<string, string>) => ["gym", "last", date, weekday, swaps] as const,
   range: (from: string, to: string) => ["gym", "range", from, to] as const,
 };
 
@@ -34,12 +34,15 @@ export function useSwaps() {
   });
 }
 
-export function useLastSessions(date: string, plan: DayPlan) {
+/** Última sesión de cada ejercicio del día, tal como se hace ahora (original o reemplazo). */
+export function useLastSessions(date: string, plan: DayPlan, swaps: Record<string, string>) {
   return useQuery({
-    queryKey: gymKeys.last(date, plan.weekday),
+    queryKey: gymKeys.last(date, plan.weekday, swaps),
     queryFn: async () => {
       const repo = getWorkoutRepository();
-      const entries = await Promise.all(plan.exercises.map(async (e) => [e.key, await repo.lastSession(e.key, date)] as const));
+      const entries = await Promise.all(
+        plan.exercises.map(async (e) => [e.key, await repo.lastSession(e.key, date, swaps[e.key] ?? null)] as const),
+      );
       return Object.fromEntries(entries) as Record<string, SetLog[]>;
     },
   });
@@ -125,7 +128,8 @@ export function useStrengthHistory(weekStarts: string[]): StrengthSeries[] | und
     values: weekStarts.map((start) => {
       const end = addDays(start, 6);
       const kgs = data
-        .filter((s) => s.exerciseKey === lift.key && s.done && s.kg !== null && s.date >= start && s.date <= end)
+        // Solo el ejercicio original: los kilos de un reemplazo no son comparables.
+        .filter((s) => s.exerciseKey === lift.key && s.performedAs === null && s.done && s.kg !== null && s.date >= start && s.date <= end)
         .map((s) => s.kg ?? 0);
       return kgs.length ? Math.max(...kgs) : null;
     }),

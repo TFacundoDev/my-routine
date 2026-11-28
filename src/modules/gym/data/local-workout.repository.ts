@@ -15,11 +15,11 @@ export class LocalWorkoutRepository implements WorkoutRepository {
     return this.sets.between("date", from, to);
   }
 
-  async lastSession(exerciseKey: string, beforeDate: string): Promise<SetLog[]> {
+  async lastSession(exerciseKey: string, beforeDate: string, performedAs: string | null): Promise<SetLog[]> {
     const previous = await this.sets.query((t) =>
       t.where("[exerciseKey+date]").between([exerciseKey, ""], [exerciseKey, beforeDate], true, false),
     );
-    const withData = previous.filter((s) => s.done);
+    const withData = previous.filter((s) => s.done && s.performedAs === performedAs);
     const lastDate = withData.map((s) => s.date).sort().at(-1);
     return lastDate ? withData.filter((s) => s.date === lastDate) : [];
   }

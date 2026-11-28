@@ -30,10 +30,9 @@ export function ExerciseCard({ number, exercise, replacement, sets, lastSession,
   const [swapOpen, setSwapOpen] = useState(false);
   const complete = isExerciseComplete(exercise, sets);
   const unit = exercise.measure === "seconds" ? "s" : "reps";
-  // Si se hizo un reemplazo, la última sesión del original no sirve de referencia.
-  const reference = replacement ? [] : lastSession;
-  const suggestion = suggestWeight(exercise, reference);
-  const last = describeLastSession(reference, unit);
+  // La última sesión ya viene filtrada por el ejercicio que se hace ahora (original o reemplazo).
+  const suggestion = suggestWeight(exercise, lastSession);
+  const last = describeLastSession(lastSession, unit);
   const showKg = exercise.measure === "reps";
   const options = replacement ? [exercise.name, ...exercise.alternatives.filter((a) => a !== replacement)] : exercise.alternatives;
 
@@ -91,18 +90,20 @@ export function ExerciseCard({ number, exercise, replacement, sets, lastSession,
         </p>
         {replacement && (
           <div className="flex items-center justify-between gap-2 rounded-xl bg-warn-soft py-1 pl-3 pr-1 text-[13px] text-warn-ink">
-            <span>Reemplaza a {exercise.name.toLowerCase()}</span>
-            <Button variant="ghost" className="text-accent" onClick={() => onSwap(null)}>
-              Volver
+            <span>En lugar de {exercise.name.toLowerCase()}, también las próximas veces</span>
+            <Button variant="ghost" className="whitespace-nowrap text-accent" onClick={() => onSwap(null)}>
+              Volver al original
             </Button>
           </div>
         )}
         <Button className="self-start" aria-expanded={swapOpen} onClick={() => setSwapOpen((v) => !v)}>
-          No puedo hacerlo: reemplazar
+          Cambiar ejercicio
         </Button>
         {swapOpen && (
           <div className="flex flex-col gap-1.5">
-            <p className="text-xs font-semibold text-muted">Trabajan el mismo músculo:</p>
+            <p className="text-xs text-muted">
+              Trabajan el mismo músculo. El cambio queda guardado para las próximas veces y lleva su propio registro de peso.
+            </p>
             {options.map((name) => (
               <button
                 key={name}
