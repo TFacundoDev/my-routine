@@ -21,6 +21,8 @@ export const dayLogSchema = baseEntitySchema.extend({
   doneBlockIds: z.array(z.string()),
   /** Bloques del horario que hoy no se hacen: no cuentan en el total. */
   skippedBlockIds: z.array(z.string()).default([]),
+  /** Kilómetros que se anotaron al marcar "Correr" (null si no se corrió). */
+  runKm: z.number().min(0).nullable().default(null),
   extraBlocks: z.array(extraBlockSchema),
   sleepOk: z.boolean().nullable(),
   energy: z.number().int().min(1).max(5).nullable(),

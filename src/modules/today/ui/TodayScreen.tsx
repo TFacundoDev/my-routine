@@ -15,7 +15,9 @@ import {
   buildDayPlan,
   currentBlockId,
   describeMilestone,
+  formatKm,
   isBlockDone,
+  parseKm,
   nextMilestone,
   resolveSchedule,
   SCHEDULE_TITLES,
@@ -42,6 +44,8 @@ export function TodayScreen() {
   const backup = useBackupReminder();
   const downloadBackup = useDownloadBackup();
   const [optionsFor, setOptionsFor] = useState<PlannedBlock | null>(null);
+  const [runFor, setRunFor] = useState<PlannedBlock | null>(null);
+  const [kmText, setKmText] = useState("");
   const [extraOpen, setExtraOpen] = useState(false);
   const [extraTitle, setExtraTitle] = useState("");
   const [extraTime, setExtraTime] = useState("11:00");
@@ -68,7 +72,7 @@ export function TodayScreen() {
   const manualDone = new Set(log?.doneBlockIds ?? []);
   const doneCount = counted.filter((b) => isBlockDone(b, manualDone, autoDone)).length;
   const total = counted.length;
-  const ranKm = counted.some((b) => b.kind === "run" && isBlockDone(b, manualDone, autoDone)) ? (settings?.goals.runKm ?? 0) : 0;
+  const ranKm = counted.some((b) => b.kind === "run" && isBlockDone(b, manualDone, autoDone)) ? (log?.runKm ?? settings?.goals.runKm ?? 0) : 0;
   const current = currentBlockId(counted, minutesOfDay(now));
   const milestone = settings ? nextMilestone(date, settings.calendar.milestones) : null;
 
@@ -90,14 +94,35 @@ export function TodayScreen() {
       toast.show({ message: "Se marcó solo al completarlo. Cambialo desde su pestaña." });
       return;
     }
-    const previous = log.doneBlockIds;
+    // Al marcar Correr se preguntan los km, con la meta ya escrita.
+    if (block.kind === "run" && !wasDone) {
+      openRunSheet(block);
+      return;
+    }
+    const previous = { doneBlockIds: log.doneBlockIds, runKm: log.runKm };
     updateDay.mutate((l) => ({
       ...l,
       doneBlockIds: wasDone ? l.doneBlockIds.filter((id) => id !== block.id) : [...l.doneBlockIds, block.id],
+      runKm: block.kind === "run" && wasDone ? null : l.runKm,
     }));
-    toast.showUndo(`«${block.title}» ${wasDone ? "desmarcado" : "marcado"}`, () =>
-      updateDay.mutate((l) => ({ ...l, doneBlockIds: previous })),
-    );
+    toast.showUndo(`«${block.title}» ${wasDone ? "desmarcado" : "marcado"}`, () => updateDay.mutate((l) => ({ ...l, ...previous })));
+  };
+
+  const openRunSheet = (block: PlannedBlock) => {
+    setKmText(String(log.runKm ?? settings.goals.runKm).replace(".", ","));
+    setOptionsFor(null);
+    setRunFor(block);
+  };
+
+  const saveRun = (block: PlannedBlock, km: number) => {
+    const previous = { doneBlockIds: log.doneBlockIds, runKm: log.runKm };
+    updateDay.mutate((l) => ({
+      ...l,
+      runKm: km,
+      doneBlockIds: l.doneBlockIds.includes(block.id) ? l.doneBlockIds : [...l.doneBlockIds, block.id],
+    }));
+    setRunFor(null);
+    toast.showUndo(`Corriste ${formatKm(km)}`, () => updateDay.mutate((l) => ({ ...l, ...previous })));
   };
 
   const setCheckin = (patch: Partial<Pick<DayLog, "sleepOk" | "energy">>) => {
@@ -186,6 +211,7 @@ export function TodayScreen() {
             block={block}
             done={!skipped.has(block.id) && isBlockDone(block, manualDone, autoDone)}
             skipped={skipped.has(block.id)}
+            detail={block.kind === "run" && manualDone.has(block.id) && !skipped.has(block.id) ? formatKm(log.runKm ?? settings.goals.runKm) : null}
             current={block.id === current}
             progress={progressFor(block.kind)}
             link={LINKS[block.kind] ?? null}
@@ -223,6 +249,9 @@ export function TodayScreen() {
                 onClick={() => setSkipped(optionsFor, true)}
               />
             )}
+            {optionsFor.kind === "run" && manualDone.has(optionsFor.id) && !skipped.has(optionsFor.id) && (
+              <SheetAction title="Cambiar los km" text={`Anotaste ${formatKm(log.runKm ?? settings.goals.runKm)}.`} onClick={() => openRunSheet(optionsFor)} />
+            )}
             {optionsFor.extra && (
               <SheetAction title="Quitar de hoy" text="Lo agregaste solo para hoy: se borra de la lista." onClick={() => removeExtra(optionsFor)} />
             )}
@@ -232,6 +261,34 @@ export function TodayScreen() {
               </Link>
             )}
           </div>
+        )}
+      </Sheet>
+
+      <Sheet open={runFor !== null} onClose={() => setRunFor(null)} title="¿Cuántos km corriste?">
+        {runFor && (
+          <form
+            className="flex flex-col gap-3"
+            onSubmit={(e) => {
+              e.preventDefault();
+              const km = parseKm(kmText);
+              if (km !== null) saveRun(runFor, km);
+            }}
+          >
+            <label className="flex items-center gap-2">
+              <input
+                aria-label="Kilómetros"
+                value={kmText}
+                onChange={(e) => setKmText(e.target.value)}
+                inputMode="decimal"
+                className="h-13 w-28 rounded-xl border border-line bg-surface px-3 text-xl font-semibold"
+              />
+              <span className="text-base text-muted">km</span>
+            </label>
+            {kmText.trim() !== "" && parseKm(kmText) === null && <p className="text-[13px] text-warn-ink">Escribí un número, por ejemplo 2,5.</p>}
+            <Button type="submit" variant="primary" size="lg" disabled={parseKm(kmText) === null}>
+              Listo
+            </Button>
+          </form>
         )}
       </Sheet>
 

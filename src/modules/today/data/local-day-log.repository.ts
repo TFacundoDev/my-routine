@@ -16,6 +16,7 @@ export class LocalDayLogRepository implements DayLogRepository {
           date,
           doneBlockIds: [],
           skippedBlockIds: [],
+          runKm: null,
           extraBlocks: [],
           sleepOk: null,
           energy: null,

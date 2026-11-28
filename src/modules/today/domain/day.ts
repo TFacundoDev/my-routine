@@ -69,3 +69,14 @@ export function dayResult(summary: Pick<DaySummary, "done" | "total"> | null): D
   if (!summary || summary.total === 0 || summary.done === 0) return "free";
   return summary.done >= summary.total ? "complete" : "partial";
 }
+
+/** Lee los km que se escriben a mano ("3", "2,5", "2.5"). Devuelve null si no es un número válido. */
+export function parseKm(raw: string): number | null {
+  const km = Number(raw.trim().replace(",", "."));
+  if (!raw.trim() || !Number.isFinite(km) || km <= 0 || km > 100) return null;
+  return Math.round(km * 10) / 10;
+}
+
+export function formatKm(km: number): string {
+  return (Number.isInteger(km) ? String(km) : km.toFixed(1).replace(".", ",")) + " km";
+}

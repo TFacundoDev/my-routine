@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Block } from "@/modules/settings";
-import { activeBlocks, buildDayPlan, currentBlockId, dayResult, describeMilestone, nextMilestone, resolveSchedule } from "./day";
+import { activeBlocks, buildDayPlan, formatKm, parseKm, currentBlockId, dayResult, describeMilestone, nextMilestone, resolveSchedule } from "./day";
 
 const blocks: Block[] = [
   { id: "b", time: "7:00", title: "Desayuno", kind: "meal" },
@@ -59,4 +59,15 @@ describe("resultado del día", () => {
     expect(dayResult({ done: 3, total: 9 })).toBe("partial");
   });
 
+});
+
+describe("km corridos", () => {
+  it("acepta coma o punto y rechaza lo que no es un número", () => {
+    expect(parseKm("2,5")).toBe(2.5);
+    expect(parseKm("3")).toBe(3);
+    expect(parseKm("")).toBeNull();
+    expect(parseKm("0")).toBeNull();
+    expect(parseKm("abc")).toBeNull();
+    expect(formatKm(2.5)).toBe("2,5 km");
+  });
 });
