@@ -147,3 +147,12 @@ body {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* En el celular, iOS hace zoom al enfocar un campo con letra de menos de 16px. */
+@media (pointer: coarse) {
+  input,
+  textarea,
+  select {
+    font-size: max(16px, 1em);
+  }
+}
