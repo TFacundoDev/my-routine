@@ -34,12 +34,17 @@ export function WordsPanel({ filter, onFilterChange }: WordsPanelProps) {
   const queue = practiceQueue(words);
 
   if (practiceWords) {
-    return <PracticeCard queue={practiceWords} onKnew={(w) => save.mutate({ ...w, learned: true })} onClose={() => setPracticeWords(null)} />;
+    return (
+      <div className="w-full lg:mx-auto lg:max-w-xl">
+        <PracticeCard queue={practiceWords} onKnew={(w) => save.mutate({ ...w, learned: true })} onClose={() => setPracticeWords(null)} />
+      </div>
+    );
   }
 
   return (
-    <>
-      <div className="flex items-center justify-between gap-3 rounded-2xl bg-surface p-3.5">
+    // En la compu: el repaso fijo a la izquierda y la lista de palabras a la derecha.
+    <div className="flex flex-col gap-2 lg:grid lg:grid-cols-[300px_minmax(0,1fr)] lg:items-start lg:gap-6">
+      <div className="flex items-center justify-between gap-3 rounded-2xl bg-surface p-3.5 lg:sticky lg:top-6 lg:flex-col lg:items-stretch">
         <span className="flex flex-col gap-0.5">
           <span className="text-sm font-semibold">Repaso con tarjetas</span>
           <span className="text-[13px] text-muted">
@@ -51,9 +56,10 @@ export function WordsPanel({ filter, onFilterChange }: WordsPanelProps) {
         </Button>
       </div>
 
+      <div className="flex flex-col gap-2">
       <ChipGroup
         label="Filtrar palabras"
-        className="mt-2"
+        className="mt-2 lg:mt-0"
         value={filter}
         onChange={(f) => {
           onFilterChange(f);
@@ -82,6 +88,7 @@ export function WordsPanel({ filter, onFilterChange }: WordsPanelProps) {
           />
         ))
       )}
-    </>
+      </div>
+    </div>
   );
 }

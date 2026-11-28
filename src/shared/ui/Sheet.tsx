@@ -37,14 +37,15 @@ export function Sheet({ open, onClose, title, children }: SheetProps) {
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-scrim" onClick={onClose}>
+    // En celular sube desde abajo; en pantallas más grandes se abre como ventana centrada.
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-scrim sm:items-center sm:p-6" onClick={onClose}>
       <div
         ref={panelRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-lg rounded-t-3xl bg-surface px-5 pb-8 pt-4"
+        className="w-full max-w-lg rounded-t-3xl bg-surface px-5 pb-8 pt-4 sm:rounded-3xl sm:pb-6 sm:shadow-xl"
       >
         <div className="mb-3 flex items-center justify-between">
           <h2 id={titleId} className="font-display text-xl font-bold">

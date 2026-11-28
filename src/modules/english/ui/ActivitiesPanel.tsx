@@ -33,8 +33,9 @@ export function ActivitiesPanel() {
   const [open, setOpen] = useState<string | null>(null);
 
   return (
-    <>
-      <div className="flex flex-col gap-2 rounded-2xl bg-surface p-3.5">
+    // En la compu: el resumen de hoy fijo a la izquierda y las actividades a la derecha.
+    <div className="flex flex-col gap-2 lg:grid lg:grid-cols-[300px_minmax(0,1fr)] lg:items-start lg:gap-6">
+      <div className="flex flex-col gap-2 rounded-2xl bg-surface p-3.5 lg:sticky lg:top-6">
         <div className="flex items-baseline justify-between">
           <span className="text-sm font-semibold">Hoy</span>
           <span className="text-sm">
@@ -86,9 +87,10 @@ export function ActivitiesPanel() {
         </ul>
       </div>
 
+      <div className="flex flex-col gap-2">
       <ChipGroup
         label="Tipo de práctica"
-        className="mt-2"
+        className="mt-2 lg:mt-0"
         value={category}
         onChange={(c) => {
           setCategory(c);
@@ -154,6 +156,7 @@ export function ActivitiesPanel() {
           </Disclosure>
         );
       })}
-    </>
+      </div>
+    </div>
   );
 }
