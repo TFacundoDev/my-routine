@@ -15,13 +15,14 @@ interface TabsProps<T extends string> {
   onChange: (value: T) => void;
   label: string;
   idPrefix: string;
+  className?: string;
 }
 
 /**
  * Pestañas con subrayado, para separar secciones dentro de una pantalla.
  * Se navegan con las flechas del teclado (patrón ARIA de tabs).
  */
-export function Tabs<T extends string>({ tabs, value, onChange, label, idPrefix }: TabsProps<T>) {
+export function Tabs<T extends string>({ tabs, value, onChange, label, idPrefix, className }: TabsProps<T>) {
   const refs = useRef<Array<HTMLButtonElement | null>>([]);
 
   const onKeyDown = (e: KeyboardEvent, index: number) => {
@@ -34,7 +35,7 @@ export function Tabs<T extends string>({ tabs, value, onChange, label, idPrefix 
   };
 
   return (
-    <div role="tablist" aria-label={label} className="flex border-b border-line-soft">
+    <div role="tablist" aria-label={label} className={cn("flex border-b border-line-soft", className)}>
       {tabs.map((tab, i) => {
         const active = tab.value === value;
         return (

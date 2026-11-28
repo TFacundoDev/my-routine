@@ -14,27 +14,28 @@ export default function LearnLayout({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   return (
     <>
-      <nav aria-label="Qué aprender" className="pt-5">
-        <ul className="grid grid-cols-2 gap-1 rounded-xl bg-line-soft p-1 lg:max-w-sm">
-          {SECTIONS.map((s) => {
-            const active = pathname.startsWith(s.href);
-            return (
-              <li key={s.href}>
-                <Link
-                  href={s.href}
-                  aria-current={active ? "page" : undefined}
-                  className={cn(
-                    "flex min-h-10 items-center justify-center rounded-lg text-sm font-semibold",
-                    active ? "bg-surface text-ink" : "text-muted",
-                  )}
-                >
-                  {s.label}
-                </Link>
-              </li>
-            );
-          })}
-        </ul>
-      </nav>
+      {/* Un solo encabezado para la sección: título y selector Inglés / Programación (al costado en la compu). */}
+      <header className="flex flex-col gap-3 pb-1 pt-6 lg:flex-row lg:items-end lg:justify-between">
+        <h1 className="font-display text-[32px] font-bold leading-tight tracking-tight">Aprender</h1>
+        <nav aria-label="Qué aprender" className="lg:w-80">
+          <ul className="grid grid-cols-2 gap-1 rounded-xl bg-line-soft p-1">
+            {SECTIONS.map((s) => {
+              const active = pathname.startsWith(s.href);
+              return (
+                <li key={s.href}>
+                  <Link
+                    href={s.href}
+                    aria-current={active ? "page" : undefined}
+                    className={cn("flex min-h-10 items-center justify-center rounded-lg text-sm font-semibold", active ? "bg-surface text-ink shadow-sm" : "text-muted")}
+                  >
+                    {s.label}
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </nav>
+      </header>
       {children}
     </>
   );
