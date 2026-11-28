@@ -177,7 +177,7 @@ export function TodayScreen() {
         eyebrow={`${formatDayShort(date)} · ${formatClock(now)}`}
         title="Hoy"
         aside={
-          <span className="pb-1 font-display text-[22px] font-bold" aria-label={`${doneCount} de ${total} hechos`}>
+          <span className="pb-1 font-display text-[22px] font-bold lg:hidden" aria-label={`${doneCount} de ${total} hechos`}>
             {doneCount}/{total}
           </span>
         }
@@ -185,7 +185,23 @@ export function TodayScreen() {
       {/* En la compu: la lista a la izquierda y el avance, el horario y las fechas en un panel a la derecha. */}
       <div className="flex flex-col gap-2 lg:grid lg:grid-cols-[minmax(0,1fr)_300px] lg:items-start lg:gap-6">
       <aside className="flex flex-col gap-2 lg:sticky lg:top-6 lg:order-2 lg:rounded-2xl lg:bg-surface lg:p-4">
+      {/* Resumen del día, solo en la compu: cuánto llevás y qué toca ahora. */}
+      <div className="hidden flex-col gap-0.5 lg:flex">
+        <span className="text-[13px] font-medium text-muted">Avance de hoy</span>
+        <span className="font-display text-[28px] font-bold leading-tight">
+          {doneCount} <span className="text-[15px] font-medium text-muted">de {total} hechos</span>
+        </span>
+      </div>
       <ProgressBar value={doneCount} max={total} label="Avance del día" />
+      {(() => {
+        const now = counted.find((b) => b.id === current);
+        return now && !isBlockDone(now, manualDone, autoDone) ? (
+          <p className="hidden text-sm lg:block">
+            <span className="text-[11px] font-bold tracking-wider text-accent">AHORA </span>
+            {now.title}
+          </p>
+        ) : null;
+      })()}
 
       <div className="mt-2 flex flex-col gap-0.5">
         <span className="text-xs font-semibold text-muted">{schedule.title}</span>
@@ -195,7 +211,7 @@ export function TodayScreen() {
             aria-expanded={datesOpen}
             aria-controls="upcoming-dates"
             onClick={() => setDatesOpen((o) => !o)}
-            className="-ml-1 flex min-h-9 cursor-pointer items-center gap-1 self-start rounded-lg px-1 text-left text-sm lg:pointer-events-none"
+            className="-ml-1 flex min-h-9 cursor-pointer items-center gap-1 self-start rounded-lg px-1 text-left text-sm lg:hidden"
           >
             {describeMilestone(milestone)}
             <Icon name={datesOpen ? "chevronUp" : "chevronDown"} size={16} className="text-muted lg:hidden" />
@@ -203,6 +219,7 @@ export function TodayScreen() {
           </button>
         )}
         {/* En la compu las próximas fechas se ven siempre; en el celular se despliegan. */}
+        {upcoming.length > 0 && <span className="mt-2 hidden text-xs font-semibold text-muted lg:block">Próximas fechas</span>}
         {upcoming.length > 0 && (
           <ul id="upcoming-dates" aria-label="Próximas fechas" className={cn("mt-1 flex-col gap-1.5 rounded-2xl bg-surface p-3 lg:flex lg:bg-bg", datesOpen ? "flex" : "hidden")}>
             {upcoming.map((m) => (
