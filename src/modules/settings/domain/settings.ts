@@ -45,6 +45,16 @@ export const goalsSchema = z.object({
 });
 export type Goals = z.infer<typeof goalsSchema>;
 
+/** Datos del cuerpo para estimar calorías y proteína. El peso sale del registro semanal de Progreso. */
+export const bodyProfileSchema = z.object({
+  heightCm: z.number().int().min(120).max(230),
+  birthYear: z.number().int().min(1930).max(2015),
+  sex: z.enum(["male", "female"]),
+  activity: z.enum(["sedentary", "light", "moderate", "high"]),
+  goal: z.enum(["gain", "maintain", "lose"]),
+});
+export type BodyProfile = z.infer<typeof bodyProfileSchema>;
+
 export const settingsSchema = baseEntitySchema.extend({
   theme: themeSchema,
   goals: goalsSchema,
@@ -64,6 +74,7 @@ export const settingsSchema = baseEntitySchema.extend({
   }),
   hiddenFoods: z.array(z.string()),
   backupReminder: z.boolean(),
+  profile: bodyProfileSchema.nullable().default(null),
 });
 export type Settings = z.infer<typeof settingsSchema>;
 

@@ -56,5 +56,6 @@ export function defaultSettings(now: Date = new Date()): Settings {
     },
     hiddenFoods: [],
     backupReminder: true,
+    profile: null,
   };
 }

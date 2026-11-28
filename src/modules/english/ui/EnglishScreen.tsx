@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Button, Fab, PageHeader, Sheet, TabPanel, Tabs, useToast } from "@/shared/ui";
+import { Button, Fab, Sheet, TabPanel, Tabs, useToast } from "@/shared/ui";
 import { useWordMutations, useWords } from "../application/use-english";
 import { wordStatus, type WordStatus } from "../domain/english";
 import { ActivitiesPanel } from "./ActivitiesPanel";
@@ -37,10 +37,10 @@ export function EnglishScreen() {
   };
 
   return (
-    <div className="flex flex-col gap-3 pb-44 lg:pb-28">
-      <PageHeader title="Inglés" />
+    <div className="flex flex-col gap-3 pt-2 pb-44 lg:pb-28">
       <Tabs
         idPrefix="english"
+        className="lg:max-w-md"
         label="Secciones de inglés"
         value={section}
         onChange={setSection}

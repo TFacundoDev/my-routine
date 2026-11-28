@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Button, Fab, PageHeader, Sheet, useToast, useConfirm } from "@/shared/ui";
+import { Button, Fab, Sheet, useToast, useConfirm } from "@/shared/ui";
 import { useLearning, useLearningActions } from "../application/use-learning";
 import { InboxPanel } from "./InboxPanel";
 import { TopicCard } from "./TopicCard";
@@ -35,7 +35,9 @@ export function LearningScreen() {
 
   return (
     <div className="flex flex-col gap-2 pb-44 lg:pb-28">
-      <PageHeader eyebrow={`${learned} aprendidos · ${doing.length} en curso`} title="Programación" />
+      <p className="pt-2 text-[13px] font-medium text-muted">
+        {learned} {learned === 1 ? "concepto aprendido" : "conceptos aprendidos"} · {doing.length} en curso
+      </p>
 
       {/* En la compu: bandeja y "en curso" a la izquierda, los temas a la derecha. */}
       <div className="flex flex-col gap-2 lg:grid lg:grid-cols-[320px_minmax(0,1fr)] lg:items-start lg:gap-6">

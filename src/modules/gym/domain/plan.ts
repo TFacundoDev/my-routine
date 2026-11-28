@@ -1,28 +1,41 @@
+import { z } from "zod";
+import { baseEntitySchema } from "@/shared/domain/entity";
+import { newId } from "@/shared/lib/id";
+
 /**
  * Rutina semanal (lunes a viernes). Cada ejercicio tiene una clave estable:
- * los registros de series se asocian a esa clave, no al nombre.
+ * los registros de series se asocian a esa clave, no al nombre. Por eso
+ * cambiarle el nombre o las series a un ejercicio no pierde su historial.
  */
-export type Measure = "reps" | "seconds";
+export const measureSchema = z.enum(["reps", "seconds"]);
+export type Measure = z.infer<typeof measureSchema>;
 
-export interface ExerciseDef {
-  key: string;
-  name: string;
-  sets: number;
-  min: number;
-  max: number;
-  measure: Measure;
+export const exerciseDefSchema = z.object({
+  key: z.string().min(1),
+  name: z.string().min(1),
+  sets: z.number().int().min(1).max(10),
+  min: z.number().int().min(1).max(300),
+  max: z.number().int().min(1).max(300),
+  measure: measureSchema,
   /** Kilos a sumar cuando corresponde progresar. */
-  increment: number;
-  alternatives: string[];
-}
+  increment: z.number().min(0).max(20),
+  alternatives: z.array(z.string()),
+});
+export type ExerciseDef = z.infer<typeof exerciseDefSchema>;
 
-export interface DayPlan {
-  weekday: number;
-  label: string;
-  name: string;
-  focus: string;
-  exercises: ExerciseDef[];
-}
+export const dayPlanSchema = z.object({
+  weekday: z.number().int().min(0).max(6),
+  label: z.string().min(1),
+  name: z.string().min(1),
+  focus: z.string().min(1),
+  exercises: z.array(exerciseDefSchema),
+});
+export type DayPlan = z.infer<typeof dayPlanSchema>;
+
+/** La rutina guardada: un registro único con los días editados. */
+export const routineSchema = baseEntitySchema.extend({ days: z.array(dayPlanSchema) });
+export type Routine = z.infer<typeof routineSchema>;
+export const ROUTINE_ID = "00000000-0000-4000-8000-000000000002";
 
 const ex = (
   key: string,
@@ -116,12 +129,12 @@ export const WEEK_PLAN: DayPlan[] = [
   },
 ];
 
-export function planForWeekday(weekday: number): DayPlan | undefined {
-  return WEEK_PLAN.find((p) => p.weekday === weekday);
+export function planForWeekday(weekday: number, days: DayPlan[] = WEEK_PLAN): DayPlan | undefined {
+  return days.find((p) => p.weekday === weekday);
 }
 
-export function findExercise(key: string): ExerciseDef | undefined {
-  for (const day of WEEK_PLAN) {
+export function findExercise(key: string, days: DayPlan[] = WEEK_PLAN): ExerciseDef | undefined {
+  for (const day of days) {
     const found = day.exercises.find((e) => e.key === key);
     if (found) return found;
   }
@@ -138,4 +151,25 @@ export const KEY_LIFTS = [
 export function describeScheme(e: ExerciseDef): string {
   const range = e.min === e.max ? `${e.min}` : `${e.min} a ${e.max}`;
   return `${e.sets} series de ${range} ${e.measure === "seconds" ? "s" : "reps"}`;
+}
+
+/** Ejercicio nuevo agregado a mano, con una clave propia para su historial. */
+export function newExercise(name = "Nuevo ejercicio"): ExerciseDef {
+  return { key: newId(), name, sets: 3, min: 8, max: 12, measure: "reps", increment: 2, alternatives: [] };
+}
+
+/**
+ * Cambios sobre un ejercicio de la rutina, con sus reglas:
+ * el mínimo de repeticiones nunca supera al máximo, y si se cambia el nombre
+ * las alternativas sugeridas dejan de aplicar.
+ */
+export function editExercise(exercise: ExerciseDef, patch: Partial<Pick<ExerciseDef, "name" | "sets" | "min" | "max">>): ExerciseDef {
+  const next = { ...exercise, ...patch };
+  if (patch.name !== undefined && patch.name !== exercise.name) next.alternatives = [];
+  next.sets = Math.min(10, Math.max(1, next.sets));
+  if (next.min > next.max) {
+    if (patch.min !== undefined) next.max = next.min;
+    else next.min = next.max;
+  }
+  return next;
 }

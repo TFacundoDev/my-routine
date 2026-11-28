@@ -3,7 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createEntity, touch } from "@/shared/domain/entity";
 import { addDays, isWeekend, weekdayIndex } from "@/shared/lib/dates";
-import { getWorkoutRepository } from "../data";
+import { getRoutineRepository, getWorkoutRepository } from "../data";
 import { findExercise, KEY_LIFTS, planForWeekday, WEEK_PLAN, type DayPlan } from "../domain/plan";
 import { isExerciseComplete, type SetLog } from "../domain/workout";
 
@@ -13,7 +13,34 @@ export const gymKeys = {
   swaps: () => ["gym", "swaps"] as const,
   last: (date: string, weekday: number, swaps: Record<string, string>) => ["gym", "last", date, weekday, swaps] as const,
   range: (from: string, to: string) => ["gym", "range", from, to] as const,
+  routine: () => ["gym", "routine"] as const,
 };
+
+/** La rutina de la semana (la editada, o la original mientras carga o si no se editó). */
+export function useRoutine(): DayPlan[] {
+  const { data } = useQuery({ queryKey: gymKeys.routine(), queryFn: () => getRoutineRepository().days() });
+  return data ?? WEEK_PLAN;
+}
+
+/** Guarda la rutina editada. El cambio se ve al instante. */
+export function useSaveRoutine() {
+  const client = useQueryClient();
+  return useMutation({
+    scope: { id: "gym-routine" },
+    mutationFn: (days: DayPlan[]) => getRoutineRepository().save(days),
+    onMutate: (days) => client.setQueryData(gymKeys.routine(), days),
+    onSuccess: (days) => client.setQueryData(gymKeys.routine(), days),
+  });
+}
+
+export function useResetRoutine() {
+  const client = useQueryClient();
+  return useMutation({
+    scope: { id: "gym-routine" },
+    mutationFn: () => getRoutineRepository().reset(),
+    onSuccess: (days) => client.setQueryData(gymKeys.routine(), days),
+  });
+}
 
 /** Qué día de la rutina corresponde por defecto a una fecha (fin de semana → lunes). */
 export function defaultWeekday(date: string): number {
@@ -81,19 +108,20 @@ export function useSetSwap() {
 }
 
 /** Plan que se está haciendo en una fecha: el de los ejercicios ya registrados, o el del día. */
-export function resolvePlanForDate(date: string, sets: SetLog[]): DayPlan | null {
+export function resolvePlanForDate(date: string, sets: SetLog[], days: DayPlan[] = WEEK_PLAN): DayPlan | null {
   const loggedKey = sets.find((s) => s.done)?.exerciseKey;
-  const fromLogs = loggedKey ? WEEK_PLAN.find((p) => p.exercises.some((e) => e.key === loggedKey)) : undefined;
+  const fromLogs = loggedKey ? days.find((p) => p.exercises.some((e) => e.key === loggedKey)) : undefined;
   if (fromLogs) return fromLogs;
   if (isWeekend(date)) return null;
-  return planForWeekday(weekdayIndex(date)) ?? null;
+  return planForWeekday(weekdayIndex(date), days) ?? null;
 }
 
 /** Avance del entrenamiento del día, para mostrar en Hoy. */
 export function useWorkoutProgress(date: string): { done: number; total: number } | null {
   const { data: sets } = useDaySets(date);
+  const days = useRoutine();
   if (!sets) return null;
-  const plan = resolvePlanForDate(date, sets);
+  const plan = resolvePlanForDate(date, sets, days);
   if (!plan) return null;
   const done = plan.exercises.filter((e) => isExerciseComplete(e, sets)).length;
   return { done, total: plan.exercises.length };

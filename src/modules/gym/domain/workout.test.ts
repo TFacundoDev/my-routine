@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createEntity } from "@/shared/domain/entity";
-import { findExercise } from "./plan";
+import { editExercise, findExercise, newExercise } from "./plan";
 import { describeLastSession, isExerciseComplete, suggestWeight, type SetLog } from "./workout";
 
 const bench = findExercise("mon-bench")!;
@@ -40,5 +40,24 @@ describe("resumen de la última sesión", () => {
   it("muestra kilos y repeticiones", () => {
     expect(describeLastSession([set(1, 40, 8), set(2, 40, 7)], "reps")).toBe("40 kg × 8, 7");
     expect(describeLastSession([set(1, 42.5, 6)], "reps")).toBe("42,5 kg × 6");
+  });
+});
+
+describe("editar la rutina", () => {
+  it("cambiar el nombre mantiene la clave (y el historial) y borra las alternativas", () => {
+    const renamed = editExercise(bench, { name: "Press banca en Smith" });
+    expect(renamed.key).toBe(bench.key);
+    expect(renamed.alternatives).toEqual([]);
+  });
+
+  it("las repeticiones mínimas nunca superan a las máximas y las series van de 1 a 10", () => {
+    expect(editExercise(bench, { min: 12 })).toMatchObject({ min: 12, max: 12 });
+    expect(editExercise(bench, { max: 4 })).toMatchObject({ min: 4, max: 4 });
+    expect(editExercise(bench, { sets: 0 }).sets).toBe(1);
+    expect(editExercise(bench, { sets: 15 }).sets).toBe(10);
+  });
+
+  it("un ejercicio nuevo tiene clave propia", () => {
+    expect(newExercise().key).not.toBe(newExercise().key);
   });
 });

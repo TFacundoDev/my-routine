@@ -18,6 +18,7 @@ const paths = {
   inbox: "M4 13l2.5-8h11L20 13v6H4z|M4 13h5l1 2h4l1-2h5",
   swap: "M7 4l-3 3 3 3M4 7h12M17 20l3-3-3-3M20 17H8",
   more: "M5 12h.01M12 12h.01M19 12h.01",
+  edit: "M4 20h4L19 9l-4-4L4 16v4zM14 6l4 4",
   grip: "M9 6h.01M15 6h.01M9 12h.01M15 12h.01M9 18h.01M15 18h.01",
 } as const;
 

@@ -4,19 +4,31 @@ import { useState } from "react";
 import { useSettings } from "@/modules/settings";
 import { useCountdown } from "@/shared/hooks/use-countdown";
 import { todayKey } from "@/shared/lib/dates";
-import { Button, ChipGroup, PageHeader } from "@/shared/ui";
-import { defaultWeekday, resolvePlanForDate, useDaySets, useLastSessions, useSaveSet, useSetSwap, useSwaps } from "../application/use-workout";
-import { WEEK_PLAN } from "../domain/plan";
+import { Button, ChipGroup, Icon, PageHeader } from "@/shared/ui";
+import {
+  defaultWeekday,
+  resolvePlanForDate,
+  useDaySets,
+  useLastSessions,
+  useResetRoutine,
+  useRoutine,
+  useSaveRoutine,
+  useSaveSet,
+  useSetSwap,
+  useSwaps,
+} from "../application/use-workout";
 import { isExerciseComplete } from "../domain/workout";
 import { ExerciseCard } from "./ExerciseCard";
+import { RoutineEditor } from "./RoutineEditor";
 import { SetRow } from "./SetRow";
 
 export function GymScreen() {
   const date = todayKey();
   const { data: sets = [], isPending } = useDaySets(date);
   const [weekdayChoice, setWeekdayChoice] = useState<number | null>(null);
-  const weekday = weekdayChoice ?? resolvePlanForDate(date, sets)?.weekday ?? defaultWeekday(date);
-  const plan = WEEK_PLAN.find((p) => p.weekday === weekday) ?? WEEK_PLAN[0]!;
+  const days = useRoutine();
+  const weekday = weekdayChoice ?? resolvePlanForDate(date, sets, days)?.weekday ?? defaultWeekday(date);
+  const plan = days.find((p) => p.weekday === weekday) ?? days[0]!;
 
   const { data: swaps } = useSwaps();
   const { data: lastSessions = {} } = useLastSessions(date, plan, swaps ?? {});
@@ -25,12 +37,26 @@ export function GymScreen() {
   const setSwap = useSetSwap();
   const rest = useCountdown();
   const [open, setOpen] = useState<number | null>(null);
+  const [editing, setEditing] = useState(false);
+  const saveRoutine = useSaveRoutine();
+  const resetRoutine = useResetRoutine();
 
   const done = plan.exercises.filter((e) => isExerciseComplete(e, sets)).length;
 
   return (
     <div className="flex flex-col gap-3 pb-44 lg:pb-28">
-      <PageHeader eyebrow={`${plan.name} · ${done} de ${plan.exercises.length} ejercicios`} title={plan.focus} />
+      <PageHeader
+        eyebrow={editing ? `Editando el ${plan.name.toLowerCase()}` : `${plan.name} · ${done} de ${plan.exercises.length} ejercicios`}
+        title={plan.focus}
+        aside={
+          !editing && (
+            <Button className="mb-1 gap-1.5" onClick={() => setEditing(true)}>
+              <Icon name="edit" size={16} />
+              Editar rutina
+            </Button>
+          )
+        }
+      />
       <ChipGroup
         label="Día de la rutina"
         value={weekday}
@@ -38,9 +64,17 @@ export function GymScreen() {
           setWeekdayChoice(w);
           setOpen(null);
         }}
-        options={WEEK_PLAN.map((p) => ({ value: p.weekday, label: p.label }))}
+        options={days.map((p) => ({ value: p.weekday, label: p.label }))}
       />
-      {isPending ? (
+      {editing ? (
+        <RoutineEditor
+          key={plan.weekday}
+          day={plan}
+          onChange={(day) => saveRoutine.mutate(days.map((d) => (d.weekday === day.weekday ? day : d)))}
+          onReset={() => resetRoutine.mutate()}
+          onDone={() => setEditing(false)}
+        />
+      ) : isPending ? (
         <p className="text-sm text-muted">Cargando…</p>
       ) : (
         // En la compu, los ejercicios en dos columnas.
@@ -80,7 +114,7 @@ export function GymScreen() {
         </div>
       )}
       {rest.running && (
-        <div role="status" className="fixed inset-x-4 bottom-24 z-30 mx-auto flex max-w-lg lg:bottom-8 lg:left-[17.5rem] items-center justify-between gap-2.5 rounded-2xl bg-inverse py-2 pl-4 pr-2 text-inverse-ink shadow-lg">
+        <div role="status" className="fixed inset-x-4 bottom-24 z-30 mx-auto flex max-w-lg lg:bottom-8 lg:left-[calc(15rem_+_max(0px,(100vw_-_79rem)/2)_+_2.5rem)] items-center justify-between gap-2.5 rounded-2xl bg-inverse py-2 pl-4 pr-2 text-inverse-ink shadow-lg">
           <span className="flex items-baseline gap-2.5">
             <span className="text-[13px] opacity-75">Descanso</span>
             <span className="font-display text-[26px] font-bold tabular-nums">{rest.label}</span>
