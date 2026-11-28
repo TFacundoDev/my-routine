@@ -1,0 +1,125 @@
+"use client";
+
+import { useState, type ReactNode } from "react";
+import { cn } from "@/shared/lib/cn";
+import { Button, Disclosure } from "@/shared/ui";
+import { describeScheme, type ExerciseDef } from "../domain/plan";
+import { describeLastSession, formatKg, isExerciseComplete, suggestWeight, type SetLog } from "../domain/workout";
+
+interface ExerciseCardProps {
+  number: number;
+  exercise: ExerciseDef;
+  replacement: string | undefined;
+  sets: SetLog[];
+  lastSession: SetLog[];
+  open: boolean;
+  onToggle: () => void;
+  onSaveSet: (setIndex: number, patch: { kg?: number | null; reps?: number | null; done?: boolean }) => void;
+  onSwap: (replacement: string | null) => void;
+  renderSet: (props: {
+    index: number;
+    log: SetLog | undefined;
+    suggestedKg: number | null;
+    repsPlaceholder: string;
+    showKg: boolean;
+    onSave: (patch: { kg?: number | null; reps?: number | null; done?: boolean }) => void;
+  }) => ReactNode;
+}
+
+export function ExerciseCard({ number, exercise, replacement, sets, lastSession, open, onToggle, onSaveSet, onSwap, renderSet }: ExerciseCardProps) {
+  const [swapOpen, setSwapOpen] = useState(false);
+  const complete = isExerciseComplete(exercise, sets);
+  const unit = exercise.measure === "seconds" ? "s" : "reps";
+  // Si se hizo un reemplazo, la última sesión del original no sirve de referencia.
+  const reference = replacement ? [] : lastSession;
+  const suggestion = suggestWeight(exercise, reference);
+  const last = describeLastSession(reference, unit);
+  const showKg = exercise.measure === "reps";
+  const options = replacement ? [exercise.name, ...exercise.alternatives.filter((a) => a !== replacement)] : exercise.alternatives;
+
+  return (
+    <Disclosure
+      open={open}
+      onToggle={onToggle}
+      highlighted={open}
+      header={
+        <span className="flex items-center gap-3">
+          <span
+            aria-hidden="true"
+            className={cn(
+              "flex size-8 flex-none items-center justify-center rounded-full text-sm font-bold",
+              complete ? "bg-ok text-white" : "bg-bg text-ink",
+            )}
+          >
+            {complete ? "✓" : number}
+          </span>
+          <span className="flex min-w-0 flex-col gap-0.5">
+            <span className="text-[15px] font-semibold">{replacement ?? exercise.name}</span>
+            <span className="text-[13px] text-muted">
+              {describeScheme(exercise)}
+              {complete && <span className="sr-only"> · completo</span>}
+            </span>
+          </span>
+        </span>
+      }
+    >
+      <div className="flex flex-col gap-2">
+        <p className="text-[13px] text-muted">
+          {last ? `Última vez: ${last}` : "Sin registro todavía: arrancá con un peso cómodo"}
+          {suggestion?.increase && (
+            <strong className="ml-1 text-ok-ink"> · Hoy subí a {formatKg(suggestion.kg)} kg</strong>
+          )}
+        </p>
+        <div className="grid grid-cols-[40px_minmax(0,1fr)_minmax(0,1fr)_48px] gap-2 text-xs font-semibold text-muted">
+          <span className="text-center">Serie</span>
+          <span>{showKg ? "Kg" : ""}</span>
+          <span>{exercise.measure === "seconds" ? "Segundos" : "Reps"}</span>
+          <span />
+        </div>
+        {Array.from({ length: exercise.sets }, (_, i) => i + 1).map((index) =>
+          renderSet({
+            index,
+            log: sets.find((s) => s.setIndex === index),
+            suggestedKg: suggestion?.kg ?? null,
+            repsPlaceholder: String(exercise.max),
+            showKg,
+            onSave: (patch) => onSaveSet(index, patch),
+          }),
+        )}
+        <p className="text-[13px] text-ok-ink">
+          Cuando hagas {exercise.max} {unit} en todas las series, la próxima subís peso.
+        </p>
+        {replacement && (
+          <div className="flex items-center justify-between gap-2 rounded-xl bg-warn-soft py-1 pl-3 pr-1 text-[13px] text-warn-ink">
+            <span>Reemplaza a {exercise.name.toLowerCase()}</span>
+            <Button variant="ghost" className="text-accent" onClick={() => onSwap(null)}>
+              Volver
+            </Button>
+          </div>
+        )}
+        <Button className="self-start" aria-expanded={swapOpen} onClick={() => setSwapOpen((v) => !v)}>
+          No puedo hacerlo: reemplazar
+        </Button>
+        {swapOpen && (
+          <div className="flex flex-col gap-1.5">
+            <p className="text-xs font-semibold text-muted">Trabajan el mismo músculo:</p>
+            {options.map((name) => (
+              <button
+                key={name}
+                type="button"
+                onClick={() => {
+                  onSwap(name === exercise.name ? null : name);
+                  setSwapOpen(false);
+                }}
+                className="flex min-h-12 cursor-pointer items-center justify-between rounded-xl border border-line bg-bg px-3 text-left text-sm"
+              >
+                <span>{name}</span>
+                <span className="text-[13px] font-semibold text-accent">Usar</span>
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+    </Disclosure>
+  );
+}

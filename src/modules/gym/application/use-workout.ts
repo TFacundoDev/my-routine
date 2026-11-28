@@ -1,0 +1,134 @@
+"use client";
+
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { createEntity, touch } from "@/shared/domain/entity";
+import { addDays, isWeekend, weekdayIndex } from "@/shared/lib/dates";
+import { getWorkoutRepository } from "../data";
+import { findExercise, KEY_LIFTS, planForWeekday, WEEK_PLAN, type DayPlan } from "../domain/plan";
+import { isExerciseComplete, type SetLog } from "../domain/workout";
+
+export const gymKeys = {
+  all: ["gym"] as const,
+  day: (date: string) => ["gym", "day", date] as const,
+  swaps: () => ["gym", "swaps"] as const,
+  last: (date: string, weekday: number) => ["gym", "last", date, weekday] as const,
+  range: (from: string, to: string) => ["gym", "range", from, to] as const,
+};
+
+/** Qué día de la rutina corresponde por defecto a una fecha (fin de semana → lunes). */
+export function defaultWeekday(date: string): number {
+  return isWeekend(date) ? 0 : weekdayIndex(date);
+}
+
+export function useDaySets(date: string) {
+  return useQuery({ queryKey: gymKeys.day(date), queryFn: () => getWorkoutRepository().setsByDate(date) });
+}
+
+export function useSwaps() {
+  return useQuery({
+    queryKey: gymKeys.swaps(),
+    queryFn: async () => {
+      const swaps = await getWorkoutRepository().swaps();
+      return Object.fromEntries(swaps.map((s) => [s.exerciseKey, s.replacement])) as Record<string, string>;
+    },
+  });
+}
+
+export function useLastSessions(date: string, plan: DayPlan) {
+  return useQuery({
+    queryKey: gymKeys.last(date, plan.weekday),
+    queryFn: async () => {
+      const repo = getWorkoutRepository();
+      const entries = await Promise.all(plan.exercises.map(async (e) => [e.key, await repo.lastSession(e.key, date)] as const));
+      return Object.fromEntries(entries) as Record<string, SetLog[]>;
+    },
+  });
+}
+
+interface SaveSetInput {
+  date: string;
+  exerciseKey: string;
+  setIndex: number;
+  patch: Partial<Pick<SetLog, "kg" | "reps" | "done" | "performedAs">>;
+}
+
+export function useSaveSet() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ date, exerciseKey, setIndex, patch }: SaveSetInput) => {
+      const repo = getWorkoutRepository();
+      const existing = (await repo.setsByDate(date)).find((s) => s.exerciseKey === exerciseKey && s.setIndex === setIndex);
+      const next = existing
+        ? touch(existing, patch)
+        : createEntity<SetLog>({ date, exerciseKey, setIndex, kg: null, reps: null, done: false, performedAs: null, ...patch });
+      return repo.saveSet(next);
+    },
+    onSuccess: (_saved, { date }) => client.invalidateQueries({ queryKey: gymKeys.day(date) }),
+  });
+}
+
+export function useSetSwap() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: ({ exerciseKey, replacement }: { exerciseKey: string; replacement: string | null }) =>
+      getWorkoutRepository().setSwap(exerciseKey, replacement),
+    onSuccess: () => client.invalidateQueries({ queryKey: gymKeys.swaps() }),
+  });
+}
+
+/** Plan que se está haciendo en una fecha: el de los ejercicios ya registrados, o el del día. */
+export function resolvePlanForDate(date: string, sets: SetLog[]): DayPlan | null {
+  const loggedKey = sets.find((s) => s.done)?.exerciseKey;
+  const fromLogs = loggedKey ? WEEK_PLAN.find((p) => p.exercises.some((e) => e.key === loggedKey)) : undefined;
+  if (fromLogs) return fromLogs;
+  if (isWeekend(date)) return null;
+  return planForWeekday(weekdayIndex(date)) ?? null;
+}
+
+/** Avance del entrenamiento del día, para mostrar en Hoy. */
+export function useWorkoutProgress(date: string): { done: number; total: number } | null {
+  const { data: sets } = useDaySets(date);
+  if (!sets) return null;
+  const plan = resolvePlanForDate(date, sets);
+  if (!plan) return null;
+  const done = plan.exercises.filter((e) => isExerciseComplete(e, sets)).length;
+  return { done, total: plan.exercises.length };
+}
+
+export function useSetsBetween(from: string, to: string) {
+  return useQuery({ queryKey: gymKeys.range(from, to), queryFn: () => getWorkoutRepository().setsBetween(from, to) });
+}
+
+/** Días con al menos una serie hecha dentro del rango. */
+export function useGymDaysBetween(from: string, to: string): number | undefined {
+  const { data } = useSetsBetween(from, to);
+  return data ? new Set(data.filter((s) => s.done).map((s) => s.date)).size : undefined;
+}
+
+export interface StrengthSeries {
+  key: string;
+  label: string;
+  /** Kilos máximos por semana (null si no entrenó ese ejercicio). */
+  values: Array<number | null>;
+}
+
+/** Máximo de kilos por semana en los ejercicios principales. */
+export function useStrengthHistory(weekStarts: string[]): StrengthSeries[] | undefined {
+  const from = weekStarts[0] ?? "";
+  const to = addDays(weekStarts.at(-1) ?? from, 6);
+  const { data } = useSetsBetween(from, to);
+  if (!data) return undefined;
+  return KEY_LIFTS.map((lift) => ({
+    key: lift.key,
+    label: lift.label,
+    values: weekStarts.map((start) => {
+      const end = addDays(start, 6);
+      const kgs = data
+        .filter((s) => s.exerciseKey === lift.key && s.done && s.kg !== null && s.date >= start && s.date <= end)
+        .map((s) => s.kg ?? 0);
+      return kgs.length ? Math.max(...kgs) : null;
+    }),
+  }));
+}
+
+export { findExercise };

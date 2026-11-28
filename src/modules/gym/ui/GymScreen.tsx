@@ -1,0 +1,88 @@
+"use client";
+
+import { useState } from "react";
+import { useSettings } from "@/modules/settings";
+import { useCountdown } from "@/shared/hooks/use-countdown";
+import { todayKey } from "@/shared/lib/dates";
+import { Button, ChipGroup, PageHeader } from "@/shared/ui";
+import { defaultWeekday, resolvePlanForDate, useDaySets, useLastSessions, useSaveSet, useSetSwap, useSwaps } from "../application/use-workout";
+import { WEEK_PLAN } from "../domain/plan";
+import { isExerciseComplete } from "../domain/workout";
+import { ExerciseCard } from "./ExerciseCard";
+import { SetRow } from "./SetRow";
+
+export function GymScreen() {
+  const date = todayKey();
+  const { data: sets = [], isPending } = useDaySets(date);
+  const [weekdayChoice, setWeekdayChoice] = useState<number | null>(null);
+  const weekday = weekdayChoice ?? resolvePlanForDate(date, sets)?.weekday ?? defaultWeekday(date);
+  const plan = WEEK_PLAN.find((p) => p.weekday === weekday) ?? WEEK_PLAN[0]!;
+
+  const { data: swaps = {} } = useSwaps();
+  const { data: lastSessions = {} } = useLastSessions(date, plan);
+  const { data: settings } = useSettings();
+  const saveSet = useSaveSet();
+  const setSwap = useSetSwap();
+  const rest = useCountdown();
+  const [open, setOpen] = useState<number | null>(0);
+
+  const done = plan.exercises.filter((e) => isExerciseComplete(e, sets)).length;
+
+  return (
+    <div className="flex flex-col gap-3 pb-44">
+      <PageHeader eyebrow={`${plan.name} · ${done} de ${plan.exercises.length} ejercicios`} title={plan.focus} />
+      <ChipGroup
+        label="Día de la rutina"
+        value={weekday}
+        onChange={(w) => {
+          setWeekdayChoice(w);
+          setOpen(0);
+        }}
+        options={WEEK_PLAN.map((p) => ({ value: p.weekday, label: p.label }))}
+      />
+      {isPending ? (
+        <p className="text-sm text-muted">Cargando…</p>
+      ) : (
+        <div className="flex flex-col gap-2">
+          {plan.exercises.map((exercise, i) => {
+            const exerciseSets = sets.filter((s) => s.exerciseKey === exercise.key);
+            return (
+              <ExerciseCard
+                key={exercise.key}
+                number={i + 1}
+                exercise={exercise}
+                replacement={swaps[exercise.key]}
+                sets={exerciseSets}
+                lastSession={lastSessions[exercise.key] ?? []}
+                open={open === i}
+                onToggle={() => setOpen((current) => (current === i ? null : i))}
+                onSwap={(replacement) => setSwap.mutate({ exerciseKey: exercise.key, replacement })}
+                onSaveSet={(setIndex, patch) => {
+                  saveSet.mutate({
+                    date,
+                    exerciseKey: exercise.key,
+                    setIndex,
+                    patch: { ...patch, performedAs: swaps[exercise.key] ?? null },
+                  });
+                  if (patch.done) rest.start(settings?.goals.restSeconds ?? 90);
+                }}
+                renderSet={(props) => <SetRow key={`${exercise.key}-${props.index}-${props.log?.id ?? "new"}`} {...props} />}
+              />
+            );
+          })}
+        </div>
+      )}
+      {rest.running && (
+        <div role="status" className="fixed inset-x-4 bottom-24 z-30 mx-auto flex max-w-lg items-center justify-between gap-2.5 rounded-2xl bg-inverse py-2 pl-4 pr-2 text-inverse-ink shadow-lg">
+          <span className="flex items-baseline gap-2.5">
+            <span className="text-[13px] opacity-75">Descanso</span>
+            <span className="font-display text-[26px] font-bold tabular-nums">{rest.label}</span>
+          </span>
+          <Button variant="ghost" className="text-inverse-ink" onClick={rest.stop}>
+            Saltar
+          </Button>
+        </div>
+      )}
+    </div>
+  );
+}
