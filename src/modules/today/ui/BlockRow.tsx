@@ -7,6 +7,9 @@ export interface BlockProgress {
   value: number;
   max: number;
   unit: string;
+  /** Lo que falta además del número, si hay algo. */
+  note: string | null;
+  complete: boolean;
 }
 
 interface BlockRowProps {
@@ -52,6 +55,7 @@ export function BlockRow({ block, done, skipped, current, progress, link, onTogg
             </span>
           </span>
         )}
+        {progress?.note && active && <span className="text-xs text-muted">{progress.note}</span>}
       </div>
       {link && active && (
         <Link

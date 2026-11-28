@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import { useEnglishMinutes } from "@/modules/english";
+import { categoryLabel, useEnglishDay } from "@/modules/english";
 import { useWorkoutProgress } from "@/modules/gym";
 import { useBackupReminder, useDownloadBackup, useSettings, type BlockKind } from "@/modules/settings";
 import { useNow } from "@/shared/hooks/use-now";
@@ -37,8 +37,8 @@ export function TodayScreen() {
   const { data: settings } = useSettings();
   const { data: log } = useDayLog(date);
   const updateDay = useUpdateDay(date);
-  const englishMinutes = useEnglishMinutes(date) ?? 0;
   const workout = useWorkoutProgress(date);
+  const english = useEnglishDay(date, settings?.goals.englishMinutes ?? 60);
   const backup = useBackupReminder();
   const downloadBackup = useDownloadBackup();
   const [optionsFor, setOptionsFor] = useState<PlannedBlock | null>(null);
@@ -54,18 +54,17 @@ export function TodayScreen() {
   const skipped = new Set(log?.skippedBlockIds ?? []);
   const counted = activeBlocks(plan, skipped);
 
-  const englishGoal = settings?.goals.englishMinutes ?? 60;
   const progressFor = (kind: BlockKind): BlockProgress | null => {
-    if (kind === "english") return { value: Math.min(englishMinutes, englishGoal), max: englishGoal, unit: "min" };
-    if (kind === "gym" && workout) return { value: workout.done, max: workout.total, unit: "ejercicios" };
+    if (kind === "english" && english) {
+      const note = english.missing.length > 0 ? `Falta: ${english.missing.map(categoryLabel).join(", ").toLowerCase()}` : null;
+      return { value: Math.min(english.minutes, english.goal), max: english.goal, unit: "min", note, complete: english.complete };
+    }
+    if (kind === "gym" && workout) {
+      return { value: workout.done, max: workout.total, unit: "ejercicios", note: null, complete: workout.total > 0 && workout.done >= workout.total };
+    }
     return null;
   };
-  const autoDone = new Set(
-    counted.filter((b) => {
-      const p = progressFor(b.kind);
-      return p !== null && p.max > 0 && p.value >= p.max;
-    }).map((b) => b.id),
-  );
+  const autoDone = new Set(counted.filter((b) => progressFor(b.kind)?.complete).map((b) => b.id));
   const manualDone = new Set(log?.doneBlockIds ?? []);
   const doneCount = counted.filter((b) => isBlockDone(b, manualDone, autoDone)).length;
   const total = counted.length;
