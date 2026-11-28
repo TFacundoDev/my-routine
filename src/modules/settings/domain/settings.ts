@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { baseEntitySchema } from "@/shared/domain/entity";
+import { timeToMinutes } from "@/shared/lib/dates";
 
 /** Qué representa un bloque del día. Define si se completa solo (inglés, gym) y a qué pestaña lleva. */
 export const blockKindSchema = z.enum(["meal", "english", "gym", "run", "study", "work", "generic"]);
@@ -87,3 +88,27 @@ export function inferBlockKind(title: string): BlockKind | null {
   if (/correr|running/.test(t)) return "run";
   return null;
 }
+
+/** Bloques ordenados por hora. */
+export function sortBlocks(blocks: Block[]): Block[] {
+  return [...blocks].sort((a, b) => (timeToMinutes(a.time) ?? 0) - (timeToMinutes(b.time) ?? 0));
+}
+
+/** Intercambia los horarios de dos bloques (al arrastrar uno sobre otro) y vuelve a ordenar. */
+export function swapBlockTimes(blocks: Block[], idA: string, idB: string): Block[] {
+  const a = blocks.find((b) => b.id === idA);
+  const b = blocks.find((x) => x.id === idB);
+  if (!a || !b) return blocks;
+  return sortBlocks(blocks.map((x) => (x.id === idA ? { ...x, time: b.time } : x.id === idB ? { ...x, time: a.time } : x)));
+}
+
+/** Hora para un bloque nuevo: una hora después del último, para que aparezca al final. */
+export function nextBlockTime(blocks: Block[]): string {
+  const last = Math.max(-1, ...blocks.map((b) => timeToMinutes(b.time) ?? -1));
+  const minutes = last < 0 ? 12 * 60 : Math.min(last + 60, 23 * 60 + 30);
+  return `${Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2, "0")}`;
+}
+
+/** "8:05" → "08:05" para el campo de hora; y al revés para guardar. */
+export const padTime = (time: string) => time.padStart(5, "0");
+export const unpadTime = (time: string) => time.replace(/^0(\d:)/, "$1");
