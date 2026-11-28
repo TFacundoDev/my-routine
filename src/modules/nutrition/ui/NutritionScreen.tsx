@@ -20,11 +20,27 @@ export function NutritionScreen() {
   const protein = proteinForDay(choices);
 
   return (
-    <div className="flex flex-col gap-2 pb-28">
-      <PageHeader eyebrow="Proteína de hoy" title={`${protein} g`} aside={<span className="pb-2 text-[15px] font-medium text-muted">de {goal} g</span>} />
-      <ProgressBar value={protein} max={goal} label="Proteína del día" className="mb-3 h-2" />
+    <div className="flex flex-col gap-2 pb-28 lg:pb-12">
+      {/* Celular: la proteína es el título. Compu: título "Comida" y la proteína en un panel al costado. */}
+      <div className="lg:hidden">
+        <PageHeader eyebrow="Proteína de hoy" title={`${protein} g`} aside={<span className="pb-2 text-[15px] font-medium text-muted">de {goal} g</span>} />
+        <ProgressBar value={protein} max={goal} label="Proteína del día" className="mb-3 h-2" />
+      </div>
+      <div className="hidden lg:block">
+        <PageHeader eyebrow="Lo que comiste hoy" title="Comida" />
+      </div>
 
-      <ul className="flex flex-col gap-2">
+      <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_300px] lg:items-start lg:gap-6">
+      <aside className="hidden flex-col gap-2 rounded-2xl bg-surface p-4 lg:sticky lg:top-6 lg:order-2 lg:flex" aria-label="Proteína de hoy">
+        <span className="text-[13px] font-medium text-muted">Proteína de hoy</span>
+        <span className="font-display text-[32px] font-bold leading-none">
+          {protein} g <span className="text-[15px] font-medium text-muted">de {goal} g</span>
+        </span>
+        <ProgressBar value={protein} max={goal} label="Proteína del día" className="h-2" />
+        <span className="text-[13px] text-muted">{protein >= goal ? "Llegaste a la meta de hoy." : `Te faltan ${goal - protein} g para la meta.`}</span>
+      </aside>
+
+      <ul className="flex flex-col gap-2 lg:order-1">
         {MEALS.map((def) => {
           const choice = choices.find((c) => c.meal === def.meal);
           const chosen = hasChoice(choice) && choice ? { name: choiceName(choice), protein: choiceProtein(choice) } : null;
@@ -65,6 +81,7 @@ export function NutritionScreen() {
           );
         })}
       </ul>
+      </div>
 
       <MealPicker date={date} meal={openMeal} onClose={() => setOpenMeal(null)} />
     </div>

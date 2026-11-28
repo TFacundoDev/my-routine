@@ -9,6 +9,7 @@ import { useBackupReminder, useDownloadBackup, useSettings, type BlockKind } fro
 import { useNow } from "@/shared/hooks/use-now";
 import { formatClock, formatDayShort, minutesOfDay, todayKey } from "@/shared/lib/dates";
 import { newId } from "@/shared/lib/id";
+import { cn } from "@/shared/lib/cn";
 import { Button, Icon, PageHeader, ProgressBar, Sheet, useConfirm, useToast } from "@/shared/ui";
 import { useDayLog, useUpdateDay } from "../application/use-day";
 import {
@@ -171,7 +172,7 @@ export function TodayScreen() {
   const allDone = total > 0 && doneCount === total;
 
   return (
-    <div className="flex flex-col gap-2 pb-28">
+    <div className="flex flex-col gap-2 pb-28 lg:pb-12">
       <PageHeader
         eyebrow={`${formatDayShort(date)} · ${formatClock(now)}`}
         title="Hoy"
@@ -181,6 +182,9 @@ export function TodayScreen() {
           </span>
         }
       />
+      {/* En la compu: la lista a la izquierda y el avance, el horario y las fechas en un panel a la derecha. */}
+      <div className="flex flex-col gap-2 lg:grid lg:grid-cols-[minmax(0,1fr)_300px] lg:items-start lg:gap-6">
+      <aside className="flex flex-col gap-2 lg:sticky lg:top-6 lg:order-2 lg:rounded-2xl lg:bg-surface lg:p-4">
       <ProgressBar value={doneCount} max={total} label="Avance del día" />
 
       <div className="mt-2 flex flex-col gap-0.5">
@@ -191,15 +195,16 @@ export function TodayScreen() {
             aria-expanded={datesOpen}
             aria-controls="upcoming-dates"
             onClick={() => setDatesOpen((o) => !o)}
-            className="-ml-1 flex min-h-9 cursor-pointer items-center gap-1 self-start rounded-lg px-1 text-left text-sm"
+            className="-ml-1 flex min-h-9 cursor-pointer items-center gap-1 self-start rounded-lg px-1 text-left text-sm lg:pointer-events-none"
           >
             {describeMilestone(milestone)}
-            <Icon name={datesOpen ? "chevronUp" : "chevronDown"} size={16} className="text-muted" />
+            <Icon name={datesOpen ? "chevronUp" : "chevronDown"} size={16} className="text-muted lg:hidden" />
             <span className="sr-only">{datesOpen ? "Ocultar próximas fechas" : "Ver próximas fechas"}</span>
           </button>
         )}
-        {datesOpen && (
-          <ul id="upcoming-dates" aria-label="Próximas fechas" className="mt-1 flex flex-col gap-1.5 rounded-2xl bg-surface p-3">
+        {/* En la compu las próximas fechas se ven siempre; en el celular se despliegan. */}
+        {upcoming.length > 0 && (
+          <ul id="upcoming-dates" aria-label="Próximas fechas" className={cn("mt-1 flex-col gap-1.5 rounded-2xl bg-surface p-3 lg:flex lg:bg-bg", datesOpen ? "flex" : "hidden")}>
             {upcoming.map((m) => (
               <li key={`${m.date}-${m.label}`} className="flex items-baseline justify-between gap-3 text-sm">
                 <span className="min-w-0">
@@ -217,8 +222,9 @@ export function TodayScreen() {
           </ul>
         )}
       </div>
+      </aside>
 
-      <div className="mt-1 flex flex-col gap-2">
+      <div className="mt-1 flex flex-col gap-2 lg:order-1 lg:mt-0">
         {backup.visible && (
           <section aria-label="Aviso de respaldo" className="flex flex-col gap-2 rounded-2xl bg-warn-soft px-3.5 py-3 text-warn-ink">
             <p className="text-sm">
@@ -280,6 +286,7 @@ export function TodayScreen() {
             <p className="text-sm">Hiciste todo lo que te propusiste. Eso es constancia.</p>
           </section>
         )}
+      </div>
       </div>
 
       <Sheet open={optionsFor !== null} onClose={() => setOptionsFor(null)} title={optionsFor?.title ?? ""}>

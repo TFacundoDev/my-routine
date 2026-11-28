@@ -29,7 +29,7 @@ export function GymScreen() {
   const done = plan.exercises.filter((e) => isExerciseComplete(e, sets)).length;
 
   return (
-    <div className="flex flex-col gap-3 pb-44">
+    <div className="flex flex-col gap-3 pb-44 lg:pb-28">
       <PageHeader eyebrow={`${plan.name} · ${done} de ${plan.exercises.length} ejercicios`} title={plan.focus} />
       <ChipGroup
         label="Día de la rutina"
@@ -43,7 +43,8 @@ export function GymScreen() {
       {isPending ? (
         <p className="text-sm text-muted">Cargando…</p>
       ) : (
-        <div className="flex flex-col gap-2">
+        // En la compu, los ejercicios en dos columnas.
+        <div className="flex flex-col gap-2 lg:grid lg:grid-cols-2 lg:items-start lg:gap-3">
           {plan.exercises.map((exercise, i) => {
             const exerciseSets = sets.filter((s) => s.exerciseKey === exercise.key);
             return (
@@ -79,7 +80,7 @@ export function GymScreen() {
         </div>
       )}
       {rest.running && (
-        <div role="status" className="fixed inset-x-4 bottom-24 z-30 mx-auto flex max-w-lg items-center justify-between gap-2.5 rounded-2xl bg-inverse py-2 pl-4 pr-2 text-inverse-ink shadow-lg">
+        <div role="status" className="fixed inset-x-4 bottom-24 z-30 mx-auto flex max-w-lg lg:bottom-8 lg:left-[17.5rem] items-center justify-between gap-2.5 rounded-2xl bg-inverse py-2 pl-4 pr-2 text-inverse-ink shadow-lg">
           <span className="flex items-baseline gap-2.5">
             <span className="text-[13px] opacity-75">Descanso</span>
             <span className="font-display text-[26px] font-bold tabular-nums">{rest.label}</span>

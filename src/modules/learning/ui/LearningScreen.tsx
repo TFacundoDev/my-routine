@@ -34,9 +34,12 @@ export function LearningScreen() {
   };
 
   return (
-    <div className="flex flex-col gap-2 pb-44">
+    <div className="flex flex-col gap-2 pb-44 lg:pb-28">
       <PageHeader eyebrow={`${learned} aprendidos · ${doing.length} en curso`} title="Programación" />
 
+      {/* En la compu: bandeja y "en curso" a la izquierda, los temas a la derecha. */}
+      <div className="flex flex-col gap-2 lg:grid lg:grid-cols-[320px_minmax(0,1fr)] lg:items-start lg:gap-6">
+      <div className="flex flex-col gap-2 lg:sticky lg:top-6">
       <InboxPanel
         inbox={inbox}
         topics={topics}
@@ -84,8 +87,10 @@ export function LearningScreen() {
           </span>
         </section>
       )}
+      </div>
 
-      <div className="mt-2 flex items-center justify-between">
+      <div className="flex flex-col gap-2">
+      <div className="mt-2 flex items-center justify-between lg:mt-0">
         <h2 className="font-display text-xl font-bold">Temas</h2>
         <Button variant="link" onClick={() => setNewTopicOpen((o) => !o)}>
           + Tema
@@ -139,6 +144,8 @@ export function LearningScreen() {
           }}
         />
       ))}
+      </div>
+      </div>
 
       <Fab label="Anotar un concepto" onClick={() => setSheetOpen(true)} />
       <Sheet open={sheetOpen} onClose={() => setSheetOpen(false)} title="Anotar un concepto">

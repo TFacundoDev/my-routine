@@ -24,12 +24,12 @@ export function ProgressScreen() {
   const weekWeight = weights?.at(-1) ?? null;
 
   return (
-    <div className="flex flex-col gap-3 pb-28">
+    <div className="flex flex-col gap-3 pb-28 lg:pb-12">
       <PageHeader
         eyebrow="Resumen semanal"
         title="Progreso"
         aside={
-          <Link href="/ajustes" aria-label="Ajustes" className="mb-1 flex size-11 items-center justify-center rounded-xl border border-line bg-surface">
+          <Link href="/ajustes" aria-label="Ajustes" className="mb-1 flex size-11 items-center justify-center rounded-xl border border-line bg-surface lg:hidden">
             <Icon name="settings" size={22} />
           </Link>
         }
@@ -51,6 +51,9 @@ export function ProgressScreen() {
         </button>
       </div>
 
+      {/* En la compu: la semana y los números a la izquierda; fuerza y peso a la derecha. */}
+      <div className="flex flex-col gap-3 lg:grid lg:grid-cols-2 lg:items-start lg:gap-6">
+      <div className="flex flex-col gap-3">
       {!week ? (
         <p className="text-sm text-muted">Cargando…</p>
       ) : (
@@ -88,7 +91,7 @@ export function ProgressScreen() {
             <p className="text-[15px]">{weekHighlight(week.stats)}</p>
           </section>
 
-          <section className="grid grid-cols-2 gap-2" aria-label="Números de la semana">
+          <section className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-2" aria-label="Números de la semana">
             {[
               [`${week.stats.gymDays}`, "días de gym"],
               [`${week.stats.englishMinutes}`, "minutos de inglés"],
@@ -106,6 +109,9 @@ export function ProgressScreen() {
         </>
       )}
 
+      </div>
+
+      <div className="flex flex-col gap-3">
       <section className="flex flex-col gap-3 rounded-2xl bg-surface p-3.5" aria-labelledby="strength-title">
         <div className="flex flex-col gap-0.5">
           <h2 id="strength-title" className="font-display text-lg font-bold">
@@ -161,6 +167,8 @@ export function ProgressScreen() {
           </span>
         </div>
       </section>
+      </div>
+      </div>
     </div>
   );
 }

@@ -34,12 +34,14 @@ export function SettingsScreen({ extraSections = [] }: SettingsScreenProps) {
   ];
 
   return (
-    <div className="flex flex-col gap-2 pb-28">
-      <Link href="/progreso" className="flex min-h-11 items-center gap-1.5 self-start pt-4 text-sm font-semibold text-accent">
+    <div className="flex flex-col gap-2 pb-28 lg:pb-12">
+      <Link href="/progreso" className="flex min-h-11 items-center gap-1.5 self-start pt-4 text-sm font-semibold text-accent lg:hidden">
         <Icon name="chevronLeft" size={18} />
         Progreso
       </Link>
       <PageHeader title="Ajustes" />
+      {/* En la compu, las secciones en dos columnas. */}
+      <div className="flex flex-col gap-2 lg:grid lg:grid-cols-2 lg:items-start lg:gap-3">
       {sections.map((s) => (
         <Disclosure
           key={s.id}
@@ -55,6 +57,7 @@ export function SettingsScreen({ extraSections = [] }: SettingsScreenProps) {
           {s.content}
         </Disclosure>
       ))}
+      </div>
     </div>
   );
 }

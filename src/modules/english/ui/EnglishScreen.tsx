@@ -37,7 +37,7 @@ export function EnglishScreen() {
   };
 
   return (
-    <div className="flex flex-col gap-3 pb-44">
+    <div className="flex flex-col gap-3 pb-44 lg:pb-28">
       <PageHeader title="Inglés" />
       <Tabs
         idPrefix="english"

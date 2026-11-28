@@ -15,7 +15,7 @@ export default function LearnLayout({ children }: { children: ReactNode }) {
   return (
     <>
       <nav aria-label="Qué aprender" className="pt-5">
-        <ul className="grid grid-cols-2 gap-1 rounded-xl bg-line-soft p-1">
+        <ul className="grid grid-cols-2 gap-1 rounded-xl bg-line-soft p-1 lg:max-w-sm">
           {SECTIONS.map((s) => {
             const active = pathname.startsWith(s.href);
             return (
