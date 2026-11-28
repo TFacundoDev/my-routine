@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatNumber, weekHighlight, type WeekStats } from "./progress";
+import { describeStrength, formatNumber, weekHighlight, weightStatus, type WeekStats } from "./progress";
 
 const empty: WeekStats = { completeDays: 0, partialDays: 0, gymDays: 0, englishMinutes: 0, newWords: 0, learnedItems: 0, proteinAverage: null, runKm: 0 };
 
@@ -17,5 +17,24 @@ describe("resumen semanal", () => {
   it("formatea números con coma decimal", () => {
     expect(formatNumber(71.5)).toBe("71,5");
     expect(formatNumber(2)).toBe("2");
+  });
+});
+
+describe("fuerza", () => {
+  it("dice cuánto subió en las semanas mostradas", () => {
+    expect(describeStrength([40, null, 42.5, 45])).toEqual({ text: "+5 kg en 4 semanas", tone: "up" });
+    expect(describeStrength([null, null, null, 40]).text).toBe("Primera semana registrada");
+    expect(describeStrength([null, null, null, null]).tone).toBe("none");
+  });
+});
+
+describe("peso corporal", () => {
+  it("compara con la semana anterior según la meta", () => {
+    expect(weightStatus([null, null, 71, 71.3]).title).toBe("Vas bien: +0,3 kg esta semana");
+    expect(weightStatus([null, null, 71, 71]).title).toBe("Igual que la semana pasada");
+    expect(weightStatus([null, null, 71, 70.5]).title).toBe("Bajaste 0,5 kg");
+    expect(weightStatus([null, null, 71, 72]).tone).toBe("warn");
+    expect(weightStatus([null, null, null, 71]).title).toBe("Registraste 71 kg");
+    expect(weightStatus([71, null, null, null]).title).toBe("Anotá tu peso de esta semana");
   });
 });

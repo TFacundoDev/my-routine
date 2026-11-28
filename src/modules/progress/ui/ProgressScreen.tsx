@@ -6,7 +6,7 @@ import { addDays, formatWeekRange, startOfWeek, todayKey, weekdayShort } from "@
 import { cn } from "@/shared/lib/cn";
 import { Icon, PageHeader } from "@/shared/ui";
 import { useBodyWeights, useSaveBodyWeight, useStrengthHistory, useWeek } from "../application/use-week";
-import { formatNumber, weekHighlight } from "../domain/progress";
+import { describeStrength, formatNumber, weekHighlight, weightStatus } from "../domain/progress";
 import { MiniBars } from "./MiniBars";
 
 const RESULT_LABELS = { complete: "Completo", partial: "Parcial", free: "Libre" } as const;
@@ -20,6 +20,7 @@ export function ProgressScreen() {
   const { data: weights } = useBodyWeights(trendWeeks);
   const saveWeight = useSaveBodyWeight();
   const isCurrent = weekStart === currentWeek;
+  const today = todayKey();
   const weekWeight = weights?.at(-1) ?? null;
 
   return (
@@ -56,20 +57,28 @@ export function ProgressScreen() {
         <>
           <section className="flex flex-col gap-3.5 rounded-2xl bg-inverse p-4 text-inverse-ink">
             <ol className="grid grid-cols-7 gap-1.5" aria-label="Días de la semana">
-              {week.days.map((d) => (
-                <li key={d.date} className="flex flex-col items-center gap-1.5">
-                  <span className="text-xs opacity-70">{weekdayShort(d.date)}</span>
-                  <span
-                    aria-label={`${weekdayShort(d.date)}: ${RESULT_LABELS[d.result]}`}
-                    className={cn(
-                      "size-7 rounded-full",
-                      d.result === "complete" && "bg-[#4ade80]",
-                      d.result === "partial" && "border-[3px] border-[#4ade80]",
-                      d.result === "free" && "bg-inverse-muted",
-                    )}
-                  />
-                </li>
-              ))}
+              {week.days.map((d) => {
+                const isToday = d.date === today;
+                const isFuture = d.date > today;
+                return (
+                  <li key={d.date} className="flex flex-col items-center gap-1.5" aria-current={isToday ? "date" : undefined}>
+                    <span className={cn("text-xs", isToday ? "font-bold opacity-100" : "opacity-70")}>{isToday ? "Hoy" : weekdayShort(d.date)}</span>
+                    {/* El día de hoy lleva un aro blanco; los días que todavía no llegaron, solo el contorno. */}
+                    <span className={cn("flex size-9 items-center justify-center rounded-full", isToday && "ring-2 ring-inverse-ink")}>
+                      <span
+                        aria-label={`${isToday ? "Hoy" : weekdayShort(d.date)}: ${isFuture ? "todavía no llegó" : RESULT_LABELS[d.result]}`}
+                        className={cn(
+                          "size-7 rounded-full",
+                          isFuture && "border-2 border-dashed border-inverse-muted",
+                          !isFuture && d.result === "complete" && "bg-[#4ade80]",
+                          !isFuture && d.result === "partial" && "border-[3px] border-[#4ade80]",
+                          !isFuture && d.result === "free" && "bg-inverse-muted",
+                        )}
+                      />
+                    </span>
+                  </li>
+                );
+              })}
             </ol>
             <div className="flex gap-3.5 text-xs opacity-80">
               <span className="flex items-center gap-1.5"><span className="size-2.5 rounded-full bg-[#4ade80]" />Completo</span>
@@ -98,46 +107,69 @@ export function ProgressScreen() {
       )}
 
       <section className="flex flex-col gap-3 rounded-2xl bg-surface p-3.5" aria-labelledby="strength-title">
-        <h2 id="strength-title" className="font-display text-lg font-bold">
-          Fuerza y peso
-        </h2>
-        <p className="-mt-2 text-xs text-muted">Últimas 4 semanas</p>
+        <div className="flex flex-col gap-0.5">
+          <h2 id="strength-title" className="font-display text-lg font-bold">
+            Fuerza
+          </h2>
+          <p className="text-[13px] text-muted">El máximo que levantaste en tus ejercicios clave, semana a semana. Si sube, estás progresando.</p>
+        </div>
         {strength?.map((s) => {
-          const last = s.values.at(-1);
+          const last = s.values.filter((v) => v !== null).at(-1);
+          const trend = describeStrength(s.values);
           return (
-            <div key={s.key} className="grid grid-cols-[minmax(0,1fr)_96px_72px] items-center gap-2.5">
-              <span className="text-sm font-medium">{s.label}</span>
-              <MiniBars values={s.values} label={`Tendencia de ${s.label}`} />
-              <span className="text-right text-[13px] font-semibold">{last === null || last === undefined ? "–" : `${formatNumber(last)} kg`}</span>
+            <div key={s.key} className="grid grid-cols-[minmax(0,1fr)_72px_64px] items-center gap-2.5">
+              <span className="flex min-w-0 flex-col">
+                <span className="text-sm font-semibold">{s.label}</span>
+                <span className={cn("text-xs", trend.tone === "up" ? "font-semibold text-ok-ink" : "text-muted")}>{trend.text}</span>
+              </span>
+              <MiniBars values={s.values} label={`${s.label}: ${trend.text}`} />
+              <span className="text-right text-[15px] font-bold">{last === undefined || last === null ? "–" : `${formatNumber(last)} kg`}</span>
             </div>
           );
         })}
+        <p className="border-t border-line-soft pt-2.5 text-xs text-muted">Sale de los kilos que anotás en Gym. Cada barra es una semana; la última es la actual.</p>
+      </section>
+
+      <section className="flex flex-col gap-3 rounded-2xl bg-surface p-3.5" aria-labelledby="weight-title">
+        <div className="flex flex-col gap-0.5">
+          <h2 id="weight-title" className="font-display text-lg font-bold">
+            Peso corporal
+          </h2>
+          <p className="text-[13px] text-muted">Para ganar músculo sin sumar grasa, la idea es subir unos 0,2 kg por semana. Pesate una vez por semana, mismo día y en ayunas.</p>
+        </div>
         {weights && (
-          <div className="grid grid-cols-[minmax(0,1fr)_96px_72px] items-center gap-2.5">
-            <span className="text-sm font-medium">Peso corporal</span>
-            <MiniBars values={weights} label="Tendencia del peso corporal" />
-            <span className="text-right text-[13px] font-semibold">{weekWeight === null ? "–" : `${formatNumber(weekWeight)} kg`}</span>
-          </div>
+          <WeightStatus status={weightStatus(weights)} />
         )}
-        <div className="flex items-center justify-between gap-2.5 border-t border-line-soft pt-3">
-          <label htmlFor="body-weight" className="flex flex-col gap-0.5 text-[15px] font-semibold">
-            Peso de {isCurrent ? "esta semana" : "esa semana"}
-            <span className="text-[13px] font-normal text-muted">Meta: +0,2 kg por semana</span>
+        <div className="flex items-center justify-between gap-2.5">
+          <label htmlFor="body-weight" className="text-[15px] font-semibold">
+            Tu peso {isCurrent ? "esta semana" : "esa semana"}
           </label>
-          <input
-            key={`${weekStart}-${weekWeight}`}
-            id="body-weight"
-            inputMode="decimal"
-            placeholder="kg"
-            defaultValue={weekWeight === null ? "" : formatNumber(weekWeight)}
-            onBlur={(e) => {
-              const kg = Number(e.target.value.replace(",", "."));
-              if (e.target.value.trim() && kg >= 30 && kg <= 250 && kg !== weekWeight) saveWeight.mutate({ weekStart, kg });
-            }}
-            className="h-12 w-24 rounded-xl border border-line bg-surface px-3 text-right font-display text-xl font-bold"
-          />
+          <span className="flex items-center gap-2">
+            {weights && <MiniBars values={weights} label="Tu peso en las últimas 4 semanas" className="w-16" />}
+            <input
+              key={`${weekStart}-${weekWeight}`}
+              id="body-weight"
+              inputMode="decimal"
+              placeholder="kg"
+              defaultValue={weekWeight === null ? "" : formatNumber(weekWeight)}
+              onBlur={(e) => {
+                const kg = Number(e.target.value.replace(",", "."));
+                if (e.target.value.trim() && kg >= 30 && kg <= 250 && kg !== weekWeight) saveWeight.mutate({ weekStart, kg });
+              }}
+              className="h-12 w-24 rounded-xl border border-line bg-surface px-3 text-right font-display text-xl font-bold"
+            />
+          </span>
         </div>
       </section>
+    </div>
+  );
+}
+
+function WeightStatus({ status }: { status: ReturnType<typeof weightStatus> }) {
+  return (
+    <div className={cn("flex flex-col gap-0.5 rounded-xl p-3", status.tone === "good" ? "bg-ok-soft text-ok-ink" : status.tone === "warn" ? "bg-warn-soft text-warn-ink" : "bg-bg")}>
+      <p className="text-[15px] font-semibold">{status.title}</p>
+      <p className={cn("text-[13px]", status.tone === "neutral" && "text-muted")}>{status.text}</p>
     </div>
   );
 }
