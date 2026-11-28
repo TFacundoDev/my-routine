@@ -7,6 +7,7 @@ import { cn } from "@/shared/lib/cn";
 import { Icon, PageHeader } from "@/shared/ui";
 import { useBodyWeights, useSaveBodyWeight, useStrengthHistory, useWeek } from "../application/use-week";
 import { describeStrength, formatNumber, weekHighlight, weightStatus } from "../domain/progress";
+import { BodyCard } from "./BodyCard";
 import { MiniBars } from "./MiniBars";
 
 const RESULT_LABELS = { complete: "Completo", partial: "Parcial", free: "Libre" } as const;
@@ -167,6 +168,7 @@ export function ProgressScreen() {
           </span>
         </div>
       </section>
+      <BodyCard />
       </div>
       </div>
     </div>

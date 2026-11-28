@@ -70,6 +70,10 @@ export function useBodyWeights(weekStarts: string[]) {
   });
 }
 
+export function useLatestBodyWeight() {
+  return useQuery({ queryKey: ["progress", "weights", "latest"], queryFn: () => getBodyWeightRepository().latest() });
+}
+
 export function useSaveBodyWeight() {
   const client = useQueryClient();
   return useMutation({
