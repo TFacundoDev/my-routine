@@ -17,6 +17,7 @@ export function useMealChoices(date: string) {
 export function useChooseMeal() {
   const client = useQueryClient();
   return useMutation({
+    scope: { id: "meal-choices" },
     mutationFn: ({ date, meal, optionKey }: { date: string; meal: Meal; optionKey: string | null }) =>
       getMealChoiceRepository().choose(date, meal, optionKey),
     onSuccess: () => client.invalidateQueries({ queryKey: nutritionKeys.all }),

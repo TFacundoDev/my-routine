@@ -55,6 +55,7 @@ interface SaveSetInput {
 export function useSaveSet() {
   const client = useQueryClient();
   return useMutation({
+    scope: { id: "gym-sets" },
     mutationFn: async ({ date, exerciseKey, setIndex, patch }: SaveSetInput) => {
       const repo = getWorkoutRepository();
       const existing = (await repo.setsByDate(date)).find((s) => s.exerciseKey === exerciseKey && s.setIndex === setIndex);

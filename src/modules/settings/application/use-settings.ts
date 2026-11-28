@@ -19,6 +19,8 @@ export function useSettings() {
 export function useUpdateSettings() {
   const client = useQueryClient();
   return useMutation({
+    // Los cambios de configuración se aplican de a uno para que no se pisen.
+    scope: { id: "settings" },
     mutationFn: async (update: (current: Settings) => Settings) => {
       const repo = getSettingsRepository();
       return repo.save(update(await repo.get()));
