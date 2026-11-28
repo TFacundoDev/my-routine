@@ -57,6 +57,12 @@ export function GymScreen() {
                 open={open === i}
                 onToggle={() => setOpen((current) => (current === i ? null : i))}
                 onSwap={(replacement) => setSwap.mutate({ exerciseKey: exercise.key, replacement })}
+                onToggleComplete={(done) => {
+                  // Marca todas las series de una vez. Lo que ya cargaste (kg, reps) se mantiene.
+                  for (let setIndex = 1; setIndex <= exercise.sets; setIndex++) {
+                    saveSet.mutate({ date, exerciseKey: exercise.key, setIndex, patch: { done, performedAs: swaps?.[exercise.key] ?? null } });
+                  }
+                }}
                 onSaveSet={(setIndex, patch) => {
                   saveSet.mutate({
                     date,

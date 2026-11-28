@@ -1,6 +1,6 @@
 import { createEntity, softDelete, touch } from "@/shared/domain/entity";
 import { LocalTable } from "@/shared/infrastructure/local-table";
-import { exerciseSwapSchema, setLogSchema, type ExerciseSwap, type SetLog } from "../domain/workout";
+import { exerciseSwapSchema, hasSetData, setLogSchema, type ExerciseSwap, type SetLog } from "../domain/workout";
 import type { WorkoutRepository } from "./workout.repository";
 
 export class LocalWorkoutRepository implements WorkoutRepository {
@@ -19,7 +19,8 @@ export class LocalWorkoutRepository implements WorkoutRepository {
     const previous = await this.sets.query((t) =>
       t.where("[exerciseKey+date]").between([exerciseKey, ""], [exerciseKey, beforeDate], true, false),
     );
-    const withData = previous.filter((s) => s.done && s.performedAs === performedAs);
+    // Solo sesiones con datos: si un día se marcó sin cargar kg ni reps, se usa la anterior.
+    const withData = previous.filter((s) => s.done && hasSetData(s) && s.performedAs === performedAs);
     const lastDate = withData.map((s) => s.date).sort().at(-1);
     return lastDate ? withData.filter((s) => s.date === lastDate) : [];
   }

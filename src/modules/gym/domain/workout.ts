@@ -46,8 +46,13 @@ export function isExerciseComplete(exercise: ExerciseDef, sets: SetLog[]): boole
   return true;
 }
 
+/** Una serie tildada sin kg ni reps (marcada desde la lista) no sirve de referencia. */
+export function hasSetData(set: Pick<SetLog, "kg" | "reps">): boolean {
+  return set.kg !== null || set.reps !== null;
+}
+
 export function describeLastSession(lastSession: SetLog[], unit: string): string | null {
-  const sets = lastSession.filter((s) => s.done).sort((a, b) => a.setIndex - b.setIndex);
+  const sets = lastSession.filter((s) => s.done && hasSetData(s)).sort((a, b) => a.setIndex - b.setIndex);
   if (sets.length === 0) return null;
   const kg = sets.find((s) => s.kg !== null)?.kg;
   const reps = sets.map((s) => s.reps ?? 0).join(", ");
