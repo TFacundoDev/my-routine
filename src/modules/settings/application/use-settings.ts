@@ -1,0 +1,28 @@
+"use client";
+
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { getSettingsRepository } from "../data";
+import type { Settings } from "../domain/settings";
+
+export const settingsKeys = {
+  all: ["settings"] as const,
+};
+
+export function useSettings() {
+  return useQuery({
+    queryKey: settingsKeys.all,
+    queryFn: () => getSettingsRepository().get(),
+  });
+}
+
+/** Actualiza la configuración aplicando una función sobre la versión actual. */
+export function useUpdateSettings() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: async (update: (current: Settings) => Settings) => {
+      const repo = getSettingsRepository();
+      return repo.save(update(await repo.get()));
+    },
+    onSuccess: (saved) => client.setQueryData(settingsKeys.all, saved),
+  });
+}
