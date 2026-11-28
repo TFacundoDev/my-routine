@@ -4,7 +4,9 @@ import { useState } from "react";
 import { useSettings } from "@/modules/settings";
 import { useCountdown } from "@/shared/hooks/use-countdown";
 import { todayKey } from "@/shared/lib/dates";
-import { Button, ChipGroup, Icon, PageHeader } from "@/shared/ui";
+import { useIsDesktop } from "@/shared/hooks/use-media-query";
+import { cn } from "@/shared/lib/cn";
+import { Button, CheckButton, ChipGroup, Icon, MasterDetail, MasterItem, PageHeader } from "@/shared/ui";
 import {
   defaultWeekday,
   resolvePlanForDate,
@@ -17,6 +19,7 @@ import {
   useSetSwap,
   useSwaps,
 } from "../application/use-workout";
+import { describeScheme } from "../domain/plan";
 import { isExerciseComplete } from "../domain/workout";
 import { ExerciseCard } from "./ExerciseCard";
 import { RoutineEditor } from "./RoutineEditor";
@@ -38,6 +41,7 @@ export function GymScreen() {
   const rest = useCountdown();
   const [open, setOpen] = useState<number | null>(null);
   const [editing, setEditing] = useState(false);
+  const isDesktop = useIsDesktop();
   const saveRoutine = useSaveRoutine();
   const resetRoutine = useResetRoutine();
 
@@ -77,41 +81,77 @@ export function GymScreen() {
       ) : isPending ? (
         <p className="text-sm text-muted">Cargando…</p>
       ) : (
-        // En la compu, los ejercicios en dos columnas.
-        <div className="flex flex-col gap-2 lg:grid lg:grid-cols-2 lg:items-start lg:gap-3">
-          {plan.exercises.map((exercise, i) => {
-            const exerciseSets = sets.filter((s) => s.exerciseKey === exercise.key);
+        (() => {
+          const cardProps = (exercise: (typeof plan.exercises)[number], i: number) => ({
+            number: i + 1,
+            exercise,
+            replacement: swaps?.[exercise.key],
+            sets: sets.filter((s) => s.exerciseKey === exercise.key),
+            lastSession: lastSessions[exercise.key] ?? [],
+            onSwap: (replacement: string | null) => setSwap.mutate({ exerciseKey: exercise.key, replacement }),
+            onToggleComplete: (done: boolean) => {
+              // Marca todas las series de una vez. Lo que ya cargaste (kg, reps) se mantiene.
+              for (let setIndex = 1; setIndex <= exercise.sets; setIndex++) {
+                saveSet.mutate({ date, exerciseKey: exercise.key, setIndex, patch: { done, performedAs: swaps?.[exercise.key] ?? null } });
+              }
+            },
+            onSaveSet: (setIndex: number, patch: { kg?: number | null; reps?: number | null; done?: boolean }) => {
+              saveSet.mutate({ date, exerciseKey: exercise.key, setIndex, patch: { ...patch, performedAs: swaps?.[exercise.key] ?? null } });
+              if (patch.done) rest.start(settings?.goals.restSeconds ?? 90);
+            },
+            renderSet: (props: Parameters<typeof SetRow>[0]) => <SetRow key={`${exercise.key}-${props.index}-${props.log?.id ?? "new"}`} {...props} />,
+          });
+
+          if (isDesktop) {
+            // Compu: la lista del día a la izquierda (con sus casillas) y el ejercicio elegido a la derecha.
+            const firstPending = plan.exercises.findIndex((e) => !isExerciseComplete(e, sets));
+            const index = Math.min(open ?? (firstPending === -1 ? 0 : firstPending), plan.exercises.length - 1);
+            const selected = plan.exercises[index];
             return (
-              <ExerciseCard
-                key={exercise.key}
-                number={i + 1}
-                exercise={exercise}
-                replacement={swaps?.[exercise.key]}
-                sets={exerciseSets}
-                lastSession={lastSessions[exercise.key] ?? []}
-                open={open === i}
-                onToggle={() => setOpen((current) => (current === i ? null : i))}
-                onSwap={(replacement) => setSwap.mutate({ exerciseKey: exercise.key, replacement })}
-                onToggleComplete={(done) => {
-                  // Marca todas las series de una vez. Lo que ya cargaste (kg, reps) se mantiene.
-                  for (let setIndex = 1; setIndex <= exercise.sets; setIndex++) {
-                    saveSet.mutate({ date, exerciseKey: exercise.key, setIndex, patch: { done, performedAs: swaps?.[exercise.key] ?? null } });
-                  }
-                }}
-                onSaveSet={(setIndex, patch) => {
-                  saveSet.mutate({
-                    date,
-                    exerciseKey: exercise.key,
-                    setIndex,
-                    patch: { ...patch, performedAs: swaps?.[exercise.key] ?? null },
-                  });
-                  if (patch.done) rest.start(settings?.goals.restSeconds ?? 90);
-                }}
-                renderSet={(props) => <SetRow key={`${exercise.key}-${props.index}-${props.log?.id ?? "new"}`} {...props} />}
-              />
+              <MasterDetail
+                listWidth="320px"
+                list={plan.exercises.map((exercise, i) => {
+                  const props = cardProps(exercise, i);
+                  const complete = isExerciseComplete(exercise, sets);
+                  return (
+                    <MasterItem
+                      key={exercise.key}
+                      title={
+                        <span className={cn(complete && "text-muted line-through")}>
+                          {i + 1}. {props.replacement ?? exercise.name}
+                        </span>
+                      }
+                      subtitle={describeScheme(exercise)}
+                      active={i === index}
+                      onSelect={() => setOpen(i)}
+                      leading={
+                        <CheckButton
+                          checked={complete}
+                          label={`${complete ? "Desmarcar" : "Marcar"} ${props.replacement ?? exercise.name}`}
+                          onToggle={() => props.onToggleComplete(!complete)}
+                        />
+                      }
+                    />
+                  );
+                })}
+              >
+                {selected ? (
+                  <ExerciseCard key={selected.key} {...cardProps(selected, index)} open onToggle={() => undefined} variant="panel" />
+                ) : (
+                  <p className="text-sm text-muted">Este día no tiene ejercicios. Agregalos con Editar rutina.</p>
+                )}
+              </MasterDetail>
             );
-          })}
-        </div>
+          }
+
+          return (
+            <div className="flex flex-col gap-2">
+              {plan.exercises.map((exercise, i) => (
+                <ExerciseCard key={exercise.key} {...cardProps(exercise, i)} open={open === i} onToggle={() => setOpen((current) => (current === i ? null : i))} />
+              ))}
+            </div>
+          );
+        })()
       )}
       {rest.running && (
         <div role="status" className="fixed inset-x-4 bottom-24 z-30 mx-auto flex max-w-lg lg:bottom-8 lg:left-[calc(15rem_+_max(0px,(100vw_-_79rem)/2)_+_2.5rem)] items-center justify-between gap-2.5 rounded-2xl bg-inverse py-2 pl-4 pr-2 text-inverse-ink shadow-lg">
