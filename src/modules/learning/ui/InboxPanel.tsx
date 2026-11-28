@@ -16,9 +16,7 @@ interface InboxPanelProps {
 }
 
 /** Bandeja: conceptos anotados al pasar. Se decide después si se aprenden. */
-export function InboxPanel({ inbox, topics, open, onToggle, onDiscard, onAssign, onMakeTopic }: InboxPanelProps) {
-  const [triage, setTriage] = useState<string | null>(null);
-
+export function InboxPanel({ inbox, topics, open, onToggle, ...actions }: InboxPanelProps) {
   return (
     <Disclosure
       open={open}
@@ -35,6 +33,16 @@ export function InboxPanel({ inbox, topics, open, onToggle, onDiscard, onAssign,
         </span>
       }
     >
+      <InboxList inbox={inbox} topics={topics} {...actions} />
+    </Disclosure>
+  );
+}
+
+/** Lo anotado en la bandeja, con descartar o mandar a un tema. En la compu va en el panel de la derecha. */
+export function InboxList({ inbox, topics, onDiscard, onAssign, onMakeTopic }: Omit<InboxPanelProps, "open" | "onToggle">) {
+  const [triage, setTriage] = useState<string | null>(null);
+
+  return (
       <div className="flex flex-col gap-1.5">
         {inbox.length === 0 && <p className="px-1 pb-2 text-sm text-muted">Nada para decidir. Anotá con el botón +.</p>}
         {inbox.map((item) => {
@@ -95,6 +103,5 @@ export function InboxPanel({ inbox, topics, open, onToggle, onDiscard, onAssign,
           );
         })}
       </div>
-    </Disclosure>
   );
 }
