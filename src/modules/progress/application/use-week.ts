@@ -47,7 +47,7 @@ export function useWeek(weekStart: string): WeekData | undefined {
     days,
     stats: {
       completeDays: days.filter((d) => d.result === "complete").length,
-      lightDays: days.filter((d) => d.result === "light").length,
+      partialDays: days.filter((d) => d.result === "partial").length,
       gymDays,
       englishMinutes,
       newWords,

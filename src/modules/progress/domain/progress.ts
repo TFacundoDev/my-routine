@@ -10,7 +10,7 @@ export type BodyWeight = z.infer<typeof bodyWeightSchema>;
 
 export interface WeekStats {
   completeDays: number;
-  lightDays: number;
+  partialDays: number;
   gymDays: number;
   englishMinutes: number;
   newWords: number;
@@ -25,10 +25,8 @@ export interface WeekStats {
  */
 export function weekHighlight(s: WeekStats): string {
   const parts: string[] = [];
-  if (s.completeDays + s.lightDays > 0) {
-    const days = s.completeDays + s.lightDays;
-    parts.push(`cumpliste tu plan ${days} ${days === 1 ? "día" : "días"}`);
-  }
+  if (s.completeDays > 0) parts.push(`completaste tu plan ${s.completeDays} ${s.completeDays === 1 ? "día" : "días"}`);
+  if (s.partialDays > 0) parts.push(`avanzaste ${s.partialDays} ${s.partialDays === 1 ? "día más" : "días más"}`);
   if (s.gymDays > 0) parts.push(`entrenaste ${s.gymDays} ${s.gymDays === 1 ? "vez" : "veces"}`);
   if (s.englishMinutes > 0) parts.push(`sumaste ${s.englishMinutes} min de inglés`);
   if (s.learnedItems > 0) parts.push(`aprendiste ${s.learnedItems} ${s.learnedItems === 1 ? "punto" : "puntos"} de programación`);

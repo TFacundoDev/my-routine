@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { formatNumber, weekHighlight, type WeekStats } from "./progress";
 
-const empty: WeekStats = { completeDays: 0, lightDays: 0, gymDays: 0, englishMinutes: 0, newWords: 0, learnedItems: 0, proteinAverage: null, runKm: 0 };
+const empty: WeekStats = { completeDays: 0, partialDays: 0, gymDays: 0, englishMinutes: 0, newWords: 0, learnedItems: 0, proteinAverage: null, runKm: 0 };
 
 describe("resumen semanal", () => {
   it("una semana sin datos no reprocha", () => {
@@ -9,8 +9,8 @@ describe("resumen semanal", () => {
   });
 
   it("destaca lo que sí se hizo", () => {
-    expect(weekHighlight({ ...empty, completeDays: 3, lightDays: 1, gymDays: 4, englishMinutes: 210 })).toBe(
-      "Esta semana cumpliste tu plan 4 días, entrenaste 4 veces y sumaste 210 min de inglés.",
+    expect(weekHighlight({ ...empty, completeDays: 3, partialDays: 2, gymDays: 4, englishMinutes: 210 })).toBe(
+      "Esta semana completaste tu plan 3 días, avanzaste 2 días más, entrenaste 4 veces y sumaste 210 min de inglés.",
     );
   });
 

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { cn } from "@/shared/lib/cn";
-import { CheckButton, ProgressBar } from "@/shared/ui";
+import { CheckButton, Icon, ProgressBar } from "@/shared/ui";
 import type { PlannedBlock } from "../domain/day";
 
 export interface BlockProgress {
@@ -12,29 +12,39 @@ export interface BlockProgress {
 interface BlockRowProps {
   block: PlannedBlock;
   done: boolean;
+  skipped: boolean;
   current: boolean;
   progress: BlockProgress | null;
   link: { href: string; tone: "accent" | "gym" } | null;
   onToggle: () => void;
+  onOptions: () => void;
 }
 
-export function BlockRow({ block, done, current, progress, link, onToggle }: BlockRowProps) {
+export function BlockRow({ block, done, skipped, current, progress, link, onToggle, onOptions }: BlockRowProps) {
+  const active = !done && !skipped;
   return (
     <div
       className={cn(
-        "flex items-center gap-3 rounded-2xl border-2 px-3.5 py-3",
-        done ? "border-transparent bg-surface-muted" : current ? "border-accent bg-surface" : block.extra ? "border-transparent bg-warn-soft" : "border-transparent bg-surface",
+        "flex items-center gap-3 rounded-2xl border-2 py-3 pr-1.5 pl-3.5",
+        skipped && "border-dashed border-line bg-transparent",
+        !skipped && (done ? "border-transparent bg-surface-muted" : current ? "border-accent bg-surface" : "border-transparent bg-surface"),
       )}
     >
-      <CheckButton checked={done} onToggle={onToggle} label={`${done ? "Desmarcar" : "Marcar"} ${block.title}`} />
+      {skipped ? (
+        <span aria-hidden="true" className="flex size-7 flex-none items-center justify-center rounded-full border-2 border-dashed border-line" />
+      ) : (
+        <CheckButton checked={done} onToggle={onToggle} label={`${done ? "Desmarcar" : "Marcar"} ${block.title}`} />
+      )}
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-        {current && !done && <span className="text-[11px] font-bold tracking-wider text-accent">AHORA</span>}
-        <span className={cn("text-base font-semibold", done && "text-muted line-through")}>{block.title}</span>
+        {current && active && <span className="text-[11px] font-bold tracking-wider text-accent">AHORA</span>}
+        <span className={cn("text-base font-semibold", done && "text-muted line-through", skipped && "text-muted")}>{block.title}</span>
         <span className="text-[13px] text-muted">
           {block.time}
-          {progress && !done && " · se marca solo al completarlo"}
+          {skipped && " · hoy no"}
+          {block.extra && !skipped && " · solo hoy"}
+          {progress && active && " · se marca solo al completarlo"}
         </span>
-        {progress && !done && (
+        {progress && active && (
           <span className="mt-1 flex items-center gap-2">
             <ProgressBar value={progress.value} max={progress.max} tone={link?.tone ?? "accent"} className="flex-1" label={`Avance de ${block.title}`} />
             <span className="text-xs font-semibold">
@@ -43,7 +53,7 @@ export function BlockRow({ block, done, current, progress, link, onToggle }: Blo
           </span>
         )}
       </div>
-      {link && !done && (
+      {link && active && (
         <Link
           href={link.href}
           className={cn(
@@ -54,6 +64,15 @@ export function BlockRow({ block, done, current, progress, link, onToggle }: Blo
           Ir
         </Link>
       )}
+      <button
+        type="button"
+        aria-label={`Opciones de ${block.title}`}
+        aria-haspopup="dialog"
+        onClick={onOptions}
+        className="flex size-11 flex-none cursor-pointer items-center justify-center rounded-xl text-muted"
+      >
+        <Icon name="more" size={20} strokeWidth={3} />
+      </button>
     </div>
   );
 }

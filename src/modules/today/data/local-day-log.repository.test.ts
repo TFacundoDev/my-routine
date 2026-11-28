@@ -9,7 +9,7 @@ describe("registro del día (local)", () => {
     const repo = new LocalDayLogRepository();
     await Promise.all([
       repo.update("2026-11-30", (l) => ({ ...l, doneBlockIds: [...l.doneBlockIds, "desayuno"] })),
-      repo.update("2026-11-30", (l) => ({ ...l, summary: { done: 1, total: 9, light: false, ranKm: 0 } })),
+      repo.update("2026-11-30", (l) => ({ ...l, summary: { done: 1, total: 9, ranKm: 0 } })),
       repo.update("2026-11-30", (l) => ({ ...l, energy: 4 })),
     ]);
     const log = await repo.getOrCreate("2026-11-30");

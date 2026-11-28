@@ -15,7 +15,7 @@ export class LocalDayLogRepository implements DayLogRepository {
         createEntity<DayLog>({
           date,
           doneBlockIds: [],
-          light: false,
+          skippedBlockIds: [],
           extraBlocks: [],
           sleepOk: null,
           energy: null,

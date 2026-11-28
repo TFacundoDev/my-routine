@@ -9,7 +9,7 @@ import { useBodyWeights, useSaveBodyWeight, useStrengthHistory, useWeek } from "
 import { formatNumber, weekHighlight } from "../domain/progress";
 import { MiniBars } from "./MiniBars";
 
-const RESULT_LABELS = { complete: "Completo", light: "Liviano", free: "Libre" } as const;
+const RESULT_LABELS = { complete: "Completo", partial: "Parcial", free: "Libre" } as const;
 
 export function ProgressScreen() {
   const currentWeek = startOfWeek(todayKey());
@@ -64,7 +64,7 @@ export function ProgressScreen() {
                     className={cn(
                       "size-7 rounded-full",
                       d.result === "complete" && "bg-[#4ade80]",
-                      d.result === "light" && "border-[3px] border-[#4ade80]",
+                      d.result === "partial" && "border-[3px] border-[#4ade80]",
                       d.result === "free" && "bg-inverse-muted",
                     )}
                   />
@@ -73,7 +73,7 @@ export function ProgressScreen() {
             </ol>
             <div className="flex gap-3.5 text-xs opacity-80">
               <span className="flex items-center gap-1.5"><span className="size-2.5 rounded-full bg-[#4ade80]" />Completo</span>
-              <span className="flex items-center gap-1.5"><span className="size-2.5 rounded-full border-2 border-[#4ade80]" />Liviano</span>
+              <span className="flex items-center gap-1.5"><span className="size-2.5 rounded-full border-2 border-[#4ade80]" />Parcial</span>
               <span className="flex items-center gap-1.5"><span className="size-2.5 rounded-full bg-inverse-muted" />Libre</span>
             </div>
             <p className="text-[15px]">{weekHighlight(week.stats)}</p>
