@@ -18,8 +18,6 @@ export class LocalDayLogRepository implements DayLogRepository {
           skippedBlockIds: [],
           runKm: null,
           extraBlocks: [],
-          sleepOk: null,
-          energy: null,
           summary: null,
         }),
       );

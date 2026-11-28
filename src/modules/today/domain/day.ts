@@ -31,11 +31,24 @@ const SCHEDULE_TITLES: Record<ScheduleKey, string> = {
   weekend: "Fin de semana",
 };
 
-export function nextMilestone(date: DateKey, milestones: Milestone[]): { label: string; days: number } | null {
-  const upcoming = milestones
+/** Fechas importantes desde hoy en adelante, de la más cercana a la más lejana. */
+export function upcomingMilestones(date: DateKey, milestones: Milestone[]): Array<{ date: DateKey; label: string; days: number }> {
+  return milestones
     .filter((m) => m.date >= date)
-    .sort((a, b) => a.date.localeCompare(b.date))[0];
-  return upcoming ? { label: upcoming.label, days: daysBetween(date, upcoming.date) } : null;
+    .sort((a, b) => a.date.localeCompare(b.date))
+    .map((m) => ({ date: m.date, label: m.label, days: daysBetween(date, m.date) }));
+}
+
+export function nextMilestone(date: DateKey, milestones: Milestone[]): { label: string; days: number } | null {
+  const first = upcomingMilestones(date, milestones)[0];
+  return first ? { label: first.label, days: first.days } : null;
+}
+
+/** "hoy", "mañana" o "en N días". */
+export function describeDaysLeft(days: number): string {
+  if (days === 0) return "hoy";
+  if (days === 1) return "mañana";
+  return `en ${days} días`;
 }
 
 export function describeMilestone(m: { label: string; days: number }): string {

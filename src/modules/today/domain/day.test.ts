@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Block } from "@/modules/settings";
-import { activeBlocks, buildDayPlan, formatKm, parseKm, currentBlockId, dayResult, describeMilestone, nextMilestone, scheduleForDate } from "./day";
+import { activeBlocks, buildDayPlan, formatKm, parseKm, currentBlockId, dayResult, describeMilestone, nextMilestone, scheduleForDate, upcomingMilestones } from "./day";
 
 const blocks: Block[] = [
   { id: "b", time: "7:00", title: "Desayuno", kind: "meal" },
@@ -51,6 +51,7 @@ describe("etapas", () => {
     expect(nextMilestone("2026-11-30", milestones)).toEqual({ label: "Entrega", days: 14 });
     expect(nextMilestone("2026-12-20", milestones)).toBeNull();
     expect(describeMilestone({ label: "Entrega", days: 0 })).toBe("Hoy: Entrega");
+    expect(upcomingMilestones("2026-11-30", milestones).map((m) => m.label)).toEqual(["Entrega", "Final"]);
   });
 });
 
