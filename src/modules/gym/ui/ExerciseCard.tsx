@@ -98,10 +98,13 @@ export function ExerciseCard({ number, exercise, replacement, sets, lastSession,
             </Button>
           </div>
         )}
-        <Button className="self-start" aria-expanded={swapOpen} onClick={() => setSwapOpen((v) => !v)}>
-          Cambiar ejercicio
-        </Button>
-        {swapOpen && (
+        {/* Un ejercicio agregado o renombrado a mano no tiene alternativas sugeridas. */}
+        {options.length > 0 && (
+          <Button className="self-start" aria-expanded={swapOpen} onClick={() => setSwapOpen((v) => !v)}>
+            Cambiar ejercicio
+          </Button>
+        )}
+        {swapOpen && options.length > 0 && (
           <div className="flex flex-col gap-1.5">
             <p className="text-xs text-muted">
               Trabajan el mismo músculo. El cambio queda guardado para las próximas veces y lleva su propio registro de peso.
