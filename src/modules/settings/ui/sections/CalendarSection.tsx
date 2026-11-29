@@ -1,5 +1,6 @@
 "use client";
 
+import { todayKey } from "@/shared/lib/dates";
 import { Button, Icon, useConfirm } from "@/shared/ui";
 import { useSettings, useUpdateSettings } from "../../application/use-settings";
 import type { Milestone } from "../../domain/settings";
@@ -12,23 +13,12 @@ export function CalendarSection() {
   const update = useUpdateSettings();
   if (!settings) return null;
 
-  const { semesterEndsOn, milestones } = settings.calendar;
+  const { milestones } = settings.calendar;
   const writeMilestones = (next: Milestone[]) =>
     update.mutate((s) => ({ ...s, calendar: { ...s.calendar, milestones: next } }));
 
   return (
     <div className="flex flex-col gap-2.5">
-      <label className="flex flex-col gap-1 text-[13px] text-muted">
-        Último día del horario de fin de año
-        <input
-          type="date"
-          defaultValue={semesterEndsOn}
-          onBlur={(e) => {
-            if (e.target.value) update.mutate((s) => ({ ...s, calendar: { ...s.calendar, semesterEndsOn: e.target.value } }));
-          }}
-          className={inputClass}
-        />
-      </label>
       <p className="text-[13px] font-medium text-muted">Fechas importantes (aparecen en Hoy)</p>
       {milestones.map((m, i) => (
         <div key={`${m.date}-${i}`} className="grid grid-cols-[132px_minmax(0,1fr)_44px] gap-1.5">
@@ -60,7 +50,7 @@ export function CalendarSection() {
           </button>
         </div>
       ))}
-      <Button variant="link" className="self-start" onClick={() => writeMilestones([...milestones, { date: semesterEndsOn, label: "Nueva fecha" }])}>
+      <Button variant="link" className="self-start" onClick={() => writeMilestones([...milestones, { date: todayKey(), label: "Nueva fecha" }])}>
         + Agregar fecha
       </Button>
     </div>

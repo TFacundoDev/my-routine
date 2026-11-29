@@ -5,7 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import { categoryLabel, useEnglishDay } from "@/modules/english";
 import { useWorkoutProgress } from "@/modules/gym";
 import { choiceName, hasChoice, MealPicker, mealFromTitle, useMealChoices, type Meal } from "@/modules/nutrition";
-import { useBackupReminder, useDownloadBackup, useSettings, type BlockKind } from "@/modules/settings";
+import { currentStage, isValidEnd, padTime, unpadTime, useBackupReminder, useDownloadBackup, useSettings, useUpdateSettings, type BlockKind } from "@/modules/settings";
 import { useNow } from "@/shared/hooks/use-now";
 import { formatClock, formatDayShort, minutesOfDay, todayKey } from "@/shared/lib/dates";
 import { newId } from "@/shared/lib/id";
@@ -39,6 +39,8 @@ export function TodayScreen() {
   const toast = useToast();
   const confirm = useConfirm();
   const { data: settings } = useSettings();
+  const updateSettings = useUpdateSettings();
+  const [stageOpen, setStageOpen] = useState(false);
   const { data: log } = useDayLog(date);
   const updateDay = useUpdateDay(date);
   const workout = useWorkoutProgress(date);
@@ -54,6 +56,7 @@ export function TodayScreen() {
   const [extraOpen, setExtraOpen] = useState(false);
   const [extraTitle, setExtraTitle] = useState("");
   const [extraTime, setExtraTime] = useState("11:00");
+  const [extraEnd, setExtraEnd] = useState("12:00");
 
   const schedule = settings ? scheduleForDate(date, settings) : null;
   const plan = useMemo<PlannedBlock[]>(
@@ -204,7 +207,16 @@ export function TodayScreen() {
       })()}
 
       <div className="mt-2 flex flex-col gap-0.5">
-        <span className="text-xs font-semibold text-muted">{schedule.title}</span>
+        <button
+          type="button"
+          aria-haspopup="dialog"
+          onClick={() => setStageOpen(true)}
+          className="-ml-1 flex min-h-9 cursor-pointer items-center gap-1 self-start rounded-lg px-1 text-left text-xs font-semibold text-muted"
+        >
+          {schedule.key === "weekend" ? `Fin de semana · etapa: ${currentStage(settings).name}` : `Etapa: ${schedule.title}`}
+          <Icon name="chevronDown" size={14} />
+          <span className="sr-only">Cambiar de etapa</span>
+        </button>
         {milestone && (
           <button
             type="button"
@@ -333,6 +345,38 @@ export function TodayScreen() {
         )}
       </Sheet>
 
+      <Sheet open={stageOpen} onClose={() => setStageOpen(false)} title="¿En qué etapa estás?">
+        <div className="flex flex-col gap-2">
+          {settings.stages.map((stage) => {
+            const active = stage.id === currentStage(settings).id;
+            return (
+              <button
+                key={stage.id}
+                type="button"
+                aria-pressed={active}
+                onClick={() => {
+                  setStageOpen(false);
+                  if (active) return;
+                  const previous = settings.activeStageId;
+                  updateSettings.mutate((s) => ({ ...s, activeStageId: stage.id }));
+                  toast.showUndo(`Etapa: ${stage.name}`, () => updateSettings.mutate((s) => ({ ...s, activeStageId: previous })));
+                }}
+                className={cn(
+                  "flex min-h-13 cursor-pointer items-center justify-between gap-3 rounded-2xl border px-3.5 py-3 text-left",
+                  active ? "border-accent bg-accent-soft text-accent-ink" : "border-line",
+                )}
+              >
+                <span className="text-[15px] font-semibold">{stage.name}</span>
+                {active && <Icon name="check" size={18} />}
+              </button>
+            );
+          })}
+          <Link href="/ajustes" className="px-1 py-2 text-[13px] text-muted underline">
+            Editar etapas
+          </Link>
+        </div>
+      </Sheet>
+
       <MealPicker date={date} meal={mealFor} onClose={() => setMealFor(null)} />
 
       <Sheet open={runFor !== null} onClose={() => setRunFor(null)} title="¿Cuántos km corriste?">
@@ -370,8 +414,10 @@ export function TodayScreen() {
           onSubmit={(e) => {
             e.preventDefault();
             const title = extraTitle.trim();
-            if (!title || !/^\d{1,2}:\d{2}$/.test(extraTime)) return;
-            updateDay.mutate((l) => ({ ...l, extraBlocks: [...l.extraBlocks, { id: newId(), time: extraTime, title }] }));
+            const time = unpadTime(extraTime);
+            const end = unpadTime(extraEnd);
+            if (!title || !/^\d{1,2}:\d{2}$/.test(time) || !isValidEnd(time, end)) return;
+            updateDay.mutate((l) => ({ ...l, extraBlocks: [...l.extraBlocks, { id: newId(), time, end, title }] }));
             setExtraTitle("");
             setExtraOpen(false);
           }}
@@ -379,10 +425,18 @@ export function TodayScreen() {
           <p id="extra-hint" className="text-[13px] text-muted">
             Un turno, un viaje, una salida. Se suma solo a hoy y cuenta en tu avance.
           </p>
-          <div className="grid grid-cols-[96px_minmax(0,1fr)] gap-2">
-            <input aria-label="Hora" value={extraTime} onChange={(e) => setExtraTime(e.target.value)} inputMode="numeric" className="h-13 rounded-xl border border-line bg-surface px-3 text-base" />
-            <input aria-label="Qué es" value={extraTitle} onChange={(e) => setExtraTitle(e.target.value)} placeholder="Ej. Turno médico" className="h-13 rounded-xl border border-line bg-surface px-3 text-base" />
+          <input aria-label="Qué es" value={extraTitle} onChange={(e) => setExtraTitle(e.target.value)} placeholder="Ej. Turno médico" className="h-13 rounded-xl border border-line bg-surface px-3 text-base" />
+          <div className="grid grid-cols-2 gap-2">
+            <label className="flex flex-col gap-1 text-[13px] text-muted">
+              Desde
+              <input type="time" value={padTime(extraTime)} onChange={(e) => setExtraTime(e.target.value)} className="h-13 rounded-xl border border-line bg-surface px-3 text-base text-ink" />
+            </label>
+            <label className="flex flex-col gap-1 text-[13px] text-muted">
+              Hasta
+              <input type="time" value={padTime(extraEnd)} onChange={(e) => setExtraEnd(e.target.value)} className="h-13 rounded-xl border border-line bg-surface px-3 text-base text-ink" />
+            </label>
           </div>
+          {!isValidEnd(unpadTime(extraTime), unpadTime(extraEnd)) && <p className="text-[13px] text-warn-ink">La hora de fin tiene que ser después del inicio.</p>}
           <Button type="submit" variant="primary" size="lg">
             Agregar a hoy
           </Button>

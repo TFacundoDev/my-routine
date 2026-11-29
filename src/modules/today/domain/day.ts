@@ -1,42 +1,44 @@
-import type { Block, BlockKind, Milestone, ScheduleKey, Settings } from "@/modules/settings";
+import { currentStage, resolveEnds, stageBlocks, type Block, type BlockKind, type Milestone, type Settings } from "@/modules/settings";
 import { daysBetween, isWeekend, timeToMinutes, weekdayIndex, weekdayLong, type DateKey } from "@/shared/lib/dates";
 import type { DaySummary, ExtraBlock } from "./day-log";
 
 export interface DaySchedule {
-  key: ScheduleKey | "classes";
+  key: "stage" | "weekend";
   title: string;
   blocks: Block[];
 }
 
 /**
  * Qué horario corresponde a una fecha:
- * - dentro de la cursada, el de ese día (el sábado solo si tiene bloques; si no, finde);
- * - fines de semana, finde;
- * - días de semana, fin de año hasta su último día y después vacaciones.
+ * - de lunes a viernes, el de la etapa activa (si es por día, el de ese día);
+ * - el sábado, el de la etapa solo si es por día y tiene bloques; si no, finde;
+ * - el domingo, finde.
  */
-export function scheduleForDate(date: DateKey, settings: Pick<Settings, "schedules" | "classWeek" | "calendar">): DaySchedule {
+export function scheduleForDate(date: DateKey, settings: Pick<Settings, "schedules" | "stages" | "activeStageId">): DaySchedule {
   const weekday = weekdayIndex(date);
-  const season = settings.calendar.classSeason;
-  if (season && date >= season.startsOn && date <= season.endsOn && weekday <= 5) {
-    const blocks = settings.classWeek[weekday] ?? [];
-    if (weekday < 5 || blocks.length > 0) return { key: "classes", title: `Cursada · ${weekdayLong(date).toLowerCase()}`, blocks };
+  const stage = currentStage(settings);
+  const blocks = weekday <= 5 ? stageBlocks(stage, weekday) : [];
+  if (!isWeekend(date) || blocks.length > 0) {
+    const day = stage.perDay ? ` · ${weekdayLong(date).toLowerCase()}` : "";
+    return { key: "stage", title: `${stage.name}${day}`, blocks };
   }
-  const key: ScheduleKey = isWeekend(date) ? "weekend" : date <= settings.calendar.semesterEndsOn ? "semester" : "vacation";
-  return { key, title: SCHEDULE_TITLES[key], blocks: settings.schedules[key] };
+  return {
+    key: "weekend",
+    title: "Fin de semana",
+    blocks: settings.schedules.weekend,
+  };
 }
-
-const SCHEDULE_TITLES: Record<ScheduleKey, string> = {
-  semester: "Etapa: fin de año",
-  vacation: "Etapa: vacaciones",
-  weekend: "Fin de semana",
-};
 
 /** Fechas importantes desde hoy en adelante, de la más cercana a la más lejana. */
 export function upcomingMilestones(date: DateKey, milestones: Milestone[]): Array<{ date: DateKey; label: string; days: number }> {
   return milestones
     .filter((m) => m.date >= date)
     .sort((a, b) => a.date.localeCompare(b.date))
-    .map((m) => ({ date: m.date, label: m.label, days: daysBetween(date, m.date) }));
+    .map((m) => ({
+      date: m.date,
+      label: m.label,
+      days: daysBetween(date, m.date),
+    }));
 }
 
 export function nextMilestone(date: DateKey, milestones: Milestone[]): { label: string; days: number } | null {
@@ -60,6 +62,8 @@ export function describeMilestone(m: { label: string; days: number }): string {
 export interface PlannedBlock {
   id: string;
   time: string;
+  /** Hora de fin: la cargada o, si no, cuando empieza el siguiente. */
+  end: string;
   title: string;
   kind: BlockKind;
   extra: boolean;
@@ -67,9 +71,32 @@ export interface PlannedBlock {
 
 /** Todos los bloques del horario más los agregados para hoy, ordenados por hora. */
 export function buildDayPlan(blocks: Block[], extras: ExtraBlock[]): PlannedBlock[] {
-  const base = blocks.map<PlannedBlock>((b) => ({ id: b.id, time: b.time, title: b.title, kind: b.kind, extra: false }));
-  const added = extras.map<PlannedBlock>((e) => ({ ...e, kind: "generic", extra: true }));
-  return [...base, ...added].sort((a, b) => (timeToMinutes(a.time) ?? 0) - (timeToMinutes(b.time) ?? 0));
+  const base = blocks.map((b) => ({
+    id: b.id,
+    time: b.time,
+    end: b.end,
+    title: b.title,
+    kind: b.kind,
+    extra: false,
+  }));
+  const added = extras.map((e) => ({
+    id: e.id,
+    time: e.time,
+    end: e.end,
+    title: e.title,
+    kind: "generic" as const,
+    extra: true,
+  }));
+  const sorted = [...base, ...added].sort((a, b) => (timeToMinutes(a.time) ?? 0) - (timeToMinutes(b.time) ?? 0));
+  const ends = resolveEnds(sorted);
+  return sorted.map((b, i) => ({
+    id: b.id,
+    time: b.time,
+    end: ends[i] ?? b.time,
+    title: b.title,
+    kind: b.kind,
+    extra: b.extra,
+  }));
 }
 
 /** Lo que cuenta para el día: todo menos lo que se marcó como "hoy no". */
@@ -77,12 +104,13 @@ export function activeBlocks(plan: PlannedBlock[], skipped: ReadonlySet<string>)
   return plan.filter((b) => !skipped.has(b.id));
 }
 
-/** El bloque en curso: el último que ya empezó. */
+/** El bloque en curso: el que ya empezó y todavía no terminó (si se pisan, el último que empezó). */
 export function currentBlockId(plan: PlannedBlock[], minuteOfDay: number): string | null {
   let current: string | null = null;
   for (const block of plan) {
     const start = timeToMinutes(block.time);
-    if (start !== null && start <= minuteOfDay) current = block.id;
+    const end = timeToMinutes(block.end);
+    if (start !== null && end !== null && start <= minuteOfDay && minuteOfDay < end) current = block.id;
   }
   return current;
 }
