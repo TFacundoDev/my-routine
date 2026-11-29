@@ -6,7 +6,7 @@ import { CSS } from "@dnd-kit/utilities";
 import { useState } from "react";
 import { cn } from "@/shared/lib/cn";
 import { newId } from "@/shared/lib/id";
-import { Button, ChipGroup, Icon, Sheet, useConfirm } from "@/shared/ui";
+import { Button, ChipGroup, FieldGroup, Icon, Sheet, useConfirm } from "@/shared/ui";
 import { useSettings, useUpdateSettings } from "../../application/use-settings";
 import {
   CLASS_DAYS,
@@ -44,7 +44,7 @@ export function ScheduleSection() {
 
   return (
     <div className="flex flex-col gap-2">
-      <ChipGroup label="Horario a editar" value={tab} onChange={setTab} options={TABS} />
+      <ChipGroup label="Horario a editar" value={tab} onChange={setTab} options={TABS} className="mb-2" />
       {tab === "stages" ? (
         <StagesEditor />
       ) : (
@@ -149,65 +149,83 @@ function StagesEditor() {
     writeDay(day, copyBlocks(stage.week[source] ?? []));
   };
 
+  const isActive = stage.id === active.id;
+
   return (
-    <div className="flex flex-col gap-2.5">
-      <div role="group" aria-label="Etapas" className="flex flex-col gap-1.5">
-        {settings.stages.map((s) => {
-          const isActive = s.id === active.id;
-          const isSelected = s.id === stage.id;
-          return (
-            <button
-              key={s.id}
-              type="button"
-              aria-pressed={isSelected}
-              onClick={() => setSelectedId(s.id)}
-              className={cn(
-                "flex min-h-12 cursor-pointer items-center justify-between gap-2 rounded-xl border px-3 text-left text-sm",
-                isSelected ? "border-ink bg-surface font-semibold" : "border-line bg-surface",
-              )}
-            >
-              <span className="min-w-0 truncate">{s.name}</span>
-              {isActive && <span className="flex-none rounded-full bg-accent-soft px-2 py-0.5 text-[11px] font-bold tracking-wider text-accent-ink">ACTIVA</span>}
-            </button>
-          );
-        })}
-        <Button variant="link" className="self-start" onClick={addStage}>
-          + Nueva etapa
-        </Button>
-      </div>
+    <div className="flex flex-col gap-5">
+      <FieldGroup title="Etapas">
+        <ul aria-label="Etapas" className="flex flex-col gap-1.5">
+          {settings.stages.map((s) => {
+            const selected = s.id === stage.id;
+            const activeRow = s.id === active.id;
+            return (
+              <li
+                key={s.id}
+                className={cn(
+                  "flex min-h-12 items-center gap-2 rounded-xl border bg-surface pr-1.5 transition-colors",
+                  selected ? "border-ink" : "border-line hover:bg-surface-muted",
+                )}
+              >
+                <button
+                  type="button"
+                  aria-pressed={selected}
+                  onClick={() => setSelectedId(s.id)}
+                  className={cn("flex min-h-12 min-w-0 flex-1 cursor-pointer items-center px-3 text-left text-sm", selected && "font-semibold")}
+                >
+                  <span className="truncate">{s.name}</span>
+                </button>
+                {activeRow ? (
+                  <span className="flex-none rounded-full bg-accent-soft px-2.5 py-1 text-[11px] font-bold tracking-wider text-accent-ink">ACTIVA</span>
+                ) : (
+                  <Button className="min-h-9 flex-none px-3 text-[13px]" onClick={() => update.mutate((x) => ({ ...x, activeStageId: s.id }))}>
+                    Usar
+                  </Button>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+        <button
+          type="button"
+          onClick={addStage}
+          className="flex min-h-11 cursor-pointer items-center justify-center gap-1.5 rounded-xl border-2 border-dashed border-line text-sm font-semibold text-muted hover:bg-surface-muted"
+        >
+          <Icon name="plus" size={16} />
+          Nueva etapa
+        </button>
+      </FieldGroup>
 
-      <div className="flex flex-col gap-2.5 border-t border-line pt-3">
-        <label className="flex flex-col gap-1 text-[13px] text-muted">
-          Nombre
-          <input
-            key={`${stage.id}-${stage.name}`}
-            defaultValue={stage.name}
-            autoFocus={nameFocusId === stage.id}
-            onFocus={(e) => nameFocusId === stage.id && e.target.select()}
-            onBlur={(e) => {
-              const name = e.target.value.trim();
-              if (name && name !== stage.name) writeStage({ name });
-              else e.target.value = stage.name;
-              setNameFocusId(null);
-            }}
-            className={inputClass}
-          />
-        </label>
-        {stage.id !== active.id && (
-          <Button variant="primary" className="self-start" onClick={() => update.mutate((s) => ({ ...s, activeStageId: stage.id }))}>
-            Usar esta etapa ahora
-          </Button>
-        )}
-
-        <ChipGroup
-          label="Tipo de horario"
-          value={stage.perDay ? "perDay" : "same"}
-          onChange={(v) => setPerDay(v === "perDay")}
-          options={[
-            { value: "same", label: "Mismo de lun a vie" },
-            { value: "perDay", label: "Uno por día" },
-          ]}
-        />
+      <FieldGroup title={`Horario de ${stage.name}`} aside={isActive ? <span className="text-[13px] font-medium text-accent">En uso</span> : null}>
+        <div className="grid gap-2.5">
+          <label className="flex flex-col gap-1 text-[13px] text-muted">
+            Nombre
+            <input
+              key={`${stage.id}-${stage.name}`}
+              defaultValue={stage.name}
+              autoFocus={nameFocusId === stage.id}
+              onFocus={(e) => nameFocusId === stage.id && e.target.select()}
+              onBlur={(e) => {
+                const name = e.target.value.trim();
+                if (name && name !== stage.name) writeStage({ name });
+                else e.target.value = stage.name;
+                setNameFocusId(null);
+              }}
+              className={inputClass}
+            />
+          </label>
+          <div className="flex flex-col gap-1 text-[13px] text-muted">
+            <span>Lunes a viernes</span>
+            <ChipGroup
+              label="Tipo de horario"
+              value={stage.perDay ? "perDay" : "same"}
+              onChange={(v) => setPerDay(v === "perDay")}
+              options={[
+                { value: "same", label: "Mismo horario" },
+                { value: "perDay", label: "Uno por día" },
+              ]}
+            />
+          </div>
+        </div>
 
         {stage.perDay ? (
           <>
@@ -232,11 +250,11 @@ function StagesEditor() {
         )}
 
         {settings.stages.length > 1 && (
-          <Button variant="link" className="self-start text-muted" onClick={removeStage}>
+          <Button variant="link" className="mt-2 self-start text-danger" onClick={removeStage}>
             Borrar etapa
           </Button>
         )}
-      </div>
+      </FieldGroup>
     </div>
   );
 }
