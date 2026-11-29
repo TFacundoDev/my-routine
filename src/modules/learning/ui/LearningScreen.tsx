@@ -125,7 +125,10 @@ export function LearningScreen() {
     <section aria-label="En curso" className="flex flex-col gap-1 rounded-2xl bg-inverse px-3.5 py-3 text-inverse-ink">
       <span className="text-[11px] font-bold tracking-wider opacity-70">EN CURSO</span>
       <span className="text-[15px] font-semibold">
-        {doing.slice(0, 2).map((i) => i.title).join(" · ")}
+        {doing
+          .slice(0, 2)
+          .map((i) => i.title)
+          .join(" · ")}
         {doing.length > 2 && ` · +${doing.length - 2}`}
       </span>
     </section>
@@ -150,11 +153,20 @@ export function LearningScreen() {
                 Anotar un concepto
               </Button>
               <MasterItem
-                title="Bandeja"
+                title={
+                  <span className="flex items-center gap-2">
+                    <Icon name="inbox" size={18} className="text-muted" />
+                    Bandeja
+                  </span>
+                }
                 subtitle={inbox.length === 0 ? "Nada para decidir" : `${inbox.length} sin decidir`}
                 active={current === INBOX}
                 onSelect={() => setSelected(INBOX)}
-                trailing={inbox.length > 0 && <span className="flex h-6 min-w-6 items-center justify-center rounded-full bg-gym px-1.5 text-[13px] font-bold text-white">{inbox.length}</span>}
+                trailing={
+                  inbox.length > 0 && (
+                    <span className="flex h-6 min-w-6 items-center justify-center rounded-full bg-gym px-1.5 text-[13px] font-bold text-white">{inbox.length}</span>
+                  )
+                }
               />
               <div className="mt-3 flex items-center justify-between px-3">
                 <h2 className="text-xs font-bold tracking-wider text-muted">TEMAS</h2>
@@ -169,7 +181,14 @@ export function LearningScreen() {
                   <MasterItem
                     key={topic.id}
                     title={topic.name}
-                    subtitle={`${done} de ${total} aprendidos`}
+                    subtitle={
+                      <span className="mt-1 flex items-center gap-2">
+                        <ProgressBar value={done} max={total} label={`Progreso de ${topic.name}`} className="h-1.5 flex-1" />
+                        <span className="tabular-nums">
+                          {done}/{total}
+                        </span>
+                      </span>
+                    }
                     active={current === topic.id}
                     onSelect={() => setSelected(topic.id)}
                   />

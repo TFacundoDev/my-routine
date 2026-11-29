@@ -24,7 +24,7 @@ export function BodyCard() {
   const proteinGoal = settings.goals.proteinGrams;
 
   return (
-    <section className="flex flex-col gap-3 rounded-2xl bg-surface p-3.5" aria-labelledby="body-title">
+    <section className="flex flex-col gap-3 rounded-2xl bg-surface p-4" aria-labelledby="body-title">
       <div className="flex items-start justify-between gap-2">
         <div className="flex flex-col gap-0.5">
           <h2 id="body-title" className="font-display text-lg font-bold">
@@ -53,7 +53,7 @@ export function BodyCard() {
       ) : (
         targets && (
           <>
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
               <Stat value={`${targets.calories.toLocaleString("es-AR")}`} unit="kcal" label="calorías por día" />
               <Stat value={`${targets.protein}`} unit="g" label="proteína por día" />
             </div>
@@ -87,9 +87,7 @@ export function BodyCard() {
                 {formatNumber(kg)} kg · {profile.heightCm} cm · {ageFrom(profile.birthYear)} años
               </span>
             </div>
-            <p className="-mt-1.5 text-xs text-muted">
-              El IMC no distingue músculo de grasa: si entrenás, puede darte más alto sin que sea un problema. Son estimaciones generales para orientarte, no un plan de un profesional.
-            </p>
+            <p className="-mt-1.5 text-xs text-muted">Son estimaciones para orientarte. El IMC no distingue músculo de grasa.</p>
           </>
         )
       )}
@@ -121,7 +119,7 @@ function ProfileForm({ initial, onSave, onCancel }: { initial: BodyProfile | nul
 
   return (
     <form
-      className="flex flex-col gap-3"
+      className="flex flex-col gap-3 lg:grid lg:grid-cols-2 lg:gap-x-6"
       onSubmit={(e) => {
         e.preventDefault();
         if (valid) onSave({ heightCm, birthYear: year, sex, activity, goal });
@@ -138,7 +136,7 @@ function ProfileForm({ initial, onSave, onCancel }: { initial: BodyProfile | nul
         </label>
       </div>
       <div className="flex flex-col gap-1">
-        <span className="text-[13px] text-muted">Sexo (cambia la fórmula)</span>
+        <span className="text-[13px] text-muted">Sexo</span>
         <ChipGroup label="Sexo" value={sex} onChange={setSex} options={[{ value: "male", label: "Hombre" }, { value: "female", label: "Mujer" }]} />
       </div>
       <label className="flex flex-col gap-1 text-[13px] text-muted">
@@ -155,8 +153,8 @@ function ProfileForm({ initial, onSave, onCancel }: { initial: BodyProfile | nul
         <span className="text-[13px] text-muted">Objetivo</span>
         <ChipGroup label="Objetivo" value={goal} onChange={setGoal} options={(Object.keys(GOAL_LABELS) as Array<BodyProfile["goal"]>).map((g) => ({ value: g, label: GOAL_LABELS[g] }))} />
       </div>
-      <div className="flex gap-2">
-        <Button type="submit" variant="primary" disabled={!valid} className="flex-1">
+      <div className="flex gap-2 lg:col-span-2 lg:justify-end">
+        <Button type="submit" variant="primary" disabled={!valid} className="flex-1 lg:flex-none lg:px-8">
           Calcular
         </Button>
         {onCancel && <Button onClick={onCancel}>Cancelar</Button>}

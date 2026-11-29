@@ -16,15 +16,17 @@ const FILTERS: Array<{ value: WordStatus; label: string }> = [
 interface WordsPanelProps {
   filter: WordStatus;
   onFilterChange: (filter: WordStatus) => void;
+  onAdd: (text: string) => void;
 }
 
 /** Vocabulario propio: completar, repasar y practicar con tarjetas. */
-export function WordsPanel({ filter, onFilterChange }: WordsPanelProps) {
+export function WordsPanel({ filter, onFilterChange, onAdd }: WordsPanelProps) {
   const toast = useToast();
   const confirm = useConfirm();
   const { data: words = [] } = useWords();
   const { save, remove, restore } = useWordMutations();
   const [openWord, setOpenWord] = useState<string | null>(null);
+  const [draft, setDraft] = useState("");
   // La lista se congela al empezar: marcar "La sabía" no debe reordenar las tarjetas.
   const [practiceWords, setPracticeWords] = useState<Word[] | null>(null);
 
@@ -35,20 +37,41 @@ export function WordsPanel({ filter, onFilterChange }: WordsPanelProps) {
 
   if (practiceWords) {
     return (
-      <div className="w-full lg:mx-auto lg:max-w-xl">
+      <div className="w-full">
         <PracticeCard queue={practiceWords} onKnew={(w) => save.mutate({ ...w, learned: true })} onClose={() => setPracticeWords(null)} />
       </div>
     );
   }
 
   return (
-    // En la compu: el repaso fijo a la izquierda y la lista de palabras a la derecha.
-    <div className="flex flex-col gap-2 lg:grid lg:grid-cols-[300px_minmax(0,1fr)] lg:items-start lg:gap-6">
-      <div className="flex items-center justify-between gap-3 rounded-2xl bg-surface p-3.5 lg:sticky lg:top-6 lg:flex-col lg:items-stretch">
+    <div className="flex flex-col gap-2">
+      <form
+        className="flex gap-2"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (!draft.trim()) return;
+          onAdd(draft);
+          setDraft("");
+        }}
+      >
+        <input
+          aria-label="Palabra nueva"
+          value={draft}
+          onChange={(e) => setDraft(e.target.value)}
+          placeholder="Anotá una palabra, ej. bottleneck"
+          autoCapitalize="none"
+          className="h-12 min-w-0 flex-1 rounded-xl border border-line bg-surface px-3.5 text-base"
+        />
+        <Button type="submit" variant="primary" className="h-12" disabled={!draft.trim()}>
+          Anotar
+        </Button>
+      </form>
+
+      <div className="flex items-center justify-between gap-3 rounded-2xl bg-surface px-3.5 py-3">
         <span className="flex flex-col gap-0.5">
           <span className="text-sm font-semibold">Repaso con tarjetas</span>
           <span className="text-[13px] text-muted">
-            {queue.length === 0 ? "Traducí alguna palabra para poder practicar" : `${queue.length} palabras listas para practicar`}
+            {queue.length === 0 ? "Traducí una palabra para empezar" : `${queue.length} ${queue.length === 1 ? "palabra lista" : "palabras listas"}`}
           </span>
         </span>
         <Button variant="accent" disabled={queue.length === 0} onClick={() => setPracticeWords(queue)}>
@@ -56,10 +79,9 @@ export function WordsPanel({ filter, onFilterChange }: WordsPanelProps) {
         </Button>
       </div>
 
-      <div className="flex flex-col gap-2">
       <ChipGroup
         label="Filtrar palabras"
-        className="mt-2 lg:mt-0"
+        className="mt-1"
         value={filter}
         onChange={(f) => {
           onFilterChange(f);
@@ -68,9 +90,7 @@ export function WordsPanel({ filter, onFilterChange }: WordsPanelProps) {
         options={FILTERS.map((f) => ({ value: f.value, label: `${f.label} ${counts[f.value]}` }))}
       />
       {filtered.length === 0 ? (
-        <p className="px-0.5 py-3 text-sm text-muted">
-          {filter === "pending" ? "Nada pendiente. Anotá palabras nuevas con el +." : "No hay palabras acá."}
-        </p>
+        <p className="px-0.5 py-3 text-sm text-muted">{filter === "pending" ? "Nada pendiente." : filter === "review" ? "Nada para repasar." : "Todavía no aprendiste ninguna."}</p>
       ) : (
         filtered.map((w) => (
           <WordItem
@@ -88,7 +108,6 @@ export function WordsPanel({ filter, onFilterChange }: WordsPanelProps) {
           />
         ))
       )}
-      </div>
     </div>
   );
 }

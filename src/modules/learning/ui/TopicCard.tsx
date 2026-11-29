@@ -101,9 +101,9 @@ export function TopicBody({
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
             placeholder="Agregar punto"
-            className="h-11 min-w-0 flex-1 rounded-xl border border-line-soft bg-bg px-3 text-sm"
+            className="h-11 min-w-0 flex-1 rounded-xl border border-line bg-surface px-3 text-sm"
           />
-          <button type="submit" aria-label="Agregar punto" className="size-11 cursor-pointer rounded-xl bg-line-soft text-xl">
+          <button type="submit" aria-label="Agregar punto" className="size-11 cursor-pointer rounded-xl bg-inverse text-xl text-inverse-ink">
             +
           </button>
         </form>
@@ -112,7 +112,7 @@ export function TopicBody({
           <textarea
             key={topic.id}
             aria-label={`Notas de ${topic.name}`}
-            rows={notesAlwaysOpen ? 10 : 4}
+            rows={notesAlwaysOpen ? 6 : 4}
             defaultValue={topic.notes}
             placeholder="Lo que entendiste, links, dudas"
             onBlur={(e) => e.target.value !== topic.notes && onSaveNotes(e.target.value)}
