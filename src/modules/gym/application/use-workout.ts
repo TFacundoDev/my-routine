@@ -4,7 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createEntity, touch } from "@/shared/domain/entity";
 import { addDays, isWeekend, weekdayIndex } from "@/shared/lib/dates";
 import { getRoutineRepository, getWorkoutRepository } from "../data";
-import { findExercise, KEY_LIFTS, planForWeekday, WEEK_PLAN, type DayPlan } from "../domain/plan";
+import { findExercise, KEY_LIFTS, planForWeekday, WEEK_PLAN, type DayPlan, type ExerciseDef } from "../domain/plan";
 import { isExerciseComplete, type SetLog } from "../domain/workout";
 
 export const gymKeys = {
@@ -125,6 +125,35 @@ export function useWorkoutProgress(date: string): { done: number; total: number 
   if (!plan) return null;
   const done = plan.exercises.filter((e) => isExerciseComplete(e, sets)).length;
   return { done, total: plan.exercises.length };
+}
+
+export interface WorkoutSummary {
+  name: string;
+  focus: string;
+  exercises: Array<{ key: string; name: string; measure: ExerciseDef["measure"]; complete: boolean; sets: Array<{ index: number; kg: number | null; reps: number | null }> }>;
+}
+
+/** Qué se hizo en el gym ese día: cada ejercicio con sus series hechas, para el detalle en Hoy. */
+export function useWorkoutSummary(date: string): WorkoutSummary | null {
+  const { data: sets } = useDaySets(date);
+  const days = useRoutine();
+  if (!sets) return null;
+  const plan = resolvePlanForDate(date, sets, days);
+  if (!plan) return null;
+  return {
+    name: plan.name,
+    focus: plan.focus,
+    exercises: plan.exercises.map((e) => {
+      const done = sets.filter((s) => s.exerciseKey === e.key && s.done).sort((a, b) => a.setIndex - b.setIndex);
+      return {
+        key: e.key,
+        name: done.find((s) => s.performedAs)?.performedAs ?? e.name,
+        measure: e.measure,
+        complete: isExerciseComplete(e, sets),
+        sets: done.map((s) => ({ index: s.setIndex, kg: s.kg, reps: s.reps })),
+      };
+    }),
+  };
 }
 
 export function useSetsBetween(from: string, to: string) {

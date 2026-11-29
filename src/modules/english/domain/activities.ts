@@ -41,13 +41,28 @@ export interface EnglishDay {
   complete: boolean;
   /** Actividades ya hechas hoy. */
   doneKeys: ReadonlySet<string>;
+  /** Lo que se hizo, en el orden en que se anotó, con sus minutos. */
+  done: Array<{ key: string; title: string; minutes: number; category: ActivityCategory | null }>;
 }
 
 export function englishDay(sessions: Pick<EnglishSession, "activityKey" | "minutes">[], goal: number): EnglishDay {
   const minutes = sessions.reduce((sum, s) => sum + s.minutes, 0);
   const done = new Set(sessions.map((s) => ACTIVITIES.find((a) => a.key === s.activityKey)?.category));
   const missing = CATEGORIES.map((c) => c.value).filter((c) => !done.has(c));
-  return { minutes, goal, missing, complete: minutes >= goal && missing.length === 0, doneKeys: new Set(sessions.map((s) => s.activityKey)) };
+  const byKey = new Map<string, EnglishDay["done"][number]>();
+  for (const s of sessions) {
+    const activity = ACTIVITIES.find((a) => a.key === s.activityKey);
+    const entry = byKey.get(s.activityKey) ?? { key: s.activityKey, title: activity?.title ?? s.activityKey, minutes: 0, category: activity?.category ?? null };
+    byKey.set(s.activityKey, { ...entry, minutes: entry.minutes + s.minutes });
+  }
+  return {
+    minutes,
+    goal,
+    missing,
+    complete: minutes >= goal && missing.length === 0,
+    doneKeys: new Set(sessions.map((s) => s.activityKey)),
+    done: [...byKey.values()],
+  };
 }
 
 export function categoryLabel(category: ActivityCategory): string {

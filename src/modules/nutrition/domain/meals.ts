@@ -153,6 +153,13 @@ export function choiceName(choice: Partial<ChoiceFields> | undefined): string | 
   return choice.customName ?? findOption(choice.optionKey ?? null)?.name ?? null;
 }
 
+/** Lo que se comió, para mostrarlo en detalle: nombre, proteína y para qué sirve (si es una opción del menú). */
+export function choiceDetail(choice: Partial<ChoiceFields> | undefined): { name: string; protein: number; why: string | null } | null {
+  const name = choiceName(choice);
+  if (!choice || !name) return null;
+  return { name, protein: choiceProtein(choice), why: choice.customName ? null : (findOption(choice.optionKey ?? null)?.why ?? null) };
+}
+
 export function choiceProtein(choice: Partial<ChoiceFields>): number {
   if (choice.customName) return choice.customProtein ?? 0;
   return findOption(choice.optionKey ?? null)?.protein ?? 0;

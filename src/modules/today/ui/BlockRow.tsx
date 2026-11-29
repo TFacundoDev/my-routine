@@ -16,17 +16,17 @@ interface BlockRowProps {
   block: PlannedBlock;
   done: boolean;
   skipped: boolean;
-  /** Dato extra que se muestra junto a la hora (por ejemplo, los km corridos). */
-  detail?: string | null;
   /** Es la hora de este bloque: recién ahí se ve el detalle (avance, Ir). */
   current: boolean;
   progress: BlockProgress | null;
   link: { href: string; tone: "accent" | "gym" } | null;
   onToggle: () => void;
+  /** Tocar el bloque abre su detalle. */
+  onOpen: () => void;
   onOptions: () => void;
 }
 
-export function BlockRow({ block, done, skipped, detail = null, current, progress, link, onToggle, onOptions }: BlockRowProps) {
+export function BlockRow({ block, done, skipped, current, progress, link, onToggle, onOpen, onOptions }: BlockRowProps) {
   const active = !done && !skipped;
   // Fuera de su horario se ve solo el título y la hora; el detalle aparece cuando llega su hora.
   const expanded = current && active;
@@ -43,12 +43,11 @@ export function BlockRow({ block, done, skipped, detail = null, current, progres
       ) : (
         <CheckButton checked={done} onToggle={onToggle} label={`${done ? "Desmarcar" : "Marcar"} ${block.title}`} />
       )}
-      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+      <button type="button" aria-haspopup="dialog" onClick={onOpen} className="flex min-w-0 flex-1 cursor-pointer flex-col gap-0.5 text-left">
         {expanded && <span className="text-[11px] font-bold tracking-wider text-accent">AHORA</span>}
         <span className={cn("text-base font-semibold", done && "text-muted line-through", skipped && "text-muted")}>{block.title}</span>
         <span className="text-[13px] text-muted">
           {block.time} – {block.end}
-          {detail && ` · ${detail}`}
           {skipped && " · hoy no"}
           {block.extra && !skipped && " · solo hoy"}
           {progress && expanded && " · se marca solo al completarlo"}
@@ -62,7 +61,7 @@ export function BlockRow({ block, done, skipped, detail = null, current, progres
           </span>
         )}
         {progress?.note && expanded && <span className="text-xs text-muted">{progress.note}</span>}
-      </div>
+      </button>
       {link && expanded && (
         <Link
           href={link.href}
