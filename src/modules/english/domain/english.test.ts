@@ -45,4 +45,10 @@ describe("inglés del día", () => {
     expect(day.missing).toEqual([]);
     expect(day.complete).toBe(true);
   });
+
+  it("lista lo que hiciste con sus minutos, sumando si una actividad se anotó dos veces", () => {
+    const day = englishDay([s("series", 25), s("ai-chat", 20), s("series", 10)], 60);
+    expect(day.done.map((a) => `${a.key} ${a.minutes}`)).toEqual(["series 35", "ai-chat 20"]);
+    expect(day.done.every((a) => a.title.length > 0)).toBe(true);
+  });
 });

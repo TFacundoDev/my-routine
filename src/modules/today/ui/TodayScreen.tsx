@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { categoryLabel, useEnglishDay } from "@/modules/english";
 import { useWorkoutProgress } from "@/modules/gym";
-import { choiceName, hasChoice, MealPicker, mealFromTitle, useMealChoices, type Meal } from "@/modules/nutrition";
+import { hasChoice, MealPicker, mealFromTitle, useMealChoices, type Meal } from "@/modules/nutrition";
 import { currentStage, isValidEnd, padTime, unpadTime, useBackupReminder, useDownloadBackup, useSettings, useUpdateSettings, type BlockKind } from "@/modules/settings";
 import { useNow } from "@/shared/hooks/use-now";
 import { formatClock, formatDayShort, minutesOfDay, todayKey } from "@/shared/lib/dates";
@@ -26,6 +26,7 @@ import {
   scheduleForDate,
   type PlannedBlock,
 } from "../domain/day";
+import { BlockDetail } from "./BlockDetail";
 import { BlockRow, type BlockProgress } from "./BlockRow";
 
 const LINKS: Partial<Record<BlockKind, { href: string; tone: "accent" | "gym" }>> = {
@@ -52,6 +53,8 @@ export function TodayScreen() {
   const [datesOpen, setDatesOpen] = useState(false);
   const [optionsFor, setOptionsFor] = useState<PlannedBlock | null>(null);
   const [runFor, setRunFor] = useState<PlannedBlock | null>(null);
+  const [detailId, setDetailId] = useState<string | null>(null);
+  const setDetailFor = (block: PlannedBlock | null) => setDetailId(block?.id ?? null);
   const [kmText, setKmText] = useState("");
   const [extraOpen, setExtraOpen] = useState(false);
   const [extraTitle, setExtraTitle] = useState("");
@@ -285,17 +288,11 @@ export function TodayScreen() {
             block={block}
             done={!skipped.has(block.id) && isBlockDone(block, manualDone, autoDone)}
             skipped={skipped.has(block.id)}
-            detail={
-              skipped.has(block.id)
-                ? null
-                : block.kind === "run" && manualDone.has(block.id)
-                  ? formatKm(log.runKm ?? settings.goals.runKm)
-                  : choiceName(mealChoice(block))
-            }
             current={block.id === current}
             progress={progressFor(block.kind)}
             link={LINKS[block.kind] ?? null}
             onToggle={() => toggle(block)}
+            onOpen={() => setDetailFor(block)}
             onOptions={() => setOptionsFor(block)}
           />
         ))}
@@ -376,6 +373,43 @@ export function TodayScreen() {
           </Link>
         </div>
       </Sheet>
+
+      {(() => {
+        const block = plan.find((b) => b.id === detailId) ?? null;
+        const isDone = block ? !skipped.has(block.id) && isBlockDone(block, manualDone, autoDone) : false;
+        const linkTarget = block ? LINKS[block.kind] : undefined;
+        const meal = block && block.kind === "meal" ? mealFromTitle(block.title) : null;
+        return (
+          <BlockDetail
+            block={block}
+            date={date}
+            done={isDone}
+            skipped={block ? skipped.has(block.id) : false}
+            current={block?.id === current}
+            km={block?.kind === "run" && block && manualDone.has(block.id) ? formatKm(log.runKm ?? settings.goals.runKm) : null}
+            link={linkTarget ? { href: linkTarget.href, label: block?.kind === "gym" ? "Ir a Gym" : "Ir a Inglés" } : null}
+            onClose={() => setDetailFor(null)}
+            onToggle={() => {
+              if (!block) return;
+              setDetailFor(null);
+              toggle(block);
+            }}
+            onEdit={
+              meal
+                ? () => {
+                    setDetailFor(null);
+                    setMealFor(meal);
+                  }
+                : block?.kind === "run" && isDone
+                  ? () => {
+                      setDetailFor(null);
+                      openRunSheet(block);
+                    }
+                  : null
+            }
+          />
+        );
+      })()}
 
       <MealPicker date={date} meal={mealFor} onClose={() => setMealFor(null)} />
 
