@@ -6,59 +6,58 @@ import { CSS } from "@dnd-kit/utilities";
 import { useState } from "react";
 import { cn } from "@/shared/lib/cn";
 import { newId } from "@/shared/lib/id";
-import { Button, ChipGroup, Icon, useConfirm } from "@/shared/ui";
+import { Button, ChipGroup, Icon, Sheet, useConfirm } from "@/shared/ui";
 import { useSettings, useUpdateSettings } from "../../application/use-settings";
 import {
   CLASS_DAYS,
+  currentStage,
+  emptyWeek,
   inferBlockKind,
+  isValidEnd,
   nextBlockTime,
   padTime,
-  SCHEDULE_LABELS,
+  resolveEnds,
   sortBlocks,
+  stageBlocks,
   swapBlockTimes,
   unpadTime,
   type Block,
-  type ClassSeason,
-  type ScheduleKey,
+  type Stage,
 } from "../../domain/settings";
 
-type Tab = ScheduleKey | "classes";
+type Tab = "stages" | "weekend";
 
 const TABS: Array<{ value: Tab; label: string }> = [
-  { value: "semester", label: SCHEDULE_LABELS.semester },
-  { value: "vacation", label: SCHEDULE_LABELS.vacation },
-  { value: "weekend", label: SCHEDULE_LABELS.weekend },
-  { value: "classes", label: "Cursada" },
+  { value: "stages", label: "Etapas" },
+  { value: "weekend", label: "Finde" },
 ];
 
-const shortDate = (iso: string) => iso.split("-").reverse().slice(0, 2).join("/");
 const inputClass = "h-11 rounded-xl border border-line bg-surface px-2 text-sm text-ink";
+const copyBlocks = (blocks: Block[]) => blocks.map((b) => ({ ...b, id: newId() }));
 
 export function ScheduleSection() {
   const { data: settings } = useSettings();
   const update = useUpdateSettings();
-  const [tab, setTab] = useState<Tab>("semester");
+  const [tab, setTab] = useState<Tab>("stages");
 
   if (!settings) return null;
 
   return (
     <div className="flex flex-col gap-2">
-      <ChipGroup label="Horario a editar" value={tab} onChange={setTab} options={TABS} columns={2} />
-      {tab === "classes" ? (
-        <ClassWeekEditor />
+      <ChipGroup label="Horario a editar" value={tab} onChange={setTab} options={TABS} />
+      {tab === "stages" ? (
+        <StagesEditor />
       ) : (
         <>
-          <p className="text-[13px] text-muted">
-            {tab === "weekend"
-              ? "Sábados y domingos, salvo los sábados de cursada que tengan bloques."
-              : tab === "semester"
-                ? `De lunes a viernes hasta el ${shortDate(settings.calendar.semesterEndsOn)}.`
-                : `De lunes a viernes desde el ${shortDate(settings.calendar.semesterEndsOn)} en adelante, fuera de la cursada.`}
-          </p>
           <BlockListEditor
-            key={tab}
-            blocks={settings.schedules[tab]}
-            onChange={(next) => update.mutate((s) => ({ ...s, schedules: { ...s.schedules, [tab]: next } }))}
+            key="weekend"
+            blocks={settings.schedules.weekend}
+            onChange={(next) =>
+              update.mutate((s) => ({
+                ...s,
+                schedules: { ...s.schedules, weekend: next },
+              }))
+            }
           />
         </>
       )}
@@ -66,98 +65,177 @@ export function ScheduleSection() {
   );
 }
 
-/** Horario de cursada: fechas de la temporada y un horario propio por día. */
-function ClassWeekEditor() {
+/** Las etapas: cuál está activa, y el horario de cada una. */
+function StagesEditor() {
   const { data: settings } = useSettings();
   const update = useUpdateSettings();
   const confirm = useConfirm();
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [nameFocusId, setNameFocusId] = useState<string | null>(null);
   const [day, setDay] = useState(0);
-  const season = settings?.calendar.classSeason ?? null;
-  const [startsOn, setStartsOn] = useState(season?.startsOn ?? "");
-  const [endsOn, setEndsOn] = useState(season?.endsOn ?? "");
 
   if (!settings) return null;
-  const week = settings.classWeek;
-  const blocks = week[day] ?? [];
+  const active = currentStage(settings);
+  const stage = settings.stages.find((s) => s.id === selectedId) ?? active;
 
-  const writeSeason = (next: ClassSeason | null) => update.mutate((s) => ({ ...s, calendar: { ...s.calendar, classSeason: next } }));
-  const saveDates = (from: string, to: string) => {
-    if (from && to && from <= to) writeSeason({ startsOn: from, endsOn: to });
+  const writeStage = (patch: Partial<Stage>) =>
+    update.mutate((s) => ({
+      ...s,
+      stages: s.stages.map((x) => (x.id === stage.id ? { ...x, ...patch } : x)),
+    }));
+
+  const addStage = () => {
+    const id = newId();
+    const base = stageBlocks(active, 0);
+    update.mutate((s) => ({
+      ...s,
+      stages: [
+        ...s.stages,
+        {
+          id,
+          name: "Nueva etapa",
+          perDay: false,
+          blocks: copyBlocks(base),
+          week: emptyWeek(),
+        },
+      ],
+    }));
+    setSelectedId(id);
+    setNameFocusId(id);
   };
-  const writeDay = (index: number, next: Block[]) =>
-    update.mutate((s) => ({ ...s, classWeek: s.classWeek.map((b, i) => (i === index ? next : b)) }));
 
+  const removeStage = async () => {
+    if (
+      !(await confirm({
+        title: `¿Borrar la etapa «${stage.name}»?`,
+        message: "Se borra su horario.",
+        confirmLabel: "Borrar",
+      }))
+    )
+      return;
+    update.mutate((s) => {
+      const stages = s.stages.filter((x) => x.id !== stage.id);
+      return {
+        ...s,
+        stages,
+        activeStageId: s.activeStageId === stage.id ? (stages[0]?.id ?? s.activeStageId) : s.activeStageId,
+      };
+    });
+    setSelectedId(null);
+  };
+
+  const setPerDay = (perDay: boolean) => {
+    // La primera vez que pasa a un horario por día, cada día arranca con el horario que ya tenía.
+    const fill = perDay && stage.week.every((d) => d.length === 0);
+    writeStage({
+      perDay,
+      week: fill ? stage.week.map((d, i) => (i < 5 ? copyBlocks(stage.blocks) : d)) : stage.week,
+    });
+  };
+
+  const writeDay = (index: number, next: Block[]) => writeStage({ week: stage.week.map((b, i) => (i === index ? next : b)) });
+  const dayBlocks = stage.week[day] ?? [];
   const copyFrom = async (source: number) => {
-    const name = CLASS_DAYS[source] ?? "";
-    if (blocks.length > 0 && !(await confirm({ title: `¿Reemplazar ${CLASS_DAYS[day]} con ${name}?`, message: "Se borran los bloques que tiene ahora.", confirmLabel: "Reemplazar" }))) {
+    if (
+      dayBlocks.length > 0 &&
+      !(await confirm({
+        title: `¿Reemplazar ${CLASS_DAYS[day]} con ${CLASS_DAYS[source]}?`,
+        message: "Se borran los bloques que tiene ahora.",
+        confirmLabel: "Reemplazar",
+      }))
+    ) {
       return;
     }
-    writeDay(day, (week[source] ?? []).map((b) => ({ ...b, id: newId() })));
+    writeDay(day, copyBlocks(stage.week[source] ?? []));
   };
-
-  const datesInvalid = Boolean(startsOn && endsOn && startsOn > endsOn);
 
   return (
     <div className="flex flex-col gap-2.5">
-      <p className="text-[13px] text-muted">En las fechas de cursada, cada día usa su propio horario. Fuera de esas fechas se usan los otros horarios.</p>
-      <div className="grid grid-cols-2 gap-2">
-        <label className="flex flex-col gap-1 text-[13px] text-muted">
-          Desde
-          <input
-            type="date"
-            value={startsOn}
-            onChange={(e) => {
-              setStartsOn(e.target.value);
-              saveDates(e.target.value, endsOn);
-            }}
-            className={inputClass}
-          />
-        </label>
-        <label className="flex flex-col gap-1 text-[13px] text-muted">
-          Hasta
-          <input
-            type="date"
-            value={endsOn}
-            onChange={(e) => {
-              setEndsOn(e.target.value);
-              saveDates(startsOn, e.target.value);
-            }}
-            className={inputClass}
-          />
-        </label>
-      </div>
-      {datesInvalid && <p className="text-[13px] text-warn-ink">La fecha de fin tiene que ser después del inicio.</p>}
-      {!season && !datesInvalid && <p className="text-[13px] text-warn-ink">Sin fechas, este horario todavía no se usa.</p>}
-      {season && (
-        <Button
-          variant="link"
-          className="self-start text-muted"
-          onClick={async () => {
-            if (!(await confirm({ title: "¿Quitar las fechas de cursada?", message: "Los horarios de cada día se guardan para la próxima.", confirmLabel: "Quitar" }))) return;
-            setStartsOn("");
-            setEndsOn("");
-            writeSeason(null);
-          }}
-        >
-          Quitar fechas
+      <div role="group" aria-label="Etapas" className="flex flex-col gap-1.5">
+        {settings.stages.map((s) => {
+          const isActive = s.id === active.id;
+          const isSelected = s.id === stage.id;
+          return (
+            <button
+              key={s.id}
+              type="button"
+              aria-pressed={isSelected}
+              onClick={() => setSelectedId(s.id)}
+              className={cn(
+                "flex min-h-12 cursor-pointer items-center justify-between gap-2 rounded-xl border px-3 text-left text-sm",
+                isSelected ? "border-ink bg-surface font-semibold" : "border-line bg-surface",
+              )}
+            >
+              <span className="min-w-0 truncate">{s.name}</span>
+              {isActive && <span className="flex-none rounded-full bg-accent-soft px-2 py-0.5 text-[11px] font-bold tracking-wider text-accent-ink">ACTIVA</span>}
+            </button>
+          );
+        })}
+        <Button variant="link" className="self-start" onClick={addStage}>
+          + Nueva etapa
         </Button>
-      )}
+      </div>
 
-      <ChipGroup label="Día de cursada" value={day} onChange={setDay} options={CLASS_DAYS.map((label, i) => ({ value: i, label }))} />
-      {day === 5 && <p className="text-[13px] text-muted">Si dejás el sábado vacío, ese día usa el horario de Finde.</p>}
-
-      <BlockListEditor key={`classes-${day}`} blocks={blocks} onChange={(next) => writeDay(day, next)} />
-
-      <div className="flex flex-wrap items-center gap-1.5">
-        <span className="text-[13px] text-muted">Copiar de:</span>
-        {CLASS_DAYS.map((label, i) =>
-          i === day || (week[i] ?? []).length === 0 ? null : (
-            <Button key={label} className="min-h-9 px-2.5 text-[13px]" onClick={() => copyFrom(i)}>
-              {label}
-            </Button>
-          ),
+      <div className="flex flex-col gap-2.5 border-t border-line pt-3">
+        <label className="flex flex-col gap-1 text-[13px] text-muted">
+          Nombre
+          <input
+            key={`${stage.id}-${stage.name}`}
+            defaultValue={stage.name}
+            autoFocus={nameFocusId === stage.id}
+            onFocus={(e) => nameFocusId === stage.id && e.target.select()}
+            onBlur={(e) => {
+              const name = e.target.value.trim();
+              if (name && name !== stage.name) writeStage({ name });
+              else e.target.value = stage.name;
+              setNameFocusId(null);
+            }}
+            className={inputClass}
+          />
+        </label>
+        {stage.id !== active.id && (
+          <Button variant="primary" className="self-start" onClick={() => update.mutate((s) => ({ ...s, activeStageId: stage.id }))}>
+            Usar esta etapa ahora
+          </Button>
         )}
-        {CLASS_DAYS.every((_, i) => i === day || (week[i] ?? []).length === 0) && <span className="text-[13px] text-muted">todavía no hay otros días cargados.</span>}
+
+        <ChipGroup
+          label="Tipo de horario"
+          value={stage.perDay ? "perDay" : "same"}
+          onChange={(v) => setPerDay(v === "perDay")}
+          options={[
+            { value: "same", label: "Mismo de lun a vie" },
+            { value: "perDay", label: "Uno por día" },
+          ]}
+        />
+
+        {stage.perDay ? (
+          <>
+            <ChipGroup label="Día" value={day} onChange={setDay} options={CLASS_DAYS.map((label, i) => ({ value: i, label }))} />
+            {day === 5 && <p className="text-[13px] text-muted">Vacío: usa el de Finde.</p>}
+            <BlockListEditor key={`${stage.id}-${day}`} blocks={dayBlocks} onChange={(next) => writeDay(day, next)} />
+            {CLASS_DAYS.some((_, i) => i !== day && (stage.week[i] ?? []).length > 0) && (
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="text-[13px] text-muted">Copiar de:</span>
+                {CLASS_DAYS.map((label, i) =>
+                  i === day || (stage.week[i] ?? []).length === 0 ? null : (
+                    <Button key={label} className="min-h-9 px-2.5 text-[13px]" onClick={() => copyFrom(i)}>
+                      {label}
+                    </Button>
+                  ),
+                )}
+              </div>
+            )}
+          </>
+        ) : (
+          <BlockListEditor key={stage.id} blocks={stage.blocks} onChange={(next) => writeStage({ blocks: next })} />
+        )}
+
+        {settings.stages.length > 1 && (
+          <Button variant="link" className="self-start text-muted" onClick={removeStage}>
+            Borrar etapa
+          </Button>
+        )}
       </div>
     </div>
   );
@@ -173,9 +251,14 @@ function BlockListEditor({ blocks, onChange }: { blocks: Block[]; onChange: (nex
   const [focusId, setFocusId] = useState<string | null>(null);
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
-    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
+    useSensor(KeyboardSensor, {
+      coordinateGetter: sortableKeyboardCoordinates,
+    }),
   );
 
+  const ends = resolveEnds(sorted);
+  const [timesFor, setTimesFor] = useState<string | null>(null);
+  const editing = sorted.find((b) => b.id === timesFor) ?? null;
   const write = (next: Block[]) => onChange(sortBlocks(next));
   const patchBlock = (id: string, patch: Partial<Block>) => write(sorted.map((b) => (b.id === id ? { ...b, ...patch } : b)));
 
@@ -187,50 +270,118 @@ function BlockListEditor({ blocks, onChange }: { blocks: Block[]; onChange: (nex
   return (
     <>
       {sorted.length === 0 && <p className="py-1 text-sm text-muted">Sin bloques todavía.</p>}
-      {sorted.length > 1 && (
-        <p className="text-[13px] text-muted">Se ordenan solos por hora. Para cambiar una actividad de horario, arrastrala desde los puntitos sobre otra: las horas quedan fijas.</p>
-      )}
       <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
         <SortableContext items={sorted.map((b) => b.id)} strategy={rectSwappingStrategy}>
           {sorted.map((b, i) => (
-            <div key={`slot-${i}`} className="grid grid-cols-[96px_minmax(0,1fr)] items-center gap-1.5">
-              <input
-                // Se vuelve a montar cuando cambia la hora de esta fila.
-                key={b.time}
-                type="time"
-                aria-label={`Hora de ${b.title}`}
-                defaultValue={padTime(b.time)}
-                onBlur={(e) => {
-                  const time = unpadTime(e.target.value);
-                  if (/^\d{1,2}:\d{2}$/.test(time) && time !== b.time) patchBlock(b.id, { time });
-                  else e.target.value = padTime(b.time);
-                }}
-                className="h-11 min-w-0 rounded-xl border border-line bg-surface px-2 text-sm [&::-webkit-calendar-picker-indicator]:hidden"
-              />
+            <div key={`slot-${i}`} className="grid grid-cols-[minmax(0,104px)_minmax(0,1fr)] items-center gap-1.5">
+              <button
+                type="button"
+                aria-label={`Horario de ${b.title}: de ${b.time} a ${ends[i]}`}
+                onClick={() => setTimesFor(b.id)}
+                className="flex h-11 min-w-0 cursor-pointer items-center justify-center rounded-xl border border-line bg-surface px-1 text-sm tabular-nums"
+              >
+                {b.time}
+                <span className={cn("ml-0.5", !b.end && "text-muted")}>–{ends[i]}</span>
+              </button>
               <ActivityCard
                 block={b}
                 autoFocus={focusId === b.id}
                 onRename={(title, kind) => patchBlock(b.id, { title, kind })}
                 onRemove={async () => {
-                  if (await confirm({ title: `¿Quitar «${b.title}»?`, confirmLabel: "Quitar" })) write(sorted.filter((x) => x.id !== b.id));
+                  if (
+                    await confirm({
+                      title: `¿Quitar «${b.title}»?`,
+                      confirmLabel: "Quitar",
+                    })
+                  )
+                    write(sorted.filter((x) => x.id !== b.id));
                 }}
               />
             </div>
           ))}
         </SortableContext>
       </DndContext>
+      <TimeSheet
+        block={editing}
+        autoEnd={editing ? (ends[sorted.indexOf(editing)] ?? editing.time) : ""}
+        onClose={() => setTimesFor(null)}
+        onSave={(time, end) => {
+          if (!editing) return;
+          const { end: _old, ...rest } = editing;
+          write(sorted.map((x) => (x.id === editing.id ? (end ? { ...rest, time, end } : { ...rest, time }) : x)));
+          setTimesFor(null);
+        }}
+      />
       <Button
         variant="link"
         className="self-start"
         onClick={() => {
           const id = newId();
           setFocusId(id);
-          write([...sorted, { id, time: nextBlockTime(sorted), title: "Nuevo bloque", kind: "generic" }]);
+          write([
+            ...sorted,
+            {
+              id,
+              time: nextBlockTime(sorted),
+              title: "Nuevo bloque",
+              kind: "generic",
+            },
+          ]);
         }}
       >
         + Agregar bloque
       </Button>
     </>
+  );
+}
+
+/** Panel para cambiar el inicio y el fin de un bloque. Sin fin, termina cuando empieza el siguiente. */
+function TimeSheet({ block, autoEnd, onClose, onSave }: { block: Block | null; autoEnd: string; onClose: () => void; onSave: (time: string, end: string | null) => void }) {
+  return (
+    <Sheet open={block !== null} onClose={onClose} title={block ? `Horario de ${block.title}` : ""}>
+      {block && <TimeForm key={block.id} block={block} autoEnd={autoEnd} onSave={onSave} />}
+    </Sheet>
+  );
+}
+
+function TimeForm({ block, autoEnd, onSave }: { block: Block; autoEnd: string; onSave: (time: string, end: string | null) => void }) {
+  const [time, setTime] = useState(padTime(block.time));
+  const [end, setEnd] = useState(block.end ? padTime(block.end) : "");
+  const start = unpadTime(time);
+  const finish = end ? unpadTime(end) : null;
+  const startValid = /^\d{1,2}:\d{2}$/.test(start);
+  const endValid = finish === null || (startValid && isValidEnd(start, finish));
+  return (
+    <form
+      className="flex flex-col gap-3"
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (startValid && endValid) onSave(start, finish);
+      }}
+    >
+      <div className="grid grid-cols-2 gap-2">
+        <label className="flex flex-col gap-1 text-[13px] text-muted">
+          Empieza
+          <input type="time" value={time} onChange={(e) => setTime(e.target.value)} className="h-13 rounded-xl border border-line bg-surface px-3 text-base text-ink" />
+        </label>
+        <label className="flex flex-col gap-1 text-[13px] text-muted">
+          Termina
+          <input type="time" value={end} onChange={(e) => setEnd(e.target.value)} className="h-13 rounded-xl border border-line bg-surface px-3 text-base text-ink" />
+        </label>
+      </div>
+      {!endValid ? (
+        <p className="text-[13px] text-warn-ink">La hora de fin tiene que ser después del inicio.</p>
+      ) : finish === null ? (
+        <p className="text-[13px] text-muted">Sin fin: hasta las {autoEnd}, cuando empieza el siguiente.</p>
+      ) : (
+        <Button variant="link" className="self-start text-muted" onClick={() => setEnd("")}>
+          Quitar hora de fin
+        </Button>
+      )}
+      <Button type="submit" variant="primary" size="lg" disabled={!startValid || !endValid}>
+        Listo
+      </Button>
+    </form>
   );
 }
 
@@ -252,10 +403,7 @@ function ActivityCard({
     <div
       ref={setNodeRef}
       style={{ transform: CSS.Transform.toString(transform), transition }}
-      className={cn(
-        "flex h-11 min-w-0 items-center rounded-xl border border-line bg-surface",
-        isDragging && "relative z-10 border-ink shadow-lg",
-      )}
+      className={cn("flex h-11 min-w-0 items-center rounded-xl border border-line bg-surface", isDragging && "relative z-10 border-ink shadow-lg")}
     >
       <button
         type="button"
@@ -283,12 +431,7 @@ function ActivityCard({
         }}
         className="h-full min-w-0 flex-1 bg-transparent px-1 text-sm outline-none"
       />
-      <button
-        type="button"
-        aria-label={`Quitar ${b.title}`}
-        onClick={onRemove}
-        className="flex h-full w-10 flex-none cursor-pointer items-center justify-center text-muted"
-      >
+      <button type="button" aria-label={`Quitar ${b.title}`} onClick={onRemove} className="flex h-full w-10 flex-none cursor-pointer items-center justify-center text-muted">
         <Icon name="close" size={16} />
       </button>
     </div>

@@ -28,8 +28,8 @@ export function SettingsScreen({ extraSections = [] }: SettingsScreenProps) {
   const [selected, setSelected] = useState("schedule");
 
   const sections: SettingsSectionDef[] = [
-    { id: "schedule", title: "Mi horario", description: "Bloques de cada día", content: <ScheduleSection /> },
-    { id: "calendar", title: "Fechas", description: "Fin de cursada y entregas", content: <CalendarSection /> },
+    { id: "schedule", title: "Mi horario", description: "Etapas y bloques de cada día", content: <ScheduleSection /> },
+    { id: "calendar", title: "Fechas", description: "Entregas y finales", content: <CalendarSection /> },
     ...extraSections,
     { id: "goals", title: "Metas y números", description: "Proteína, minutos, descanso", content: <GoalsSection /> },
     { id: "appearance", title: "Apariencia", description: "Claro, oscuro o automático", content: <AppearanceSection /> },

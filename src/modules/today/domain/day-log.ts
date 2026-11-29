@@ -4,6 +4,10 @@ import { baseEntitySchema } from "@/shared/domain/entity";
 export const extraBlockSchema = z.object({
   id: z.string().min(1),
   time: z.string().regex(/^\d{1,2}:\d{2}$/),
+  end: z
+    .string()
+    .regex(/^\d{1,2}:\d{2}$/)
+    .optional(),
   title: z.string().min(1),
 });
 export type ExtraBlock = z.infer<typeof extraBlockSchema>;

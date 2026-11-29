@@ -11,36 +11,39 @@ const blocks: Block[] = [
 
 describe("etapas", () => {
   const b = (id: string): Block => ({ id, time: "8:00", title: id, kind: "generic" });
+  const week = (...days: Block[][]) => [...days, ...Array.from({ length: 6 - days.length }, () => [])];
   const settings = {
-    schedules: { semester: [b("fin")], vacation: [b("vac")], weekend: [b("finde")] },
-    classWeek: [[b("lun")], [b("mar")], [], [], [], []],
-    calendar: { semesterEndsOn: "2026-12-18", milestones: [], classSeason: null as { startsOn: string; endsOn: string } | null },
+    schedules: { weekend: [b("finde")] },
+    stages: [
+      { id: "vac", name: "Vacaciones", perDay: false, blocks: [b("vac")], week: week() },
+      { id: "cur", name: "Cursada", perDay: true, blocks: [], week: week([b("lun")], [b("mar")]) },
+    ],
+    activeStageId: "vac",
   };
   const ids = (date: string, s = settings) => scheduleForDate(date, s).blocks.map((x) => x.id);
 
-  it("usa fin de año hasta su último día y vacaciones después", () => {
-    expect(ids("2026-12-18")).toEqual(["fin"]);
+  it("de lunes a viernes usa la etapa activa, y el finde siempre su horario", () => {
     expect(ids("2026-12-21")).toEqual(["vac"]);
-  });
-
-  it("los fines de semana usan su propio horario", () => {
+    expect(scheduleForDate("2026-12-21", settings).title).toBe("Vacaciones");
     expect(ids("2026-12-05")).toEqual(["finde"]);
+    expect(ids("2026-12-06")).toEqual(["finde"]);
   });
 
-  it("en la cursada cada día tiene su horario, y el sábado vacío sigue siendo finde", () => {
-    const withSeason = { ...settings, calendar: { ...settings.calendar, classSeason: { startsOn: "2027-03-08", endsOn: "2027-07-02" } } };
-    expect(ids("2027-03-08", withSeason)).toEqual(["lun"]);
-    expect(ids("2027-03-09", withSeason)).toEqual(["mar"]);
-    expect(scheduleForDate("2027-03-08", withSeason).title).toBe("Cursada · lunes");
-    expect(ids("2027-03-13", withSeason)).toEqual(["finde"]);
-    expect(ids("2027-07-05", withSeason)).toEqual(["vac"]);
+  it("una etapa por día usa el horario de cada día, y el sábado vacío sigue siendo finde", () => {
+    const classes = { ...settings, activeStageId: "cur" };
+    expect(ids("2027-03-08", classes)).toEqual(["lun"]);
+    expect(ids("2027-03-09", classes)).toEqual(["mar"]);
+    expect(scheduleForDate("2027-03-08", classes).title).toBe("Cursada · lunes");
+    expect(ids("2027-03-13", classes)).toEqual(["finde"]);
   });
 
-  it("con un sábado cargado, ese sábado es de cursada", () => {
-    const week = [...settings.classWeek];
-    week[5] = [b("sab")];
-    const withSat = { ...settings, classWeek: week, calendar: { ...settings.calendar, classSeason: { startsOn: "2027-03-08", endsOn: "2027-07-02" } } };
+  it("con un sábado cargado, ese sábado usa la etapa", () => {
+    const withSat = { ...settings, activeStageId: "cur", stages: [{ id: "cur", name: "Cursada", perDay: true, blocks: [], week: week([], [], [], [], [], [b("sab")]) }] };
     expect(ids("2027-03-13", withSat)).toEqual(["sab"]);
+  });
+
+  it("si la etapa activa ya no existe, usa la primera", () => {
+    expect(ids("2026-12-21", { ...settings, activeStageId: "borrada" })).toEqual(["vac"]);
   });
 
   it("encuentra la próxima fecha importante", () => {
@@ -66,10 +69,17 @@ describe("plan del día", () => {
     expect(plan.map((b) => b.id)).toEqual(["b", "e", "w", "x", "g"]);
   });
 
-  it("marca como actual el último bloque que ya empezó", () => {
+  it("marca como actual el bloque que empezó y todavía no terminó", () => {
     const plan = buildDayPlan(blocks, []);
     expect(currentBlockId(plan, 9 * 60)).toBe("w");
     expect(currentBlockId(plan, 6 * 60)).toBeNull();
+    expect(plan.map((x) => x.end)).toEqual(["7:30", "8:00", "19:15", "20:15"]);
+  });
+
+  it("con hora de fin, entre bloques no hay ninguno actual", () => {
+    const plan = buildDayPlan([{ ...blocks[0]!, end: "7:20" }, blocks[1]!], []);
+    expect(currentBlockId(plan, 7 * 60 + 25)).toBeNull();
+    expect(currentBlockId(plan, 7 * 60 + 10)).toBe("b");
   });
 });
 

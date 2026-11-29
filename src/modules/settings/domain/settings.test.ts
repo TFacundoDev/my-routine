@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { inferBlockKind, nextBlockTime, sortBlocks, swapBlockTimes, unpadTime, type Block } from "./settings";
+import { currentStage, inferBlockKind, isValidEnd, LEGACY_STAGE_IDS, nextBlockTime, resolveEnds, settingsSchema, sortBlocks, swapBlockTimes, unpadTime, type Block } from "./settings";
+import { defaultSettings } from "./defaults";
 
 describe("tipo de bloque por nombre", () => {
   it("reconoce comidas, inglés, gym y correr", () => {
@@ -24,9 +25,61 @@ describe("orden de los bloques", () => {
     expect(swapped.map((x) => `${x.id} ${x.time}`)).toEqual(["gym 7:30", "ingles 19:15"]);
   });
 
-  it("un bloque nuevo va una hora después del último", () => {
+  it("arrastrar también intercambia la hora de fin", () => {
+    const swapped = swapBlockTimes([{ ...b("ingles", "7:30"), end: "8:00" }, b("gym", "19:15")], "ingles", "gym");
+    expect(swapped.map((x) => `${x.id} ${x.time}-${x.end ?? "auto"}`)).toEqual(["gym 7:30-8:00", "ingles 19:15-auto"]);
+  });
+
+  it("un bloque nuevo va cuando termina el último", () => {
     expect(nextBlockTime([b("a", "7:00"), b("b", "21:00")])).toBe("22:00");
+    expect(nextBlockTime([b("a", "7:00"), { ...b("b", "21:00"), end: "21:30" }])).toBe("21:30");
     expect(nextBlockTime([])).toBe("12:00");
     expect(unpadTime("08:05")).toBe("8:05");
+  });
+});
+
+describe("hora de fin", () => {
+  const b = (time: string, end?: string): Block => ({ id: time, time, ...(end ? { end } : {}), title: time, kind: "generic" });
+
+  it("sin fin cargado, termina cuando empieza el siguiente; el último dura una hora", () => {
+    expect(resolveEnds([b("7:00"), b("7:30", "7:45"), b("8:00")])).toEqual(["7:30", "7:45", "9:00"]);
+  });
+
+  it("el fin tiene que ser después del inicio", () => {
+    expect(isValidEnd("7:00", "7:30")).toBe(true);
+    expect(isValidEnd("7:00", "7:00")).toBe(false);
+    expect(isValidEnd("7:00", "6:00")).toBe(false);
+  });
+});
+
+describe("paso al formato de etapas", () => {
+  const block = (id: string): Block => ({ id, time: "8:00", title: id, kind: "generic" });
+  const legacy = (calendar: Record<string, unknown>, classWeek: Block[][] = [[], [], [], [], [], []]) => {
+    const { stages: _s, activeStageId: _a, schedules: _sc, calendar: _c, ...base } = defaultSettings(new Date("2026-11-20T10:00:00Z"));
+    return { ...base, schedules: { semester: [block("fin")], vacation: [block("vac")], weekend: [block("finde")] }, classWeek, calendar: { milestones: [], ...calendar } };
+  };
+
+  it("vacaciones y fin de año pasan a ser etapas, y queda activa la que tocaba", () => {
+    const before = settingsSchema.parse(legacy({ semesterEndsOn: "2099-12-18", classSeason: null }));
+    expect(before.stages.map((s) => s.name)).toEqual(["Vacaciones", "Fin de año"]);
+    expect(currentStage(before).name).toBe("Fin de año");
+    expect(before.schedules.weekend.map((x) => x.id)).toEqual(["finde"]);
+
+    const after = settingsSchema.parse(legacy({ semesterEndsOn: "2000-01-01", classSeason: null }));
+    expect(currentStage(after).id).toBe(LEGACY_STAGE_IDS.vacation);
+  });
+
+  it("la cursada pasa a ser una etapa con horario por día", () => {
+    const week = [[block("lun")], [], [], [], [], []];
+    const parsed = settingsSchema.parse(legacy({ semesterEndsOn: "2000-01-01", classSeason: { startsOn: "2000-01-01", endsOn: "2099-01-01" } }, week));
+    const stage = currentStage(parsed);
+    expect(stage.name).toBe("Cursada");
+    expect(stage.perDay).toBe(true);
+    expect(stage.week[0]?.map((x) => x.id)).toEqual(["lun"]);
+  });
+
+  it("los ajustes ya nuevos no cambian", () => {
+    const fresh = defaultSettings();
+    expect(settingsSchema.parse(fresh)).toEqual(fresh);
   });
 });
