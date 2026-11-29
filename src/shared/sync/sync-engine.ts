@@ -1,0 +1,206 @@
+import { TABLES, type AppDatabase, type StoredRecord, type TableName } from "../infrastructure/db";
+import { DIRTY, installDirtyTracking, isDirty, markRemote, withoutDirty } from "./dirty-tracking";
+import { NATURAL_KEYS } from "./natural-keys";
+import { OfflineError, UnauthorizedError, type SyncApi, type SyncChange } from "./sync-api";
+import { setSyncStatus } from "./sync-status";
+
+export const BATCH = 500;
+const META = { cursor: "sync.cursor", userId: "sync.userId", ready: "sync.ready" } as const;
+const isTable = (type: string): type is TableName => (TABLES as readonly string[]).includes(type);
+
+export interface SyncEngineOptions {
+  db: AppDatabase;
+  api: SyncApi;
+  userId: string;
+  /** Llegaron datos del servidor: hay que refrescar las pantallas. */
+  onRemoteChanges: () => void;
+  /** Espera antes de subir después de un cambio local. */
+  debounceMs?: number;
+}
+
+/**
+ * Sincronización propia, offline-first (ADR 0003 de la API):
+ * - todo se guarda primero en el dispositivo y queda marcado como pendiente;
+ * - subir: se mandan los pendientes en lotes; la API decide (gana el último modificado);
+ * - bajar: se piden los cambios desde la última versión recibida y se aplican,
+ *   salvo que el del dispositivo sea más nuevo y siga pendiente.
+ */
+export class SyncEngine {
+  private running: Promise<void> | null = null;
+  private again = false;
+  private timer: ReturnType<typeof setTimeout> | null = null;
+  private stopped = false;
+
+  constructor(private readonly options: SyncEngineOptions) {
+    installDirtyTracking(options.db, () => this.scheduleSoon());
+  }
+
+  private get db() {
+    return this.options.db;
+  }
+
+  stop(): void {
+    this.stopped = true;
+    if (this.timer) clearTimeout(this.timer);
+  }
+
+  /** Un cambio local: se sube en un rato, juntando varios cambios seguidos. */
+  scheduleSoon(): void {
+    if (this.stopped) return;
+    if (this.timer) clearTimeout(this.timer);
+    this.timer = setTimeout(() => void this.syncNow(), this.options.debounceMs ?? 1500);
+  }
+
+  /**
+   * Primera vez de esta cuenta en este dispositivo:
+   * - si la cuenta está vacía, se suben los datos que ya hay acá (por ejemplo, los de antes de tener cuenta);
+   * - si ya tiene datos, el dispositivo se queda con los de la cuenta.
+   * Si en este dispositivo había otra cuenta, sus datos se borran antes.
+   * Devuelve si fue la primera vez (entonces conviene esperar a la primera sincronización).
+   */
+  async prepare(): Promise<boolean> {
+    const { userId } = this.options;
+    const previous = await this.readMeta<string>(META.userId);
+    if (previous && previous !== userId) await clearLocalData(this.db);
+    if (await this.readMeta<boolean>(META.ready)) return false;
+
+    const first = await this.options.api.pull(0, 1);
+    if (first.changes.length === 0) {
+      await this.db.transaction("rw", TABLES.map((t) => this.db.table_(t)), async () => {
+        for (const name of TABLES) await this.db.table_(name).toCollection().modify({ [DIRTY]: 1 });
+      });
+    } else {
+      await this.db.transaction("rw", TABLES.map((t) => this.db.table_(t)), async (tx) => {
+        markRemote(tx);
+        for (const name of TABLES) await this.db.table_(name).clear();
+      });
+      await this.writeMeta(META.cursor, 0);
+    }
+    await this.writeMeta(META.userId, userId);
+    await this.writeMeta(META.ready, true);
+    return true;
+  }
+
+  /** Sube y baja. Si se pide mientras ya está corriendo, se repite al terminar. */
+  syncNow(): Promise<void> {
+    if (this.stopped) return Promise.resolve();
+    if (this.running) {
+      this.again = true;
+      return this.running;
+    }
+    this.running = this.run().finally(() => {
+      this.running = null;
+      if (this.again) {
+        this.again = false;
+        void this.syncNow();
+      }
+    });
+    return this.running;
+  }
+
+  private async run(): Promise<void> {
+    setSyncStatus({ phase: "syncing", error: null });
+    try {
+      await this.push();
+      await this.pull();
+      setSyncStatus({ phase: "idle", lastSyncedAt: new Date().toISOString(), pending: await this.countPending() });
+    } catch (error) {
+      const pending = await this.countPending();
+      if (error instanceof OfflineError) setSyncStatus({ phase: "offline", pending });
+      else setSyncStatus({ phase: "error", pending, error: error instanceof UnauthorizedError ? "Tu sesión venció. Volvé a entrar." : (error as Error).message });
+      if (error instanceof UnauthorizedError) throw error;
+    }
+  }
+
+  async countPending(): Promise<number> {
+    let count = 0;
+    for (const name of TABLES) count += await this.db.table_(name).filter(isDirty).count();
+    return count;
+  }
+
+  private async collectPending(): Promise<SyncChange[]> {
+    const changes: SyncChange[] = [];
+    for (const name of TABLES) {
+      if (changes.length >= BATCH) break;
+      const rows = await this.db.table_(name).filter(isDirty).limit(BATCH - changes.length).toArray();
+      for (const row of rows) changes.push({ type: name, record: withoutDirty(row) });
+    }
+    return changes;
+  }
+
+  async push(): Promise<void> {
+    for (;;) {
+      const changes = await this.collectPending();
+      if (changes.length === 0) return;
+      const results = await this.options.api.push(changes);
+      const rejected = results.filter((r) => r.status === "rejected");
+      if (rejected.length > 0) console.warn("[sync] cambios rechazados por la API", rejected);
+      // Lo enviado deja de estar pendiente, salvo que se haya vuelto a modificar mientras tanto.
+      // "stale" y "superseded" se resuelven al bajar: llega la versión que ganó.
+      await this.db.transaction("rw", TABLES.map((t) => this.db.table_(t)), async (tx) => {
+        markRemote(tx);
+        for (const { type, record } of changes) {
+          const table = this.db.table_(type as TableName);
+          const current = await table.get(record.id);
+          if (current && current.updatedAt === record.updatedAt && isDirty(current)) await table.put(withoutDirty(current));
+        }
+      });
+      if (changes.length < BATCH) return;
+    }
+  }
+
+  async pull(): Promise<void> {
+    let cursor = (await this.readMeta<number>(META.cursor)) ?? 0;
+    let changed = false;
+    for (;;) {
+      const page = await this.options.api.pull(cursor, BATCH);
+      if (page.changes.length > 0) {
+        await this.db.transaction("rw", TABLES.map((t) => this.db.table_(t)), async (tx) => {
+          markRemote(tx);
+          for (const change of page.changes) {
+            if (!isTable(change.type)) continue;
+            if (await this.applyRemote(change.type, change.record)) changed = true;
+          }
+        });
+      }
+      cursor = page.cursor;
+      await this.writeMeta(META.cursor, cursor);
+      if (!page.hasMore) break;
+    }
+    if (changed) this.options.onRemoteChanges();
+  }
+
+  /** Aplica un registro del servidor. Devuelve si cambió algo en el dispositivo. */
+  private async applyRemote(type: TableName, record: StoredRecord): Promise<boolean> {
+    const table = this.db.table_(type);
+    const local = await table.get(record.id);
+    if (local && isDirty(local) && local.updatedAt > record.updatedAt) return false;
+    if (local && !isDirty(local) && local.updatedAt === record.updatedAt) return false;
+
+    const keyOf = NATURAL_KEYS[type];
+    if (keyOf) {
+      const key = keyOf(record);
+      const losers = (await table.toArray()).filter((r) => r.id !== record.id && keyOf(r) === key);
+      if (losers.length > 0) await table.bulkDelete(losers.map((r) => r.id));
+    }
+    await table.put(record);
+    return true;
+  }
+
+  private async readMeta<T>(key: string): Promise<T | undefined> {
+    return (await this.db.meta.get(key))?.value as T | undefined;
+  }
+
+  private async writeMeta(key: string, value: unknown): Promise<void> {
+    await this.db.meta.put({ key, value });
+  }
+}
+
+/** Borra todo lo del dispositivo (al cerrar sesión o al entrar con otra cuenta). */
+export async function clearLocalData(db: AppDatabase): Promise<void> {
+  await db.transaction("rw", [...TABLES.map((t) => db.table_(t)), db.meta], async (tx) => {
+    markRemote(tx);
+    for (const name of TABLES) await db.table_(name).clear();
+    await db.meta.clear();
+  });
+}

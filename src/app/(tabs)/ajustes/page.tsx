@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
+import { AccountSection } from "@/modules/account";
 import { FoodPreferences } from "@/modules/nutrition";
 import { SettingsScreen } from "@/modules/settings";
+import { env } from "@/shared/config/env";
 
 export const metadata: Metadata = { title: "Ajustes" };
 
@@ -9,6 +11,7 @@ export default function SettingsPage() {
   return (
     <SettingsScreen
       extraSections={[
+        ...(env.sync.enabled ? [{ id: "account", title: "Cuenta", description: "Sincronización y sesión", content: <AccountSection /> }] : []),
         { id: "foods", title: "Comidas", description: "Lo que comés y lo que no", content: <FoodPreferences /> },
       ]}
     />

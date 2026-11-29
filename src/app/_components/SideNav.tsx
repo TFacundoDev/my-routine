@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { SyncBadge } from "@/modules/account";
 import { usePathname } from "next/navigation";
 import { cn } from "@/shared/lib/cn";
 import { Icon } from "@/shared/ui";
@@ -36,7 +37,8 @@ export function SideNav() {
           );
         })}
       </ul>
-      <Link href="/ajustes" aria-current={inSettings ? "page" : undefined} className={cn("mt-auto", linkClass(inSettings, "text-ink"))}>
+      <SyncBadge className="mt-auto px-3 pb-2" />
+      <Link href="/ajustes" aria-current={inSettings ? "page" : undefined} className={cn("[nav>span+&]:mt-0 mt-auto", linkClass(inSettings, "text-ink"))}>
         <Icon name="settings" size={20} />
         Ajustes
       </Link>
