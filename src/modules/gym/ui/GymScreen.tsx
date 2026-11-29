@@ -54,7 +54,7 @@ export function GymScreen() {
         title={plan.focus}
         aside={
           !editing && (
-            <Button className="mb-1 gap-1.5" onClick={() => setEditing(true)}>
+            <Button className="mb-1 flex-none gap-1.5 whitespace-nowrap" onClick={() => setEditing(true)}>
               <Icon name="edit" size={16} />
               Editar rutina
             </Button>

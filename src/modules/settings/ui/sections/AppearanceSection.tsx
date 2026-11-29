@@ -1,6 +1,7 @@
 "use client";
 
-import { ChipGroup } from "@/shared/ui";
+import { cn } from "@/shared/lib/cn";
+import { Icon } from "@/shared/ui";
 import { useSettings, useUpdateSettings } from "../../application/use-settings";
 import type { Theme } from "../../domain/settings";
 
@@ -10,16 +11,66 @@ const OPTIONS: Array<{ value: Theme; label: string }> = [
   { value: "auto", label: "Automático" },
 ];
 
+/** Mini vista de cómo se ve la app con cada tema. "Automático" muestra mitad y mitad. */
+function Preview({ theme }: { theme: Theme }) {
+  const light = (
+    <span className="flex h-full flex-1 flex-col gap-1 bg-[#f5f4f0] p-1.5">
+      <span className="h-1.5 w-2/3 rounded-full bg-[#1b1c1f]" />
+      <span className="h-3 rounded bg-white" />
+      <span className="h-3 rounded bg-white" />
+    </span>
+  );
+  const dark = (
+    <span className="flex h-full flex-1 flex-col gap-1 bg-[#121315] p-1.5">
+      <span className="h-1.5 w-2/3 rounded-full bg-[#ededed]" />
+      <span className="h-3 rounded bg-[#1e2023]" />
+      <span className="h-3 rounded bg-[#1e2023]" />
+    </span>
+  );
+  return (
+    <span aria-hidden="true" className="flex h-16 w-full overflow-hidden rounded-lg border border-line">
+      {theme === "light" ? (
+        light
+      ) : theme === "dark" ? (
+        dark
+      ) : (
+        <>
+          {light}
+          {dark}
+        </>
+      )}
+    </span>
+  );
+}
+
 export function AppearanceSection() {
   const { data: settings } = useSettings();
   const update = useUpdateSettings();
   if (!settings) return null;
   return (
-    <ChipGroup
-      label="Tema"
-      value={settings.theme}
-      options={OPTIONS}
-      onChange={(theme) => update.mutate((s) => ({ ...s, theme }))}
-    />
+    <div role="radiogroup" aria-label="Tema" className="grid grid-cols-3 gap-2">
+      {OPTIONS.map((o) => {
+        const active = settings.theme === o.value;
+        return (
+          <button
+            key={o.value}
+            type="button"
+            role="radio"
+            aria-checked={active}
+            onClick={() => update.mutate((s) => ({ ...s, theme: o.value }))}
+            className={cn(
+              "flex cursor-pointer flex-col gap-2 rounded-xl border-2 p-2 text-left transition-colors",
+              active ? "border-accent" : "border-line hover:bg-surface-muted",
+            )}
+          >
+            <Preview theme={o.value} />
+            <span className="flex items-center justify-between gap-1 px-0.5 text-sm font-semibold">
+              {o.label}
+              {active && <Icon name="check" size={16} className="text-accent" />}
+            </span>
+          </button>
+        );
+      })}
+    </div>
   );
 }

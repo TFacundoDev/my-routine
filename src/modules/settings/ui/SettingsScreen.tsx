@@ -33,7 +33,7 @@ export function SettingsScreen({ extraSections = [] }: SettingsScreenProps) {
     ...extraSections,
     { id: "goals", title: "Metas y números", description: "Proteína, minutos, descanso", content: <GoalsSection /> },
     { id: "appearance", title: "Apariencia", description: "Claro, oscuro o automático", content: <AppearanceSection /> },
-    { id: "data", title: "Mis datos", description: "Respaldo", content: <DataSection /> },
+    { id: "data", title: "Mis datos", description: "Respaldo y recordatorio", content: <DataSection /> },
   ];
 
   return (

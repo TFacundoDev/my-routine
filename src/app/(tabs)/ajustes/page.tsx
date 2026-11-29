@@ -9,7 +9,7 @@ export default function SettingsPage() {
   return (
     <SettingsScreen
       extraSections={[
-        { id: "foods", title: "Comidas", description: "Ocultar lo que no comés", content: <FoodPreferences /> },
+        { id: "foods", title: "Comidas", description: "Lo que comés y lo que no", content: <FoodPreferences /> },
       ]}
     />
   );
