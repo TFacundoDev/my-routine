@@ -110,6 +110,8 @@ const settingsShape = baseEntitySchema.extend({
   hiddenFoods: z.array(z.string()),
   backupReminder: z.boolean(),
   profile: bodyProfileSchema.nullable().default(null),
+  /** Versión del arreglo de etapas ya aplicado. Evita repetirlo (ej. volver a crear Cursada si la borrás). */
+  stagesRevision: z.number().int().default(1),
 });
 
 /** Ids de las etapas que se crean al pasar del formato viejo. */
@@ -170,7 +172,48 @@ export function stageBlocks(stage: Stage, weekday: number): Block[] {
   return stage.perDay ? (stage.week[weekday] ?? []) : weekday < 5 ? stage.blocks : [];
 }
 
-export const settingsSchema = z.preprocess((raw) => upgradeLegacySettings(raw), settingsShape);
+/** Última versión del arreglo de etapas. Las configuraciones nuevas ya nacen con ella. */
+export const STAGES_REVISION = 2;
+
+/** Etapa "Cursada" de fábrica: un horario base para días de facultad. */
+export function cursadaStage(id: string = LEGACY_STAGE_IDS.classes): Stage {
+  const b = (key: string, time: string, title: string, kind: BlockKind, meal?: MealSlot): Block => (meal ? { id: `c-${key}`, time, title, kind, meal } : { id: `c-${key}`, time, title, kind });
+  return {
+    id,
+    name: "Cursada",
+    perDay: false,
+    week: emptyWeek(),
+    blocks: [
+      b("breakfast", "7:00", "Desayuno", "meal", "breakfast"),
+      b("english", "7:30", "Inglés", "english"),
+      b("class", "8:00", "Facultad", "study"),
+      b("lunch", "12:30", "Almuerzo", "meal", "lunch"),
+      b("study", "14:30", "Estudiar", "study"),
+      b("snack", "15:45", "Merienda", "meal", "snack"),
+      b("dad", "16:00", "Ayudar a papá", "generic"),
+      b("gym", "19:15", "Gym", "gym"),
+      b("dinner", "21:00", "Cena y postre", "meal", "dinner"),
+    ],
+  };
+}
+
+/**
+ * Arreglo de etapas (se aplica una sola vez): "Fin de año" pasa a llamarse "Libre"
+ * y, si no hay ninguna etapa "Cursada", se agrega la de fábrica.
+ */
+export function upgradeStages(raw: unknown): unknown {
+  if (!isObject(raw) || !Array.isArray(raw.stages)) return raw;
+  if (typeof raw.stagesRevision === "number" && raw.stagesRevision >= STAGES_REVISION) return raw;
+  const nameOf = (st: unknown) => (isObject(st) && typeof st.name === "string" ? normalize(st.name.trim()) : "");
+  const stages = raw.stages.map((st) => (isObject(st) && nameOf(st) === "fin de ano" ? { ...st, name: "Libre" } : st));
+  if (!stages.some((st) => nameOf(st) === "cursada")) {
+    const idTaken = stages.some((st) => isObject(st) && st.id === LEGACY_STAGE_IDS.classes);
+    stages.push(cursadaStage(idTaken ? "00000000-0000-4000-8000-000000000006" : LEGACY_STAGE_IDS.classes));
+  }
+  return { ...raw, stages, stagesRevision: STAGES_REVISION };
+}
+
+export const settingsSchema = z.preprocess((raw) => upgradeStages(upgradeLegacySettings(raw)), settingsShape);
 export type Settings = z.infer<typeof settingsShape>;
 
 /** La configuración es un registro único: siempre tiene este id. */

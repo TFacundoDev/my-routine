@@ -1,4 +1,4 @@
-import { emptyWeek, inferMealSlot, LEGACY_STAGE_IDS, SETTINGS_ID, type Block, type Settings } from "./settings";
+import { cursadaStage, emptyWeek, inferMealSlot, STAGES_REVISION, LEGACY_STAGE_IDS, SETTINGS_ID, type Block, type Settings } from "./settings";
 
 const block = (id: string, time: string, title: string, kind: Block["kind"]): Block => {
   const meal = kind === "meal" ? inferMealSlot(title) : null;
@@ -45,23 +45,7 @@ export function defaultSettings(now: Date = new Date()): Settings {
         ],
         week: emptyWeek(),
       },
-      {
-        id: LEGACY_STAGE_IDS.classes,
-        name: "Cursada",
-        perDay: false,
-        week: emptyWeek(),
-        blocks: [
-          block("c-breakfast", "7:00", "Desayuno", "meal"),
-          block("c-english", "7:30", "Inglés", "english"),
-          block("c-class", "8:00", "Facultad", "study"),
-          block("c-lunch", "12:30", "Almuerzo", "meal"),
-          block("c-study", "14:30", "Estudiar", "study"),
-          block("c-snack", "15:45", "Merienda", "meal"),
-          block("c-dad", "16:00", "Ayudar a papá", "generic"),
-          block("c-gym", "19:15", "Gym", "gym"),
-          block("c-dinner", "21:00", "Cena y postre", "meal"),
-        ],
-      },
+      cursadaStage(),
       {
         // Etapa comodín: para armar lo que quieras (viaje, finales, un mes especial…).
         id: FREE_STAGE_ID,
@@ -77,6 +61,7 @@ export function defaultSettings(now: Date = new Date()): Settings {
       },
     ],
     activeStageId: LEGACY_STAGE_IDS.vacation,
+    stagesRevision: STAGES_REVISION,
     calendar: {
       milestones: [
         { date: "2026-12-14", label: "Entrega del bootcamp" },
