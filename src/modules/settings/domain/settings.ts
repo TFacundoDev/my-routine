@@ -2,21 +2,49 @@ import { z } from "zod";
 import { baseEntitySchema } from "@/shared/domain/entity";
 import { timeToMinutes } from "@/shared/lib/dates";
 
-/** Qué representa un bloque del día. Define si se completa solo (inglés, gym) y a qué pestaña lleva. */
-export const blockKindSchema = z.enum(["meal", "english", "gym", "run", "study", "work", "generic"]);
+/**
+ * La acción de un bloque: qué hace en Hoy (abrir el gym, inglés, elegir comida, anotar km…).
+ * Se elige a mano y no depende del nombre. "generic" = sin acción, solo recordatorio.
+ */
+export const blockKindSchema = z.enum(["meal", "english", "gym", "run", "study", "generic"]);
 export type BlockKind = z.infer<typeof blockKindSchema>;
+
+/** Qué comida es un bloque de comida. Mismos valores que el módulo de comida. */
+export const mealSlotSchema = z.enum(["breakfast", "lunch", "snack", "dinner", "dessert"]);
+export type MealSlot = z.infer<typeof mealSlotSchema>;
 
 const timeSchema = z.string().regex(/^\d{1,2}:\d{2}$/);
 
-export const blockSchema = z.object({
+const blockShape = z.object({
   id: z.string().min(1),
   time: timeSchema,
   /** Hora de fin. Sin ella, el bloque termina cuando empieza el siguiente. */
   end: timeSchema.optional(),
+  /** Nombre libre: no cambia lo que hace el bloque. */
   title: z.string().min(1),
   kind: blockKindSchema,
+  /** Solo en bloques de comida: cuál de las comidas del día es. */
+  meal: mealSlotSchema.optional(),
 });
-export type Block = z.infer<typeof blockSchema>;
+
+/**
+ * Pasa los bloques guardados antes de poder elegir la acción:
+ * - "Trabajo" ya no existe como acción: queda sin acción.
+ * - A las comidas se les fija cuál comida es, según el nombre que tenían.
+ */
+export function upgradeLegacyBlock(raw: unknown): unknown {
+  if (typeof raw !== "object" || raw === null || Array.isArray(raw)) return raw;
+  const b = raw as Record<string, unknown>;
+  if (b.kind === "work") return { ...b, kind: "generic" };
+  if (b.kind === "meal" && b.meal === undefined && typeof b.title === "string") {
+    const meal = inferMealSlot(b.title);
+    return meal ? { ...b, meal } : b;
+  }
+  return b;
+}
+
+export const blockSchema = z.preprocess(upgradeLegacyBlock, blockShape);
+export type Block = z.infer<typeof blockShape>;
 
 /** Días con horario propio en la cursada: lunes (0) a sábado (5). */
 export const CLASS_DAYS = ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"] as const;
@@ -40,6 +68,8 @@ export type Stage = z.infer<typeof stageSchema>;
 
 export const milestoneSchema = z.object({
   date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  /** Hora opcional (ej. el horario de un final). */
+  time: timeSchema.optional(),
   label: z.string().min(1),
 });
 export type Milestone = z.infer<typeof milestoneSchema>;
@@ -146,19 +176,34 @@ export type Settings = z.infer<typeof settingsShape>;
 /** La configuración es un registro único: siempre tiene este id. */
 export const SETTINGS_ID = "00000000-0000-4000-8000-000000000001";
 
-/**
- * Tipo de bloque según su nombre, para que los bloques que escribís a mano también
- * se conecten con su pestaña (comidas, inglés, gym, correr). null si no se reconoce.
- */
-export function inferBlockKind(title: string): BlockKind | null {
-  const t = title
+const normalize = (title: string) =>
+  title
     .toLowerCase()
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "");
+
+/** Cuál comida sugiere un nombre ("Cena liviana" → cena). null si no se reconoce. */
+export function inferMealSlot(title: string): MealSlot | null {
+  const t = normalize(title);
+  if (t.includes("desayuno")) return "breakfast";
+  if (t.includes("almuerzo")) return "lunch";
+  if (t.includes("merienda")) return "snack";
+  if (t.includes("cena")) return "dinner";
+  if (t.includes("postre")) return "dessert";
+  return null;
+}
+
+/**
+ * Acción sugerida para un bloque nuevo según su nombre. Es solo una sugerencia:
+ * una vez que el bloque tiene acción, renombrarlo no la cambia. null si no se reconoce.
+ */
+export function inferBlockKind(title: string): BlockKind | null {
+  const t = normalize(title);
   if (/desayuno|almuerzo|merienda|cena|postre/.test(t)) return "meal";
   if (/ingles|vocabulario/.test(t)) return "english";
   if (/\bgym\b|gimnasio/.test(t)) return "gym";
   if (/correr|running/.test(t)) return "run";
+  if (/estudi|aprender/.test(t)) return "study";
   return null;
 }
 

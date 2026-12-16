@@ -5,7 +5,7 @@ import { activeBlocks, buildDayPlan, formatKm, parseKm, currentBlockId, dayResul
 const blocks: Block[] = [
   { id: "b", time: "7:00", title: "Desayuno", kind: "meal" },
   { id: "e", time: "7:30", title: "Inglés", kind: "english" },
-  { id: "w", time: "8:00", title: "Bootcamp", kind: "work" },
+  { id: "w", time: "8:00", title: "Bootcamp", kind: "generic" },
   { id: "g", time: "19:15", title: "Gym", kind: "gym" },
 ];
 

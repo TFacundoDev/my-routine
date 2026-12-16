@@ -13,6 +13,7 @@ import {
   currentStage,
   emptyWeek,
   inferBlockKind,
+  inferMealSlot,
   isValidEnd,
   nextBlockTime,
   padTime,
@@ -22,6 +23,8 @@ import {
   swapBlockTimes,
   unpadTime,
   type Block,
+  type BlockKind,
+  type MealSlot,
   type Stage,
 } from "../../domain/settings";
 
@@ -31,6 +34,34 @@ const TABS: Array<{ value: Tab; label: string }> = [
   { value: "stages", label: "Etapas" },
   { value: "weekend", label: "Finde" },
 ];
+
+/** Acciones que se pueden asignar a un bloque, con lo que hacen en Hoy. */
+const ACTIONS: Array<{ value: BlockKind; label: string; short: string; hint: string }> = [
+  { value: "generic", label: "Ninguna", short: "", hint: "Solo un recordatorio: lo marcás como hecho a mano." },
+  { value: "gym", label: "Gym", short: "Gym", hint: "Muestra la rutina del día y se completa cuando terminás los ejercicios." },
+  { value: "english", label: "Inglés", short: "Inglés", hint: "Muestra las actividades de inglés y se completa al llegar a los minutos del día." },
+  { value: "meal", label: "Comida", short: "Comida", hint: "Te deja elegir qué comer y se completa al elegirlo." },
+  { value: "run", label: "Correr", short: "Correr", hint: "Al marcarlo te pide los km que corriste." },
+  { value: "study", label: "Estudio", short: "Estudio", hint: "Por ahora se marca a mano. Más adelante vas a poder elegir qué aprendiste." },
+];
+
+const MEALS: Array<{ value: MealSlot; label: string }> = [
+  { value: "breakfast", label: "Desayuno" },
+  { value: "lunch", label: "Almuerzo" },
+  { value: "snack", label: "Merienda" },
+  { value: "dinner", label: "Cena" },
+  { value: "dessert", label: "Postre" },
+];
+
+/** Texto corto de la acción para mostrar en la fila del bloque. */
+const actionShort = (b: Block) => (b.kind === "meal" && b.meal ? (MEALS.find((m) => m.value === b.meal)?.label ?? "Comida") : (ACTIONS.find((a) => a.value === b.kind)?.short ?? ""));
+
+/** Cambia la acción de un bloque. Al pasar a comida, sugiere cuál según el nombre (o almuerzo). */
+function withAction(b: Block, kind: BlockKind, meal?: MealSlot): Block {
+  const { meal: _old, ...rest } = b;
+  if (kind !== "meal") return { ...rest, kind };
+  return { ...rest, kind, meal: meal ?? b.meal ?? inferMealSlot(b.title) ?? "lunch" };
+}
 
 const inputClass = "h-11 rounded-xl border border-line bg-surface px-2 text-sm text-ink";
 const copyBlocks = (blocks: Block[]) => blocks.map((b) => ({ ...b, id: newId() }));
@@ -277,8 +308,9 @@ function BlockListEditor({ blocks, onChange }: { blocks: Block[]; onChange: (nex
   const ends = resolveEnds(sorted);
   const [timesFor, setTimesFor] = useState<string | null>(null);
   const editing = sorted.find((b) => b.id === timesFor) ?? null;
+  const [actionFor, setActionFor] = useState<string | null>(null);
+  const choosing = sorted.find((b) => b.id === actionFor) ?? null;
   const write = (next: Block[]) => onChange(sortBlocks(next));
-  const patchBlock = (id: string, patch: Partial<Block>) => write(sorted.map((b) => (b.id === id ? { ...b, ...patch } : b)));
 
   // Cambiar de lugar dos actividades = intercambiar sus horas: cada hora queda en su fila.
   const onDragEnd = ({ active, over }: DragEndEvent) => {
@@ -296,7 +328,7 @@ function BlockListEditor({ blocks, onChange }: { blocks: Block[]; onChange: (nex
                 type="button"
                 aria-label={`Horario de ${b.title}: de ${b.time} a ${ends[i]}`}
                 onClick={() => setTimesFor(b.id)}
-                className="flex h-11 min-w-0 cursor-pointer items-center justify-center rounded-xl border border-line bg-surface px-1 text-sm tabular-nums"
+                className="flex h-14 min-w-0 cursor-pointer items-center justify-center rounded-xl border border-line bg-surface px-1 text-sm tabular-nums"
               >
                 {b.time}
                 <span className={cn("ml-0.5", !b.end && "text-muted")}>–{ends[i]}</span>
@@ -304,7 +336,12 @@ function BlockListEditor({ blocks, onChange }: { blocks: Block[]; onChange: (nex
               <ActivityCard
                 block={b}
                 autoFocus={focusId === b.id}
-                onRename={(title, kind) => patchBlock(b.id, { title, kind })}
+                onRename={(title) => {
+                  // El nombre es libre. Solo si el bloque todavía no tiene acción, se sugiere una por el nombre.
+                  const suggested = b.kind === "generic" ? inferBlockKind(title) : null;
+                  write(sorted.map((x) => (x.id === b.id ? (suggested ? withAction({ ...x, title }, suggested) : { ...x, title }) : x)));
+                }}
+                onAction={() => setActionFor(b.id)}
                 onRemove={async () => {
                   if (
                     await confirm({
@@ -330,6 +367,7 @@ function BlockListEditor({ blocks, onChange }: { blocks: Block[]; onChange: (nex
           setTimesFor(null);
         }}
       />
+      <ActionSheet block={choosing} onClose={() => setActionFor(null)} onChange={(kind, meal) => choosing && write(sorted.map((x) => (x.id === choosing.id ? withAction(x, kind, meal) : x)))} />
       <Button
         variant="link"
         className="self-start"
@@ -350,6 +388,30 @@ function BlockListEditor({ blocks, onChange }: { blocks: Block[]; onChange: (nex
         + Agregar bloque
       </Button>
     </>
+  );
+}
+
+/** Panel para elegir qué hace un bloque en Hoy. Se guarda al tocar una opción. */
+function ActionSheet({ block, onClose, onChange }: { block: Block | null; onClose: () => void; onChange: (kind: BlockKind, meal?: MealSlot) => void }) {
+  const action = ACTIONS.find((a) => a.value === block?.kind);
+  return (
+    <Sheet open={block !== null} onClose={onClose} title={block ? `Qué hace «${block.title}»` : ""}>
+      {block && (
+        <div className="flex flex-col gap-3">
+          <ChipGroup label="Acción" value={block.kind} onChange={(kind) => onChange(kind)} options={ACTIONS} columns={3} />
+          {block.kind === "meal" && (
+            <div className="flex flex-col gap-1.5">
+              <span className="text-[13px] text-muted">¿Qué comida es?</span>
+              <ChipGroup label="Comida" value={block.meal ?? "lunch"} onChange={(meal) => onChange("meal", meal)} options={MEALS} columns={3} />
+            </div>
+          )}
+          {action && <p className="text-[13px] text-muted">{action.hint}</p>}
+          <Button variant="primary" size="lg" onClick={onClose}>
+            Listo
+          </Button>
+        </div>
+      )}
+    </Sheet>
   );
 }
 
@@ -408,20 +470,23 @@ function ActivityCard({
   block: b,
   autoFocus,
   onRename,
+  onAction,
   onRemove,
 }: {
   block: Block;
   autoFocus: boolean;
-  onRename: (title: string, kind: Block["kind"]) => void;
+  onRename: (title: string) => void;
+  onAction: () => void;
   onRemove: () => void;
 }) {
+  const short = actionShort(b);
   const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({ id: b.id });
 
   return (
     <div
       ref={setNodeRef}
       style={{ transform: CSS.Transform.toString(transform), transition }}
-      className={cn("flex h-11 min-w-0 items-center rounded-xl border border-line bg-surface", isDragging && "relative z-10 border-ink shadow-lg")}
+      className={cn("flex h-14 min-w-0 items-center rounded-xl border border-line bg-surface", isDragging && "relative z-10 border-ink shadow-lg")}
     >
       <button
         type="button"
@@ -433,22 +498,30 @@ function ActivityCard({
       >
         <Icon name="grip" size={18} strokeWidth={3} />
       </button>
-      <input
-        // Se vuelve a montar si el nombre cambia desde afuera.
-        key={b.title}
-        aria-label={`Nombre del bloque ${b.title}`}
-        defaultValue={b.title}
-        autoFocus={autoFocus}
-        onFocus={(e) => autoFocus && e.target.select()}
-        onBlur={(e) => {
-          const title = e.target.value.trim();
-          // Si el nombre ya no corresponde a su tipo (ej. "Gym" → "Estudiar"), el tipo se actualiza.
-          const kind = inferBlockKind(title) ?? (inferBlockKind(b.title) ? "generic" : b.kind);
-          if (title && title !== b.title) onRename(title, kind);
-          else e.target.value = b.title;
-        }}
-        className="h-full min-w-0 flex-1 bg-transparent px-1 text-sm outline-none"
-      />
+      <div className="flex min-w-0 flex-1 flex-col items-start">
+        <input
+          // Se vuelve a montar si el nombre cambia desde afuera.
+          key={b.title}
+          aria-label={`Nombre del bloque ${b.title}`}
+          defaultValue={b.title}
+          autoFocus={autoFocus}
+          onFocus={(e) => autoFocus && e.target.select()}
+          onBlur={(e) => {
+            const title = e.target.value.trim();
+            if (title && title !== b.title) onRename(title);
+            else e.target.value = b.title;
+          }}
+          className="h-7 w-full min-w-0 bg-transparent px-1 text-sm outline-none"
+        />
+        <button
+          type="button"
+          aria-label={`Acción de ${b.title}: ${short || "ninguna"}`}
+          onClick={onAction}
+          className={cn("flex h-6 max-w-full cursor-pointer items-center gap-0.5 truncate rounded-md px-1 text-xs font-semibold", short ? "text-accent" : "text-muted")}
+        >
+          {short ? `${b.kind === "meal" ? "Comida · " : ""}${short}` : "+ Elegir acción"}
+        </button>
+      </div>
       <button type="button" aria-label={`Quitar ${b.title}`} onClick={onRemove} className="flex h-full w-10 flex-none cursor-pointer items-center justify-center text-muted">
         <Icon name="close" size={16} />
       </button>
