@@ -7,11 +7,11 @@ import { addDays, formatWeekRange, startOfWeek, weekdayShort } from "@/shared/li
 import { cn } from "@/shared/lib/cn";
 import { Icon, PageHeader } from "@/shared/ui";
 import { useBodyWeights, useSaveBodyWeight, useStrengthHistory, useWeek } from "../application/use-week";
-import { describeStrength, formatNumber, weekHighlight, weightStatus } from "../domain/progress";
+import { describeStrength, formatNumber, weekHighlight, weightStatus, type WeekStats } from "../domain/progress";
 import { BodyCard } from "./BodyCard";
 import { MiniBars } from "./MiniBars";
 
-const RESULT_LABELS = { complete: "Completo", partial: "Parcial", free: "Libre" } as const;
+const RESULT_LABELS = { complete: "Completo", partial: "Parcial", empty: "Sin anotar", free: "Libre" } as const;
 
 export function ProgressScreen() {
   const today = useToday();
@@ -27,15 +27,7 @@ export function ProgressScreen() {
 
   return (
     <div className="flex flex-col gap-3 pb-28 lg:pb-12">
-      <PageHeader
-        eyebrow="Resumen semanal"
-        title="Progreso"
-        aside={
-          <Link href="/ajustes" aria-label="Ajustes" className="mb-1 flex size-11 items-center justify-center rounded-xl border border-line bg-surface lg:hidden">
-            <Icon name="settings" size={22} />
-          </Link>
-        }
-      />
+      <PageHeader eyebrow="Resumen semanal" title="Progreso" />
 
       {!week ? (
         <p className="text-sm text-muted">Cargando…</p>
@@ -80,6 +72,7 @@ export function ProgressScreen() {
                             isFuture && "border-2 border-dashed border-inverse-muted",
                             !isFuture && d.result === "complete" && "bg-[#4ade80]",
                             !isFuture && d.result === "partial" && "border-[3px] border-[#4ade80]",
+                            !isFuture && d.result === "empty" && "border-2 border-inverse-muted",
                             !isFuture && d.result === "free" && "bg-inverse-muted",
                           )}
                         />
@@ -90,7 +83,7 @@ export function ProgressScreen() {
               </ol>
               <div className="flex flex-col gap-2">
                 <p className="text-[15px] lg:text-base">{weekHighlight(week.stats)}</p>
-                <div className="flex gap-3.5 text-xs opacity-80">
+                <div className="flex flex-wrap gap-x-3.5 gap-y-1 text-xs opacity-80">
                   <span className="flex items-center gap-1.5">
                     <span className="size-2.5 rounded-full bg-[#4ade80]" />
                     Completo
@@ -98,6 +91,10 @@ export function ProgressScreen() {
                   <span className="flex items-center gap-1.5">
                     <span className="size-2.5 rounded-full border-2 border-[#4ade80]" />
                     Parcial
+                  </span>
+                  <span className="flex items-center gap-1.5">
+                    <span className="size-2.5 rounded-full border-2 border-inverse-muted" />
+                    Sin anotar
                   </span>
                   <span className="flex items-center gap-1.5">
                     <span className="size-2.5 rounded-full bg-inverse-muted" />
@@ -108,21 +105,7 @@ export function ProgressScreen() {
             </div>
           </section>
 
-          <section className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-6" aria-label="Números de la semana">
-            {[
-              [`${week.stats.gymDays}`, "días de gym"],
-              [`${week.stats.englishMinutes}`, "min de inglés"],
-              [`${week.stats.newWords}`, "palabras nuevas"],
-              [`${week.stats.learnedItems}`, "puntos aprendidos"],
-              [week.stats.proteinAverage === null ? "–" : `${week.stats.proteinAverage} g`, "proteína promedio"],
-              [`${formatNumber(week.stats.runKm)} km`, "corridos"],
-            ].map(([value, label]) => (
-              <div key={label} className="flex flex-col gap-0.5 rounded-2xl bg-surface p-3.5">
-                <span className="font-display text-[26px] font-bold">{value}</span>
-                <span className="text-[13px] text-muted">{label}</span>
-              </div>
-            ))}
-          </section>
+          <WeekNumbers stats={week.stats} />
         </>
       )}
 
@@ -133,8 +116,16 @@ export function ProgressScreen() {
             <h2 id="strength-title" className="font-display text-lg font-bold">
               Fuerza
             </h2>
-            <p className="text-[13px] text-muted">Tu máximo de cada semana en los ejercicios clave.</p>
+            <p className="text-[13px] text-muted">Tu máximo de cada semana en el ejercicio principal de cada día.</p>
           </div>
+          {strength?.length === 0 && (
+            <p className="text-sm text-muted">
+              Cuando armes tu rutina, acá vas a ver cómo suben tus kilos.{" "}
+              <Link href="/gym" className="font-semibold text-accent">
+                Ir a Gym
+              </Link>
+            </p>
+          )}
           {strength?.map((s) => {
             const last = s.values.filter((v) => v !== null).at(-1);
             const trend = describeStrength(s.values);
@@ -194,5 +185,27 @@ function WeightStatus({ status }: { status: ReturnType<typeof weightStatus> }) {
       <p className="text-[15px] font-semibold">{status.title}</p>
       <p className={cn("text-[13px]", status.tone === "neutral" && "text-muted")}>{status.text}</p>
     </div>
+  );
+}
+
+/** Los números de la semana. Solo se muestran los que tienen algo: una grilla de ceros no dice nada. */
+function WeekNumbers({ stats }: { stats: WeekStats }) {
+  const items: Array<[string, string]> = [];
+  if (stats.gymDays > 0) items.push([`${stats.gymDays}`, stats.gymDays === 1 ? "día de gym" : "días de gym"]);
+  if (stats.englishMinutes > 0) items.push([`${stats.englishMinutes}`, "min de inglés"]);
+  if (stats.newWords > 0) items.push([`${stats.newWords}`, stats.newWords === 1 ? "palabra nueva" : "palabras nuevas"]);
+  if (stats.learnedItems > 0) items.push([`${stats.learnedItems}`, stats.learnedItems === 1 ? "concepto aprendido" : "conceptos aprendidos"]);
+  if (stats.proteinAverage !== null) items.push([`${stats.proteinAverage} g`, "proteína promedio"]);
+  if (stats.runKm > 0) items.push([`${formatNumber(stats.runKm)} km`, "corridos"]);
+  if (items.length === 0) return null;
+  return (
+    <section className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-6" aria-label="Números de la semana">
+      {items.map(([value, label]) => (
+        <div key={label} className="flex flex-col gap-0.5 rounded-2xl bg-surface p-3.5">
+          <span className="font-display text-[26px] font-bold">{value}</span>
+          <span className="text-[13px] text-muted">{label}</span>
+        </div>
+      ))}
+    </section>
   );
 }

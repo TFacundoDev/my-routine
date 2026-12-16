@@ -29,7 +29,7 @@ export function weekHighlight(s: WeekStats): string {
   if (s.partialDays > 0) parts.push(`avanzaste ${s.partialDays} ${s.partialDays === 1 ? "día más" : "días más"}`);
   if (s.gymDays > 0) parts.push(`entrenaste ${s.gymDays} ${s.gymDays === 1 ? "vez" : "veces"}`);
   if (s.englishMinutes > 0) parts.push(`sumaste ${s.englishMinutes} min de inglés`);
-  if (s.learnedItems > 0) parts.push(`aprendiste ${s.learnedItems} ${s.learnedItems === 1 ? "punto" : "puntos"} de programación`);
+  if (s.learnedItems > 0) parts.push(`aprendiste ${s.learnedItems} ${s.learnedItems === 1 ? "concepto" : "conceptos"}`);
   if (parts.length === 0) return "Semana tranquila. Cada semana arranca de cero.";
   const text = parts.length === 1 ? parts[0]! : `${parts.slice(0, -1).join(", ")} y ${parts.at(-1)}`;
   return `Esta semana ${text}.`;

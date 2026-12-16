@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { useIsDesktop } from "@/shared/hooks/use-media-query";
 import { Disclosure, Icon, MasterDetail, MasterItem, PageHeader } from "@/shared/ui";
@@ -26,6 +26,7 @@ interface SettingsScreenProps {
 const sectionFromHash = () => (typeof window === "undefined" ? null : window.location.hash.slice(1) || null);
 
 export function SettingsScreen({ extraSections = [] }: SettingsScreenProps) {
+  const router = useRouter();
   const [initialSection] = useState(sectionFromHash);
   const [open, setOpen] = useState<string | null>(initialSection);
   const isDesktop = useIsDesktop();
@@ -38,7 +39,7 @@ export function SettingsScreen({ extraSections = [] }: SettingsScreenProps) {
 
   const sections: SettingsSectionDef[] = [
     { id: "schedule", title: "Mi horario", description: "Etapas y bloques de cada día", content: <ScheduleSection /> },
-    { id: "calendar", title: "Fechas", description: "Entregas y finales", content: <CalendarSection /> },
+    { id: "calendar", title: "Fechas", description: "Fechas importantes y cuánto falta", content: <CalendarSection /> },
     ...extraSections,
     { id: "goals", title: "Metas y números", description: "Proteína, minutos, descanso", content: <GoalsSection /> },
     { id: "appearance", title: "Apariencia", description: "Claro, oscuro o automático", content: <AppearanceSection /> },
@@ -47,10 +48,14 @@ export function SettingsScreen({ extraSections = [] }: SettingsScreenProps) {
 
   return (
     <div className="flex flex-col gap-2 pb-28 lg:pb-12">
-      <Link href="/progreso" className="flex min-h-11 items-center gap-1.5 self-start pt-4 text-sm font-semibold text-accent lg:hidden">
+      <button
+        type="button"
+        onClick={() => (window.history.length > 1 ? router.back() : router.push("/hoy"))}
+        className="flex min-h-11 cursor-pointer items-center gap-1.5 self-start pt-4 text-sm font-semibold text-accent lg:hidden"
+      >
         <Icon name="chevronLeft" size={18} />
-        Progreso
-      </Link>
+        Volver
+      </button>
       <PageHeader title="Ajustes" />
       {isDesktop ? (
         // Compu: las secciones como menú a la izquierda y la elegida ocupando el resto.
