@@ -4,12 +4,14 @@ import { useState } from "react";
 import { useIsDesktop } from "@/shared/hooks/use-media-query";
 import { Button, Fab, Icon, MasterDetail, MasterItem, ProgressBar, Sheet, useConfirm, useToast } from "@/shared/ui";
 import { useLearning, useLearningActions } from "../application/use-learning";
-import { topicProgress, type InboxItem, type Topic, type TopicItem } from "../domain/learning";
+import { topicProgress, type InboxItem, type Project, type Topic, type TopicItem } from "../domain/learning";
 import { InboxList, InboxPanel } from "./InboxPanel";
+import { ProjectsPanel } from "./ProjectsPanel";
 import { TopicBody, TopicCard } from "./TopicCard";
 
-/** En la compu, la bandeja se elige en la lista como si fuera un tema más. */
+/** En la compu, la bandeja y los proyectos se eligen en la lista como si fueran un tema más. */
 const INBOX = "inbox";
+const PROJECTS = "projects";
 
 export function LearningScreen() {
   const toast = useToast();
@@ -26,7 +28,7 @@ export function LearningScreen() {
   const [selected, setSelected] = useState<string | null>(null);
 
   if (!data) return <p className="pt-10 text-sm text-muted">Cargando…</p>;
-  const { topics, items, inbox } = data;
+  const { topics, items, inbox, projects } = data;
   const learned = items.filter((i) => i.status === 2).length;
   const doing = items.filter((i) => i.status === 1);
 
@@ -91,6 +93,16 @@ export function LearningScreen() {
       toast.showUndo(`Tema «${topic.name}» eliminado`, () => actions.restore.mutate({ kind: "topic", id: topic.id }));
     },
   });
+
+  const projectActions = {
+    onAdd: (name: string) => actions.addProject.mutate(name),
+    onRename: (project: Project, name: string) => actions.saveProject.mutate({ ...project, name }),
+    onDelete: async (project: Project) => {
+      if (!(await confirm({ title: `¿Quitar el proyecto «${project.name}»?`, confirmLabel: "Quitar" }))) return;
+      actions.deleteProject.mutate(project.id);
+      toast.showUndo(`«${project.name}» quitado`, () => actions.restore.mutate({ kind: "project", id: project.id }));
+    },
+  };
 
   const newTopicForm = newTopicOpen && (
     <form
@@ -168,6 +180,17 @@ export function LearningScreen() {
                   )
                 }
               />
+              <MasterItem
+                title={
+                  <span className="flex items-center gap-2">
+                    <Icon name="folder" size={18} className="text-muted" />
+                    Proyectos
+                  </span>
+                }
+                subtitle={projects.length === 0 ? "Ninguno todavía" : `${projects.length} ${projects.length === 1 ? "proyecto" : "proyectos"}`}
+                active={current === PROJECTS}
+                onSelect={() => setSelected(PROJECTS)}
+              />
               <div className="mt-3 flex items-center justify-between px-3">
                 <h2 className="text-xs font-bold tracking-wider text-muted">TEMAS</h2>
                 <Button variant="link" className="min-h-9" onClick={() => setNewTopicOpen((o) => !o)}>
@@ -199,7 +222,15 @@ export function LearningScreen() {
           }
         >
           <section className="flex flex-col gap-3 rounded-2xl bg-surface p-5">
-            {currentTopic ? (
+            {current === PROJECTS ? (
+              <>
+                <div className="flex flex-col gap-0.5">
+                  <h2 className="font-display text-xl font-bold">Proyectos</h2>
+                  <p className="text-[13px] text-muted">Los proyectos que vas avanzando. La lista queda; lo de cada día se reinicia.</p>
+                </div>
+                <ProjectsPanel projects={projects} {...projectActions} />
+              </>
+            ) : currentTopic ? (
               <>
                 <div className="flex flex-col gap-2">
                   <h2 className="font-display text-xl font-bold">{currentTopic.name}</h2>
@@ -257,6 +288,8 @@ export function LearningScreen() {
               {...topicActions(topic)}
             />
           ))}
+          <h2 className="mt-4 font-display text-xl font-bold">Proyectos</h2>
+          <ProjectsPanel projects={projects} {...projectActions} />
         </>
       )}
 
