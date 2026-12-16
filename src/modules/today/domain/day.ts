@@ -30,12 +30,13 @@ export function scheduleForDate(date: DateKey, settings: Pick<Settings, "schedul
 }
 
 /** Fechas importantes desde hoy en adelante, de la más cercana a la más lejana. */
-export function upcomingMilestones(date: DateKey, milestones: Milestone[]): Array<{ date: DateKey; label: string; days: number }> {
+export function upcomingMilestones(date: DateKey, milestones: Milestone[]): Array<{ date: DateKey; time: string | null; label: string; days: number }> {
   return milestones
     .filter((m) => m.date >= date)
-    .sort((a, b) => a.date.localeCompare(b.date))
+    .sort((a, b) => a.date.localeCompare(b.date) || (timeToMinutes(a.time ?? "") ?? 24 * 60) - (timeToMinutes(b.time ?? "") ?? 24 * 60))
     .map((m) => ({
       date: m.date,
+      time: m.time ?? null,
       label: m.label,
       days: daysBetween(date, m.date),
     }));

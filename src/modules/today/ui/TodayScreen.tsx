@@ -238,19 +238,17 @@ export function TodayScreen() {
         {upcoming.length > 0 && (
           <ul id="upcoming-dates" aria-label="Próximas fechas" className={cn("mt-1 flex-col gap-1.5 rounded-2xl bg-surface p-3 lg:flex lg:bg-bg", datesOpen ? "flex" : "hidden")}>
             {upcoming.map((m) => (
-              <li key={`${m.date}-${m.label}`} className="flex items-baseline justify-between gap-3 text-sm">
-                <span className="min-w-0">
-                  <span className="mr-2 text-muted">{formatDayShort(m.date)}</span>
-                  {m.label}
+              <li key={`${m.date}-${m.time}-${m.label}`} className="flex flex-col gap-0.5 text-sm">
+                <span className="flex items-baseline justify-between gap-3">
+                  <span className="text-muted">
+                    {formatDayShort(m.date)}
+                    {m.time && ` · ${m.time} h`}
+                  </span>
+                  <span className="flex-none text-[13px] font-semibold text-muted">{describeDaysLeft(m.days)}</span>
                 </span>
-                <span className="flex-none text-[13px] font-semibold text-muted">{describeDaysLeft(m.days)}</span>
+                <span className="min-w-0">{m.label}</span>
               </li>
             ))}
-            <li>
-              <Link href="/ajustes" className="text-[13px] text-accent">
-                Editar fechas en Ajustes
-              </Link>
-            </li>
           </ul>
         )}
       </div>

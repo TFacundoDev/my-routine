@@ -68,6 +68,8 @@ export type Stage = z.infer<typeof stageSchema>;
 
 export const milestoneSchema = z.object({
   date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  /** Hora opcional (ej. el horario de un final). */
+  time: timeSchema.optional(),
   label: z.string().min(1),
 });
 export type Milestone = z.infer<typeof milestoneSchema>;
