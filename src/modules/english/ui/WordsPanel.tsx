@@ -91,13 +91,7 @@ export function WordsPanel({ filter, onFilterChange, onAdd }: WordsPanelProps) {
         <p className="px-0.5 py-3 text-sm text-muted">{filter === "pending" ? "Nada pendiente." : filter === "review" ? "Nada para repasar." : "Todavía no aprendiste ninguna."}</p>
       ) : (
         filtered.map((w) => (
-          <WordItem
-            key={w.id}
-            word={w}
-            open={openWord === w.id}
-            onToggle={() => setOpenWord((id) => (id === w.id ? null : w.id))}
-            onSave={(next) => save.mutate(next)}
-          />
+          <WordItem key={w.id} word={w} open={openWord === w.id} onToggle={() => setOpenWord((id) => (id === w.id ? null : w.id))} onSave={(next) => save.mutate(next)} />
         ))
       )}
     </div>

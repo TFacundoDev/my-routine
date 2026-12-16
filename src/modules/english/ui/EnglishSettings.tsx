@@ -96,11 +96,7 @@ function ActivitiesEditor() {
               defaultValue={a.how}
               onBlur={(e) => e.target.value.trim() !== a.how && save.mutate({ ...a, how: e.target.value.trim() })}
             />
-            <TextField
-              label="Para qué sirve"
-              defaultValue={a.why}
-              onBlur={(e) => e.target.value.trim() !== a.why && save.mutate({ ...a, why: e.target.value.trim() })}
-            />
+            <TextField label="Para qué sirve" defaultValue={a.why} onBlur={(e) => e.target.value.trim() !== a.why && save.mutate({ ...a, why: e.target.value.trim() })} />
             <Button variant="link" className="self-start text-muted" onClick={() => removeActivity(a)}>
               Quitar actividad
             </Button>

@@ -30,9 +30,7 @@ export function WordItem({ word, open, onToggle, onSave }: WordItemProps) {
         <span className="flex items-center justify-between gap-2.5">
           <span className="flex min-w-0 flex-col gap-0.5">
             <span className="text-base font-semibold">{word.word}</span>
-            <span className={cn("truncate text-[13px]", missing ? "font-medium text-gym-ink" : "text-muted")}>
-              {missing ?? word.translation}
-            </span>
+            <span className={cn("truncate text-[13px]", missing ? "font-medium text-gym-ink" : "text-muted")}>{missing ?? word.translation}</span>
           </span>
           <span className={cn("whitespace-nowrap rounded-lg px-2 py-1 text-xs font-semibold", badge.className)}>{badge.label}</span>
         </span>

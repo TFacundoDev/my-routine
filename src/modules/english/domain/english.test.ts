@@ -3,8 +3,7 @@ import { createEntity } from "@/shared/domain/entity";
 import { DEFAULT_ACTIVITIES, englishDay } from "./activities";
 import { minutesOn, missingLabel, practiceQueue, wordStatus, type EnglishSession, type Word } from "./english";
 
-const word = (patch: Partial<Word>): Word =>
-  createEntity<Word>({ word: "deploy", translation: "", sentence: "", learned: false, ...patch });
+const word = (patch: Partial<Word>): Word => createEntity<Word>({ word: "deploy", translation: "", sentence: "", learned: false, ...patch });
 
 describe("estado de las palabras", () => {
   it("queda pendiente si le falta traducción u oración", () => {
