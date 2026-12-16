@@ -9,9 +9,12 @@ import { clearLocalData, SyncEngine } from "./sync-engine";
 class FakeServer implements SyncApi {
   rows = new Map<string, { type: string; record: StoredRecord; version: number }>();
   version = 0;
+  /** Tipos que esta "versión" del servidor todavía no conoce. */
+  unknownTypes = new Set<string>();
 
   async push(changes: SyncChange[]): Promise<PushResult[]> {
     return changes.map(({ type, record }) => {
+      if (this.unknownTypes.has(type)) return { type, id: record.id, status: "rejected" };
       const key = `${type}:${record.id}`;
       const current = this.rows.get(key);
       if (current && current.record.updatedAt >= record.updatedAt) return { type, id: record.id, status: current.record.updatedAt === record.updatedAt ? "unchanged" : "stale" };
@@ -135,6 +138,21 @@ describe("sincronización", () => {
     await a.engine.syncNow();
     await b.engine.syncNow();
     expect((await b.db.studyLogs.toArray()).map((d) => d.id)).toEqual(["a"]);
+  });
+
+  it("lo que la API rechaza queda pendiente y se sube cuando la API lo acepta", async () => {
+    const a = device(server);
+    await a.engine.prepare();
+    server.unknownTypes.add("projects");
+    const project: StoredRecord = { id: "p1", name: "Juntada", position: 0, createdAt: "2026-12-16T10:00:00.000Z", updatedAt: "2026-12-16T10:00:00.000Z", deletedAt: null };
+    await a.db.projects.put(project);
+    await a.engine.syncNow();
+    expect(await a.engine.countPending()).toBe(1);
+
+    server.unknownTypes.clear();
+    await a.engine.syncNow();
+    expect(server.rows.has("projects:p1")).toBe(true);
+    expect(await a.engine.countPending()).toBe(0);
   });
 
   it("sin conexión, los cambios quedan pendientes y se suben después", async () => {

@@ -140,15 +140,19 @@ export class SyncEngine {
       if (rejected.length > 0) console.warn("[sync] cambios rechazados por la API", rejected);
       // Lo enviado deja de estar pendiente, salvo que se haya vuelto a modificar mientras tanto.
       // "stale" y "superseded" se resuelven al bajar: llega la versión que ganó.
+      // Lo rechazado queda pendiente: se reintenta (por ejemplo, cuando la API se actualice).
+      const rejectedIds = new Set(rejected.map((r) => `${r.type}:${r.id}`));
       await this.db.transaction("rw", TABLES.map((t) => this.db.table_(t)), async (tx) => {
         markRemote(tx);
         for (const { type, record } of changes) {
+          if (rejectedIds.has(`${type}:${record.id}`)) continue;
           const table = this.db.table_(type as TableName);
           const current = await table.get(record.id);
           if (current && current.updatedAt === record.updatedAt && isDirty(current)) await table.put(withoutDirty(current));
         }
       });
-      if (changes.length < BATCH) return;
+      // Si todo el lote fue rechazado, se corta: se reintenta en la próxima sincronización.
+      if (changes.length < BATCH || rejected.length === changes.length) return;
     }
   }
 
