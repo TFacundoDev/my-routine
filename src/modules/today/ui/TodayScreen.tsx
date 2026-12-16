@@ -8,7 +8,7 @@ import { useWorkoutProgress } from "@/modules/gym";
 import { hasChoice, MealPicker, useMealChoices, type Meal } from "@/modules/nutrition";
 import { currentStage, isValidEnd, padTime, unpadTime, useBackupReminder, useDownloadBackup, useSettings, useUpdateSettings, type BlockKind } from "@/modules/settings";
 import { useNow } from "@/shared/hooks/use-now";
-import { formatClock, formatDayShort, minutesOfDay, todayKey } from "@/shared/lib/dates";
+import { formatClock, formatDayShort, minutesOfDay, timeToMinutes, todayKey } from "@/shared/lib/dates";
 import { newId } from "@/shared/lib/id";
 import { cn } from "@/shared/lib/cn";
 import { Button, Icon, PageHeader, ProgressBar, Sheet, useConfirm, useToast } from "@/shared/ui";
@@ -109,6 +109,17 @@ export function TodayScreen() {
 
   if (!settings || !log || !schedule) return <p className="pt-10 text-sm text-muted">Cargando…</p>;
 
+  /**
+   * Bloques que se marcan solos y no a mano: aprendizaje (al anotar qué hiciste) e inglés o gym
+   * mientras tengan algo por completar. Un gym sin ejercicios ese día se puede marcar a mano.
+   */
+  const completesItself = (block: PlannedBlock) => {
+    if (block.kind === "study") return true;
+    const progress = progressFor(block.kind);
+    return progress !== null && progress.max > 0 && !progress.complete;
+  };
+  const nowMinutes = minutesOfDay(now);
+
   const toggle = (block: PlannedBlock) => {
     // Una comida se marca anotando qué comiste.
     const meal = mealOf(block);
@@ -119,6 +130,12 @@ export function TodayScreen() {
     const wasDone = isBlockDone(block, manualDone, autoDone);
     if (wasDone && autoDone.has(block.id) && !manualDone.has(block.id)) {
       toast.show({ message: "Se marcó solo al completarlo. Cambialo desde su pestaña." });
+      return;
+    }
+    // Inglés, gym y aprendizaje no se marcan a mano: se completan haciendo lo que falta.
+    if (!wasDone && completesItself(block)) {
+      setDetailFor(block);
+      toast.show({ message: "Se marca solo cuando completás lo que falta." });
       return;
     }
     // Al marcar Correr se preguntan los km, con la meta ya escrita.
@@ -300,6 +317,7 @@ export function TodayScreen() {
             done={!skipped.has(block.id) && isBlockDone(block, manualDone, autoDone)}
             skipped={skipped.has(block.id)}
             current={block.id === current}
+            minutesLeft={block.id === current ? Math.max(0, (timeToMinutes(block.end) ?? nowMinutes) - nowMinutes) : null}
             onToggle={() => toggle(block)}
             onOpen={() => setDetailFor(block)}
             onOptions={() => setOptionsFor(block)}
@@ -400,6 +418,7 @@ export function TodayScreen() {
             km={block?.kind === "run" && block && manualDone.has(block.id) ? formatKm(log.runKm ?? settings.goals.runKm) : null}
             link={linkTarget ? { href: linkTarget.href, label: block?.kind === "gym" ? "Ir a Gym" : "Ir a Inglés" } : null}
             onClose={() => setDetailFor(null)}
+            canMark={block ? isDone || !completesItself(block) : false}
             onToggle={() => {
               if (!block) return;
               setDetailFor(null);

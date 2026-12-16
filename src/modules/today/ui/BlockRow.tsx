@@ -15,8 +15,10 @@ interface BlockRowProps {
   block: PlannedBlock;
   done: boolean;
   skipped: boolean;
-  /** Es la hora de este bloque: se resalta el borde. */
+  /** Es la hora de este bloque: se resalta y muestra cuánto le queda. */
   current: boolean;
+  /** Minutos que le quedan al bloque actual (null si no es el actual). */
+  minutesLeft?: number | null;
   onToggle: () => void;
   /** Tocar el bloque abre su detalle. */
   onOpen: () => void;
@@ -24,39 +26,57 @@ interface BlockRowProps {
 }
 
 /** Tarjeta del bloque: solo nombre y horario. El avance y lo que falta se ven al tocarla. */
-export function BlockRow({ block, done, skipped, current, onToggle, onOpen, onOptions }: BlockRowProps) {
+export function BlockRow({ block, done, skipped, current, minutesLeft = null, onToggle, onOpen, onOptions }: BlockRowProps) {
   const highlighted = current && !done && !skipped;
   return (
     <div
       className={cn(
-        "flex items-center gap-3 rounded-2xl border-2 py-3 pr-1.5 pl-3.5",
+        "flex flex-col overflow-hidden rounded-2xl border-2",
         skipped && "border-dashed border-line bg-transparent",
-        !skipped && (done ? "border-transparent bg-surface-muted" : highlighted ? "border-accent bg-surface" : "border-transparent bg-surface"),
+        !skipped && (done ? "border-transparent bg-surface-muted" : highlighted ? "border-accent bg-surface shadow-md" : "border-transparent bg-surface"),
       )}
     >
-      {skipped ? (
-        <span aria-hidden="true" className="flex size-7 flex-none items-center justify-center rounded-full border-2 border-dashed border-line" />
-      ) : (
-        <CheckButton checked={done} onToggle={onToggle} label={`${done ? "Desmarcar" : "Marcar"} ${block.title}`} />
+      <div className={cn("flex items-center gap-3 pr-1.5 pl-3.5", highlighted ? "py-4" : "py-3")}>
+        {skipped ? (
+          <span aria-hidden="true" className="flex size-7 flex-none items-center justify-center rounded-full border-2 border-dashed border-line" />
+        ) : (
+          <CheckButton checked={done} onToggle={onToggle} label={`${done ? "Desmarcar" : "Marcar"} ${block.title}`} />
+        )}
+        <button type="button" aria-haspopup="dialog" onClick={onOpen} className="flex min-w-0 flex-1 cursor-pointer flex-col gap-0.5 text-left">
+          <span className={cn("text-base font-semibold", done && "text-muted line-through", skipped && "text-muted")}>{block.title}</span>
+          <span className="text-[13px] text-muted">
+            {block.time} – {block.end}
+            {skipped && " · hoy no"}
+            {block.extra && !skipped && " · solo hoy"}
+          </span>
+        </button>
+        <button
+          type="button"
+          aria-label={`Opciones de ${block.title}`}
+          aria-haspopup="dialog"
+          onClick={onOptions}
+          className="flex size-11 flex-none cursor-pointer items-center justify-center rounded-xl text-muted"
+        >
+          <Icon name="more" size={20} strokeWidth={3} />
+        </button>
+      </div>
+      {highlighted && (
+        <button type="button" onClick={onOpen} className="flex cursor-pointer items-center justify-between gap-2 bg-accent px-3.5 py-2 text-left text-[13px] font-bold text-white">
+          <span className="flex items-center gap-1.5 tracking-wider">
+            <span aria-hidden="true" className="size-2 animate-pulse rounded-full bg-white" />
+            AHORA
+          </span>
+          {minutesLeft !== null && <span className="font-semibold">{describeLeft(minutesLeft)}</span>}
+        </button>
       )}
-      <button type="button" aria-haspopup="dialog" onClick={onOpen} className="flex min-w-0 flex-1 cursor-pointer flex-col gap-0.5 text-left">
-        <span className={cn("text-base font-semibold", done && "text-muted line-through", skipped && "text-muted")}>{block.title}</span>
-        <span className="text-[13px] text-muted">
-          {block.time} – {block.end}
-          {highlighted && <span className="font-semibold text-accent"> · ahora</span>}
-          {skipped && " · hoy no"}
-          {block.extra && !skipped && " · solo hoy"}
-        </span>
-      </button>
-      <button
-        type="button"
-        aria-label={`Opciones de ${block.title}`}
-        aria-haspopup="dialog"
-        onClick={onOptions}
-        className="flex size-11 flex-none cursor-pointer items-center justify-center rounded-xl text-muted"
-      >
-        <Icon name="more" size={20} strokeWidth={3} />
-      </button>
     </div>
   );
+}
+
+/** "Quedan 25 min" / "Quedan 1 h 10 min" / "Termina ahora". */
+function describeLeft(minutes: number): string {
+  if (minutes <= 0) return "Termina ahora";
+  const h = Math.floor(minutes / 60);
+  const m = minutes % 60;
+  return `Quedan ${h > 0 ? `${h} h${m > 0 ? ` ${m} min` : ""}` : `${m} min`}`;
 }
