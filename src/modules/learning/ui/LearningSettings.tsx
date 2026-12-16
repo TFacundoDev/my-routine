@@ -103,7 +103,7 @@ export function LearningSettings() {
         {projects.map((p) => (
           <EditableRow key={p.id} label="Nombre del proyecto" value={p.name} onRename={(name) => actions.saveProject.mutate({ ...p, name })} onRemove={() => removeProject(p)} />
         ))}
-        <AddForm label="Proyecto nuevo" placeholder="Proyecto nuevo, ej. Juntada" onAdd={(name) => actions.addProject.mutate(name)} />
+        <AddForm label="Proyecto nuevo" placeholder="Proyecto nuevo, ej. mi primera app" onAdd={(name) => actions.addProject.mutate(name)} />
       </section>
     </div>
   );
