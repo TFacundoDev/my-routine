@@ -12,7 +12,11 @@ export function SyncBadge({ className }: { className?: string }) {
     status.phase === "syncing"
       ? { label: "Sincronizando…", tone: "bg-accent" }
       : status.phase === "offline"
-        ? { label: status.pending > 0 ? `Sin conexión · ${status.pending} sin subir` : "Sin conexión", tone: "bg-warn-ink" }
+        ? {
+            // Con internet pero sin respuesta: el servidor gratis se está despertando (tarda ~1 min). Lo anotado ya está guardado.
+            label: `${navigator.onLine ? "Esperando al servidor" : "Sin conexión"}${status.pending > 0 ? ` · ${status.pending} sin subir` : ""}`,
+            tone: "bg-warn-ink",
+          }
         : status.phase === "error"
           ? { label: "No se pudo sincronizar", tone: "bg-danger" }
           : status.pending > 0
