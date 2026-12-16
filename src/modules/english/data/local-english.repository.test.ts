@@ -21,8 +21,19 @@ describe("inglés (local)", () => {
 describe("actividades de inglés (local)", () => {
   beforeEach(() => setDbForTesting(new AppDatabase(`test-${crypto.randomUUID()}`)));
 
-  it("arranca con las de fábrica y editar el nombre no cambia su clave", async () => {
+  it("arranca sin actividades; las sugeridas se agregan a pedido y sin repetirse", async () => {
     const repo = new LocalEnglishRepository();
+    expect(await repo.activities()).toEqual([]);
+    await repo.addSuggestedActivities();
+    const count = (await repo.activities()).length;
+    expect(count).toBeGreaterThan(0);
+    await repo.addSuggestedActivities();
+    expect(await repo.activities()).toHaveLength(count);
+  });
+
+  it("editar el nombre de una actividad no cambia su clave", async () => {
+    const repo = new LocalEnglishRepository();
+    await repo.addSuggestedActivities();
     const [first] = await repo.activities();
     await repo.saveActivity({ ...first!, title: "Mi podcast favorito" });
     const edited = (await repo.activities()).find((a) => a.id === first!.id)!;

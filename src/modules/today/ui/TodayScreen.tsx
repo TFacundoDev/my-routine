@@ -283,6 +283,16 @@ export function TodayScreen() {
           </section>
         )}
 
+        {plan.length === 0 && (
+          <section className="flex flex-col gap-2 rounded-2xl bg-surface px-4 py-3.5">
+            <p className="text-[15px] font-semibold">{schedule.key === "weekend" ? "No armaste nada para el fin de semana." : "Todavía no armaste tu horario."}</p>
+            <p className="text-sm text-muted">Agregá los bloques de tu día (comidas, gym, inglés, estudio…) y acá los vas marcando.</p>
+            <Link href="/ajustes#schedule" className="self-start text-sm font-semibold text-accent">
+              Armar mi horario
+            </Link>
+          </section>
+        )}
+
         {plan.map((block) => (
           <BlockRow
             key={block.id}

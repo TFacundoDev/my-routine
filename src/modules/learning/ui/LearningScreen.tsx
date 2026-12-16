@@ -217,6 +217,7 @@ export function LearningScreen() {
           />
           {doingCard}
           <h2 className="mt-2 font-display text-xl font-bold">Temas</h2>
+          {topics.length === 0 && <p className="text-sm text-muted">Todavía no tenés temas. Agregalos en Ajustes → Aprendizaje.</p>}
           {topics.map((topic) => (
             <TopicCard
               key={topic.id}

@@ -3,6 +3,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useRef, useState } from "react";
 import { daysSince, InvalidBackupError, restoreBackupFromFile } from "@/shared/infrastructure/backup";
+import { env } from "@/shared/config/env";
 import { Button, Switch, useToast } from "@/shared/ui";
 import { useDownloadBackup, useLastBackupAt } from "../../application/use-backup";
 import { useSettings, useUpdateSettings } from "../../application/use-settings";
@@ -47,7 +48,11 @@ export function DataSection() {
     <div className="flex flex-col gap-2.5">
       <div className={`flex flex-col gap-0.5 rounded-xl px-3 py-2.5 ${lastBackupAt ? "bg-surface-muted" : "bg-warn-soft text-warn-ink"}`}>
         <p className="text-sm font-semibold">{describeLastBackup(lastBackupAt)}</p>
-        <p className="text-[13px] opacity-80">Tus datos están en este dispositivo. Guardá el archivo en Drive o mandátelo por WhatsApp.</p>
+        <p className="text-[13px] opacity-80">
+          {env.sync.enabled
+            ? "Tus datos se guardan en tu cuenta. El respaldo es una copia extra en un archivo."
+            : "Tus datos están en este dispositivo. Guardá el archivo en Drive o mandátelo por WhatsApp."}
+        </p>
       </div>
       <div className="grid gap-2 sm:grid-cols-2">
         <Button variant="primary" onClick={exportNow}>
@@ -88,6 +93,9 @@ export function DataSection() {
           onChange={(backupReminder) => update.mutate((s) => ({ ...s, backupReminder }))}
         />
       )}
+      <Button variant="link" className="self-start" onClick={() => update.mutate((s) => ({ ...s, onboarding: "pending" }))}>
+        Volver a ver la guía de primer uso
+      </Button>
     </div>
   );
 }

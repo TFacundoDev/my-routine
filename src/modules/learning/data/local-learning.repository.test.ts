@@ -6,6 +6,11 @@ import { LocalLearningRepository } from "./local-learning.repository";
 describe("aprendizaje del día (local)", () => {
   beforeEach(() => setDbForTesting(new AppDatabase(`test-${crypto.randomUUID()}`)));
 
+  it("una cuenta nueva no tiene temas ni proyectos de ejemplo", async () => {
+    const { topics, items, projects } = await new LocalLearningRepository().load();
+    expect([topics, items, projects]).toEqual([[], [], []]);
+  });
+
   it("lo anotado vale solo para ese día: al día siguiente arranca vacío", async () => {
     const repo = new LocalLearningRepository();
     const project = await repo.addProject("Juntada");
@@ -19,8 +24,9 @@ describe("aprendizaje del día (local)", () => {
 
   it("tocar de nuevo lo quita y el estado del concepto no cambia", async () => {
     const repo = new LocalLearningRepository();
-    const { topics, items } = await repo.load();
-    const item = items.find((i) => i.topicId === topics[0]!.id)!;
+    const topic = await repo.addTopic("Docker");
+    const item = await repo.addItem(topic.id, "Imágenes vs. contenedores");
+    const topics = [topic];
 
     await repo.toggleStudy("2026-12-16", "item", item.id);
     const [log] = await repo.studyDay("2026-12-16");

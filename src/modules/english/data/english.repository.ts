@@ -13,6 +13,7 @@ export interface EnglishRepository {
   restoreWord(id: string): Promise<void>;
   /** Actividades de práctica, incluidas las quitadas (tienen `deletedAt`). */
   activities(): Promise<Activity[]>;
+  addSuggestedActivities(): Promise<void>;
   addActivity(draft: Omit<ActivityDraft, "key">): Promise<Activity>;
   saveActivity(activity: Activity): Promise<Activity>;
   deleteActivity(id: string): Promise<void>;

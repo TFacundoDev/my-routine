@@ -6,15 +6,15 @@ import { LocalRoutineRepository } from "./local-routine.repository";
 describe("rutina (local)", () => {
   beforeEach(() => setDbForTesting(new AppDatabase(`test-${crypto.randomUUID()}`)));
 
-  it("sin cambios devuelve la rutina original; guardada, la propia; y se puede restaurar", async () => {
+  it("arranca vacía; guardada, la propia; y se puede reemplazar por la de ejemplo", async () => {
     const repo = new LocalRoutineRepository();
-    expect(await repo.days()).toEqual(WEEK_PLAN);
+    expect(await repo.days()).toEqual([]);
 
     const edited = WEEK_PLAN.map((d, i) => (i === 0 ? { ...d, focus: "Pecho" } : d));
     await repo.save(edited);
     expect((await repo.days())[0]?.focus).toBe("Pecho");
 
-    await repo.reset();
+    await repo.useExample();
     expect(await repo.days()).toEqual(WEEK_PLAN);
 
     await repo.save(edited);

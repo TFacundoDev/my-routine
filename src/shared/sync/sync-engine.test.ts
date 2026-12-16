@@ -2,7 +2,6 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { AppDatabase, setDbForTesting, type StoredRecord } from "../infrastructure/db";
 import { NATURAL_KEYS } from "./natural-keys";
 import type { PullResult, PushResult, SyncApi, SyncChange } from "./sync-api";
-import { SEED_KEYS } from "../infrastructure/meta";
 import { clearLocalData, SyncEngine } from "./sync-engine";
 
 /** Servidor de mentira con las mismas reglas que la API: gana el último modificado y las claves naturales. */
@@ -112,19 +111,6 @@ describe("sincronización", () => {
     await a.engine.syncNow();
     await b.engine.syncNow();
     expect((await b.db.dayLogs.toArray()).map((d) => d.id)).toEqual(["a"]);
-  });
-
-  it("al entrar a una cuenta con datos, no se vuelven a crear los datos de fábrica", async () => {
-    await server.push([{ type: "words", record: word("w1", "throughput", "2026-11-01T10:00:00.000Z") }]);
-    const b = device(server);
-    await b.engine.prepare();
-    for (const key of Object.values(SEED_KEYS)) expect((await b.db.meta.get(key))?.value).toBe(true);
-  });
-
-  it("con una cuenta vacía, los datos de fábrica se crean normalmente", async () => {
-    const a = device(server);
-    await a.engine.prepare();
-    for (const key of Object.values(SEED_KEYS)) expect(await a.db.meta.get(key)).toBeUndefined();
   });
 
   it("lo hecho en aprendizaje el mismo día en dos dispositivos queda una sola vez", async () => {

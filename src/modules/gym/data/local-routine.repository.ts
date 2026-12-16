@@ -1,4 +1,4 @@
-import { createEntity, softDelete, touch } from "@/shared/domain/entity";
+import { createEntity, touch } from "@/shared/domain/entity";
 import { LocalTable } from "@/shared/infrastructure/local-table";
 import { ROUTINE_ID, routineSchema, WEEK_PLAN, type DayPlan, type Routine } from "../domain/plan";
 import type { RoutineRepository } from "./routine.repository";
@@ -7,7 +7,7 @@ export class LocalRoutineRepository implements RoutineRepository {
   private readonly table = new LocalTable<Routine>("routines", routineSchema);
 
   async days(): Promise<DayPlan[]> {
-    return (await this.table.get(ROUTINE_ID))?.days ?? WEEK_PLAN;
+    return (await this.table.get(ROUTINE_ID))?.days ?? [];
   }
 
   async save(days: DayPlan[]): Promise<DayPlan[]> {
@@ -16,9 +16,7 @@ export class LocalRoutineRepository implements RoutineRepository {
     return (await this.table.put(next)).days;
   }
 
-  async reset(): Promise<DayPlan[]> {
-    const existing = await this.table.get(ROUTINE_ID);
-    if (existing) await this.table.put(softDelete(existing));
-    return WEEK_PLAN;
+  useExample(): Promise<DayPlan[]> {
+    return this.save(WEEK_PLAN);
   }
 }

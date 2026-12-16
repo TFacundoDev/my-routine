@@ -1,12 +1,9 @@
 import { createEntity, softDelete, touch } from "@/shared/domain/entity";
 import { getDb } from "@/shared/infrastructure/db";
 import { LocalTable } from "@/shared/infrastructure/local-table";
-import { readMeta, SEED_KEYS, writeMeta } from "@/shared/infrastructure/meta";
 import { activitySchema, DEFAULT_ACTIVITIES, type Activity, type ActivityDraft } from "../domain/activities";
 import { englishSessionSchema, wordSchema, type EnglishSession, type Word } from "../domain/english";
 import type { EnglishRepository } from "./english.repository";
-
-const ACTIVITIES_SEEDED_KEY = SEED_KEYS.englishActivities;
 
 export class LocalEnglishRepository implements EnglishRepository {
   private readonly sessions = new LocalTable<EnglishSession>("englishSessions", englishSessionSchema);
@@ -49,16 +46,17 @@ export class LocalEnglishRepository implements EnglishRepository {
     if (row) await getDb().words.put({ ...row, deletedAt: null, updatedAt: new Date().toISOString() });
   }
 
-  /** La primera vez, guarda las actividades de fábrica para poder editarlas. */
-  private async seedActivitiesOnce(): Promise<void> {
-    if (await readMeta<boolean>(ACTIVITIES_SEEDED_KEY)) return;
-    await writeMeta(ACTIVITIES_SEEDED_KEY, true);
-    await this.activityTable.putMany(DEFAULT_ACTIVITIES.map((a, position) => createEntity<Activity>({ ...a, position })));
+  async activities(): Promise<Activity[]> {
+    return (await this.activityTable.allIncludingDeleted()).sort((a, b) => a.position - b.position);
   }
 
-  async activities(): Promise<Activity[]> {
-    await this.seedActivitiesOnce();
-    return (await this.activityTable.allIncludingDeleted()).sort((a, b) => a.position - b.position);
+  /** Agrega las actividades sugeridas que todavía no estén (las quitadas se vuelven a agregar). */
+  async addSuggestedActivities(): Promise<void> {
+    const all = await this.activities();
+    const live = new Set(all.filter((a) => a.deletedAt === null).map((a) => a.key));
+    let position = all.reduce((max, a) => Math.max(max, a.position), -1);
+    const missing = DEFAULT_ACTIVITIES.filter((a) => !live.has(a.key));
+    await this.activityTable.putMany(missing.map((a) => createEntity<Activity>({ ...a, position: ++position })));
   }
 
   async addActivity(draft: Omit<ActivityDraft, "key">): Promise<Activity> {

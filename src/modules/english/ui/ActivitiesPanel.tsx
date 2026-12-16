@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { useToday } from "@/shared/hooks/use-today";
 import { useSettings } from "@/modules/settings";
@@ -33,7 +34,12 @@ export function ActivitiesPanel() {
         options={CATEGORIES.map((c) => ({ value: c.value, label: missing.has(c.value) ? c.label : `${c.label} ✓` }))}
       />
       {activities.filter((a) => a.category === category).length === 0 && (
-        <p className="px-0.5 py-3 text-sm text-muted">No tenés actividades de este tipo. Agregalas en Ajustes → Inglés.</p>
+        <p className="px-0.5 py-3 text-sm text-muted">
+          {activities.length === 0 ? "Todavía no tenés actividades para practicar." : "No tenés actividades de este tipo."}{" "}
+          <Link href="/ajustes#english" className="font-semibold text-accent">
+            Agregalas en Ajustes
+          </Link>
+        </p>
       )}
       {activities.filter((a) => a.category === category).map((activity) => {
         const done = day?.doneKeys.has(activity.key) ?? false;

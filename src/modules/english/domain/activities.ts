@@ -27,7 +27,7 @@ export const CATEGORIES: Array<{ value: ActivityCategory; label: string }> = [
   { value: "vocabulary", label: "Vocabulario" },
 ];
 
-/** Actividades con las que arranca la app (después se editan en Ajustes). */
+/** Actividades sugeridas: no se cargan solas, solo si el usuario las pide. */
 export const DEFAULT_ACTIVITIES: ActivityDraft[] = [
   { key: "tech-video", category: "listening", title: "Video o podcast de programación", minutes: 20, how: "Mirá un video técnico en inglés con subtítulos en inglés. Anotá con el + las palabras que no conocías.", why: "entender reuniones y tutoriales del trabajo" },
   { key: "series", category: "listening", title: "Serie con subtítulos en inglés", minutes: 25, how: "Un capítulo de algo que te guste, sin subtítulos en español.", why: "acostumbrar el oído a la velocidad real" },

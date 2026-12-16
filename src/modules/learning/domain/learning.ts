@@ -70,22 +70,3 @@ export function topicProgress(items: TopicItem[]): { learned: number; total: num
   return { learned: items.filter((i) => i.status === 2).length, total: items.length };
 }
 
-/** Temas de ejemplo para el primer uso (se pueden borrar o editar). */
-export const SEED_TOPICS: Array<{ name: string; items: Array<[string, ItemStatus]> }> = [
-  {
-    name: "Docker",
-    items: [["Qué problema resuelve", 0], ["Imágenes vs. contenedores", 0], ["Escribir un Dockerfile", 0], ["Volúmenes y redes", 0], ["docker compose", 0], ["Dockerizar Juntada", 0]],
-  },
-  {
-    name: "AWS",
-    items: [["Cuenta y alerta de gastos", 0], ["IAM: usuarios y permisos", 0], ["EC2", 0], ["S3", 0], ["RDS", 0], ["Desplegar una API", 0]],
-  },
-  {
-    name: "Arquitectura de software",
-    items: [["Capas vs. Clean Architecture", 0], ["Inyección de dependencias", 0], ["Patrón repositorio", 0], ["Escribir ADRs", 0]],
-  },
-  {
-    name: "Testing",
-    items: [["Tests unitarios con xUnit", 0], ["Mocks", 0], ["Tests de integración", 0], ["Vitest en Juntada", 0]],
-  },
-];

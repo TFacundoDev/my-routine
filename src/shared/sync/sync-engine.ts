@@ -1,5 +1,4 @@
 import { TABLES, type AppDatabase, type StoredRecord, type TableName } from "../infrastructure/db";
-import { SEED_KEYS } from "../infrastructure/meta";
 import { DIRTY, installDirtyTracking, isDirty, markRemote, withoutDirty } from "./dirty-tracking";
 import { NATURAL_KEYS } from "./natural-keys";
 import { OfflineError, UnauthorizedError, type SyncApi, type SyncChange } from "./sync-api";
@@ -76,8 +75,6 @@ export class SyncEngine {
         for (const name of TABLES) await this.db.table_(name).clear();
       });
       await this.writeMeta(META.cursor, 0);
-      // La cuenta ya trae sus temas y actividades: no se vuelven a crear los de fábrica.
-      for (const key of Object.values(SEED_KEYS)) await this.writeMeta(key, true);
     }
     await this.writeMeta(META.userId, userId);
     await this.writeMeta(META.ready, true);

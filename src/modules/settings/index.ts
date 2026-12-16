@@ -5,3 +5,7 @@ export { CLASS_DAYS, currentStage, isValidEnd, padTime, resolveEnds, stageBlocks
 export { useBackupReminder, useDownloadBackup } from "./application/use-backup";
 export { SettingsScreen, type SettingsSectionDef } from "./ui/SettingsScreen";
 export { THEME_STORAGE_KEY, ThemeSync } from "./ui/ThemeSync";
+/** Secciones de Ajustes que también usa la guía de primer uso. */
+export { CalendarSection } from "./ui/sections/CalendarSection";
+export { GoalsSection } from "./ui/sections/GoalsSection";
+export { ScheduleSection } from "./ui/sections/ScheduleSection";

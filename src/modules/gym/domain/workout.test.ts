@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { createEntity } from "@/shared/domain/entity";
-import { editExercise, findExercise, newExercise } from "./plan";
+import { editExercise, findExercise, newExercise, WEEK_PLAN } from "./plan";
 import { describeLastSession, isExerciseComplete, suggestWeight, type SetLog } from "./workout";
 
-const bench = findExercise("mon-bench")!;
+const bench = findExercise("mon-bench", WEEK_PLAN)!;
 
 const set = (setIndex: number, kg: number | null, reps: number | null, done = true): SetLog =>
   createEntity<SetLog>({ date: "2026-11-23", exerciseKey: bench.key, setIndex, kg, reps, done, performedAs: null });

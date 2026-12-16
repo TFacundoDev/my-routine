@@ -112,6 +112,11 @@ const settingsShape = baseEntitySchema.extend({
   profile: bodyProfileSchema.nullable().default(null),
   /** Versión del arreglo de etapas ya aplicado. Evita repetirlo (ej. volver a crear Cursada si la borrás). */
   stagesRevision: z.number().int().default(1),
+  /**
+   * Guía de primer uso: "pending" en una cuenta nueva hasta que se termina o se saltea.
+   * Las configuraciones guardadas antes de existir la guía no la muestran.
+   */
+  onboarding: z.enum(["pending", "done"]).default("done"),
 });
 
 /** Ids de las etapas que se crean al pasar del formato viejo. */
@@ -177,7 +182,8 @@ export const STAGES_REVISION = 2;
 
 /** Etapa "Cursada" de fábrica: un horario base para días de facultad. */
 export function cursadaStage(id: string = LEGACY_STAGE_IDS.classes): Stage {
-  const b = (key: string, time: string, title: string, kind: BlockKind, meal?: MealSlot): Block => (meal ? { id: `c-${key}`, time, title, kind, meal } : { id: `c-${key}`, time, title, kind });
+  const b = (key: string, time: string, title: string, kind: BlockKind, meal?: MealSlot): Block =>
+    meal ? { id: `c-${key}`, time, title, kind, meal } : { id: `c-${key}`, time, title, kind };
   return {
     id,
     name: "Cursada",
