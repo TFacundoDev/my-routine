@@ -6,14 +6,18 @@ import { useWorkoutSummary } from "@/modules/gym";
 import { choiceDetail, useMealChoices, hasChoice, type Meal } from "@/modules/nutrition";
 import { useSettings } from "@/modules/settings";
 import { cn } from "@/shared/lib/cn";
-import { Button, Icon, Sheet } from "@/shared/ui";
+import { Button, Icon, ProgressBar, Sheet } from "@/shared/ui";
 import type { PlannedBlock } from "../domain/day";
+import type { BlockProgress } from "./BlockRow";
 
 interface BlockDetailProps {
   block: PlannedBlock | null;
   date: string;
   done: boolean;
   skipped: boolean;
+  /** Avance de inglés o gym: cuánto llevás y qué falta. */
+  progress: BlockProgress | null;
+  tone: "accent" | "gym";
   current: boolean;
   /** Km anotados si el bloque es de correr y está hecho. */
   km: string | null;
@@ -25,7 +29,7 @@ interface BlockDetailProps {
 }
 
 /** Todo lo de un bloque de Hoy: estado, horario y lo que hiciste (comida, inglés, gym, km). */
-export function BlockDetail({ block, date, done, skipped, current, km, link, onClose, onToggle, onEdit }: BlockDetailProps) {
+export function BlockDetail({ block, date, done, skipped, current, progress, tone, km, link, onClose, onToggle, onEdit }: BlockDetailProps) {
   return (
     <Sheet open={block !== null} onClose={onClose} title={block?.title ?? ""}>
       {block && (
@@ -44,6 +48,19 @@ export function BlockDetail({ block, date, done, skipped, current, km, link, onC
             </span>
             {block.extra && <span className="rounded-full bg-bg px-2.5 py-1 font-semibold text-muted">Solo hoy</span>}
           </div>
+
+          {progress && !skipped && (
+            <section className="flex flex-col gap-1.5">
+              <div className="flex items-center gap-2">
+                <ProgressBar value={progress.value} max={progress.max} tone={tone} className="flex-1" label={`Avance de ${block.title}`} />
+                <span className="text-sm font-semibold tabular-nums">
+                  {progress.value}/{progress.max} {progress.unit}
+                </span>
+              </div>
+              {progress.note && <p className="text-[13px] text-muted">{progress.note}</p>}
+              {!progress.complete && <p className="text-[13px] text-muted">Se marca solo cuando lo completás.</p>}
+            </section>
+          )}
 
           {!skipped && <Content block={block} date={date} km={km} />}
 
@@ -81,12 +98,7 @@ function EnglishContent({ date }: { date: string }) {
   if (!day) return null;
   return (
     <section className="flex flex-col gap-2">
-      <div className="flex items-baseline justify-between">
-        <h3 className="text-[15px] font-semibold">Lo que hiciste</h3>
-        <span className="text-sm text-muted">
-          <strong className="text-ink">{day.minutes}</strong> de {day.goal} min
-        </span>
-      </div>
+      <h3 className="text-[15px] font-semibold">Lo que hiciste</h3>
       {day.done.length === 0 ? (
         <Empty text="Todavía no hiciste ninguna actividad." />
       ) : (
@@ -109,12 +121,7 @@ function GymContent({ date }: { date: string }) {
   const anyDone = workout.exercises.some((e) => e.sets.length > 0);
   return (
     <section className="flex flex-col gap-2">
-      <div className="flex items-baseline justify-between gap-2">
-        <h3 className="text-[15px] font-semibold">{workout.focus}</h3>
-        <span className="text-sm text-muted">
-          {workout.exercises.filter((e) => e.complete).length} de {workout.exercises.length} ejercicios
-        </span>
-      </div>
+      <h3 className="text-[15px] font-semibold">{workout.focus}</h3>
       {!anyDone && <Empty text="Todavía no anotaste ninguna serie." />}
       <ul className="flex flex-col divide-y divide-line-soft rounded-xl bg-bg">
         {workout.exercises.map((e) => (

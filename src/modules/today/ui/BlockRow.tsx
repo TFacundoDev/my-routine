@@ -1,6 +1,5 @@
-import Link from "next/link";
 import { cn } from "@/shared/lib/cn";
-import { CheckButton, Icon, ProgressBar } from "@/shared/ui";
+import { CheckButton, Icon } from "@/shared/ui";
 import type { PlannedBlock } from "../domain/day";
 
 export interface BlockProgress {
@@ -16,26 +15,23 @@ interface BlockRowProps {
   block: PlannedBlock;
   done: boolean;
   skipped: boolean;
-  /** Es la hora de este bloque: recién ahí se ve el detalle (avance, Ir). */
+  /** Es la hora de este bloque: se resalta el borde. */
   current: boolean;
-  progress: BlockProgress | null;
-  link: { href: string; tone: "accent" | "gym" } | null;
   onToggle: () => void;
   /** Tocar el bloque abre su detalle. */
   onOpen: () => void;
   onOptions: () => void;
 }
 
-export function BlockRow({ block, done, skipped, current, progress, link, onToggle, onOpen, onOptions }: BlockRowProps) {
-  const active = !done && !skipped;
-  // Fuera de su horario se ve solo el título y la hora; el detalle aparece cuando llega su hora.
-  const expanded = current && active;
+/** Tarjeta del bloque: solo nombre y horario. El avance y lo que falta se ven al tocarla. */
+export function BlockRow({ block, done, skipped, current, onToggle, onOpen, onOptions }: BlockRowProps) {
+  const highlighted = current && !done && !skipped;
   return (
     <div
       className={cn(
         "flex items-center gap-3 rounded-2xl border-2 py-3 pr-1.5 pl-3.5",
         skipped && "border-dashed border-line bg-transparent",
-        !skipped && (done ? "border-transparent bg-surface-muted" : current ? "border-accent bg-surface" : "border-transparent bg-surface"),
+        !skipped && (done ? "border-transparent bg-surface-muted" : highlighted ? "border-accent bg-surface" : "border-transparent bg-surface"),
       )}
     >
       {skipped ? (
@@ -44,35 +40,14 @@ export function BlockRow({ block, done, skipped, current, progress, link, onTogg
         <CheckButton checked={done} onToggle={onToggle} label={`${done ? "Desmarcar" : "Marcar"} ${block.title}`} />
       )}
       <button type="button" aria-haspopup="dialog" onClick={onOpen} className="flex min-w-0 flex-1 cursor-pointer flex-col gap-0.5 text-left">
-        {expanded && <span className="text-[11px] font-bold tracking-wider text-accent">AHORA</span>}
         <span className={cn("text-base font-semibold", done && "text-muted line-through", skipped && "text-muted")}>{block.title}</span>
         <span className="text-[13px] text-muted">
           {block.time} – {block.end}
+          {highlighted && <span className="font-semibold text-accent"> · ahora</span>}
           {skipped && " · hoy no"}
           {block.extra && !skipped && " · solo hoy"}
-          {progress && expanded && " · se marca solo al completarlo"}
         </span>
-        {progress && expanded && (
-          <span className="mt-1 flex items-center gap-2">
-            <ProgressBar value={progress.value} max={progress.max} tone={link?.tone ?? "accent"} className="flex-1" label={`Avance de ${block.title}`} />
-            <span className="text-xs font-semibold">
-              {progress.value}/{progress.max} {progress.unit}
-            </span>
-          </span>
-        )}
-        {progress?.note && expanded && <span className="text-xs text-muted">{progress.note}</span>}
       </button>
-      {link && expanded && (
-        <Link
-          href={link.href}
-          className={cn(
-            "rounded-xl px-3.5 py-3 text-[13px] font-semibold",
-            link.tone === "gym" ? "bg-gym-soft text-gym-ink" : "bg-accent-soft text-accent-ink",
-          )}
-        >
-          Ir
-        </Link>
-      )}
       <button
         type="button"
         aria-label={`Opciones de ${block.title}`}
