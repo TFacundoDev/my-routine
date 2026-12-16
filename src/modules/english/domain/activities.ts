@@ -48,6 +48,8 @@ export interface EnglishDay {
   goal: number;
   /** Tipos de práctica que todavía no se hicieron hoy. */
   missing: ActivityCategory[];
+  /** Tipos de práctica con al menos una actividad hecha hoy. */
+  doneCategories: ReadonlySet<ActivityCategory>;
   /** Cumplido: llegó a la meta de minutos e hizo al menos una actividad de cada tipo. */
   complete: boolean;
   /** Actividades ya hechas hoy. */
@@ -79,6 +81,7 @@ export function englishDay(
     minutes,
     goal,
     missing,
+    doneCategories: new Set([...done].filter((c): c is ActivityCategory => c !== undefined)),
     complete: minutes >= goal && missing.length === 0,
     doneKeys: new Set(sessions.map((s) => s.activityKey)),
     done: [...byKey.values()],

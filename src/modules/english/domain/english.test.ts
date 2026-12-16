@@ -52,6 +52,14 @@ describe("inglés del día", () => {
     expect(day.done.every((a) => a.title.length > 0)).toBe(true);
   });
 
+  it("solo marca como hechos los tipos que practicaste, aunque no tengas actividades", () => {
+    expect([...englishDay([s("series", 25)], 60, activities).doneCategories]).toEqual(["listening"]);
+    const empty = englishDay([], 30, []);
+    expect(empty.missing).toEqual([]);
+    expect(empty.doneCategories.size).toBe(0);
+    expect(empty.complete).toBe(false);
+  });
+
   it("si quitás todas las actividades de un tipo, ese tipo deja de faltar", () => {
     const sinHablar = activities.map((a) => (a.category === "speaking" ? { ...a, deletedAt: "2026-12-16T00:00:00.000Z" } : a));
     const day = englishDay([s("series", 40), s("practice-words", 20)], 60, sinHablar);

@@ -16,7 +16,7 @@ export function ActivitiesPanel() {
   const { data: settings } = useSettings();
   const goal = settings?.goals.englishMinutes ?? 60;
   const day = useEnglishDay(date, goal);
-  const missing = new Set(day?.missing ?? CATEGORIES.map((c) => c.value));
+  const doneCategories = day?.doneCategories ?? new Set<ActivityCategory>();
   const toggleEnglish = useToggleEnglish();
   const activities = useActivities() ?? [];
   const [category, setCategory] = useState<ActivityCategory>("speaking");
@@ -31,7 +31,7 @@ export function ActivitiesPanel() {
           setCategory(c);
           setOpen(null);
         }}
-        options={CATEGORIES.map((c) => ({ value: c.value, label: missing.has(c.value) ? c.label : `${c.label} ✓` }))}
+        options={CATEGORIES.map((c) => ({ value: c.value, label: doneCategories.has(c.value) ? `${c.label} ✓` : c.label }))}
       />
       {activities.filter((a) => a.category === category).length === 0 && (
         <p className="px-0.5 py-3 text-sm text-muted">
