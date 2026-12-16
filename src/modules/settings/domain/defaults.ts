@@ -5,6 +5,9 @@ const block = (id: string, time: string, title: string, kind: Block["kind"]): Bl
   return meal ? { id, time, title, kind, meal } : { id, time, title, kind };
 };
 
+/** Id de la etapa "Libre" que viene de fábrica. */
+export const FREE_STAGE_ID = "00000000-0000-4000-8000-000000000005";
+
 export function defaultSettings(now: Date = new Date()): Settings {
   const iso = now.toISOString();
   return {
@@ -43,25 +46,37 @@ export function defaultSettings(now: Date = new Date()): Settings {
         week: emptyWeek(),
       },
       {
-        id: LEGACY_STAGE_IDS.semester,
-        name: "Fin de año",
+        id: LEGACY_STAGE_IDS.classes,
+        name: "Cursada",
         perDay: false,
         week: emptyWeek(),
         blocks: [
-          block("s-breakfast", "7:00", "Desayuno", "meal"),
-          block("s-english", "7:30", "Inglés", "english"),
-          block("s-bootcamp", "8:00", "Bootcamp", "generic"),
-          block("s-lunch", "12:30", "Almuerzo", "meal"),
-          block("s-study", "14:30", "Métodos", "study"),
-          block("s-snack", "15:45", "Merienda", "meal"),
-          block("s-dad", "16:00", "Ayudar a papá", "generic"),
-          block("s-gym", "19:15", "Gym", "gym"),
-          block("s-dinner", "21:00", "Cena y postre", "meal"),
-          block("s-class", "22:00", "Clase grabada", "study"),
+          block("c-breakfast", "7:00", "Desayuno", "meal"),
+          block("c-english", "7:30", "Inglés", "english"),
+          block("c-class", "8:00", "Facultad", "study"),
+          block("c-lunch", "12:30", "Almuerzo", "meal"),
+          block("c-study", "14:30", "Estudiar", "study"),
+          block("c-snack", "15:45", "Merienda", "meal"),
+          block("c-dad", "16:00", "Ayudar a papá", "generic"),
+          block("c-gym", "19:15", "Gym", "gym"),
+          block("c-dinner", "21:00", "Cena y postre", "meal"),
+        ],
+      },
+      {
+        // Etapa comodín: para armar lo que quieras (viaje, finales, un mes especial…).
+        id: FREE_STAGE_ID,
+        name: "Libre",
+        perDay: false,
+        week: emptyWeek(),
+        blocks: [
+          block("l-breakfast", "8:00", "Desayuno", "meal"),
+          block("l-lunch", "13:00", "Almuerzo", "meal"),
+          block("l-snack", "17:00", "Merienda", "meal"),
+          block("l-dinner", "21:00", "Cena", "meal"),
         ],
       },
     ],
-    activeStageId: LEGACY_STAGE_IDS.semester,
+    activeStageId: LEGACY_STAGE_IDS.vacation,
     calendar: {
       milestones: [
         { date: "2026-12-14", label: "Entrega del bootcamp" },
