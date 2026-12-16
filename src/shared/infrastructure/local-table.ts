@@ -35,6 +35,11 @@ export class LocalTable<T extends BaseEntity> {
     return this.parse(await this.table.toArray());
   }
 
+  /** Todos, incluidos los borrados lógicamente (para mostrar nombres en el historial). */
+  async allIncludingDeleted(): Promise<T[]> {
+    return this.parse(await this.table.toArray(), true);
+  }
+
   async get(id: string): Promise<T | undefined> {
     const row = await this.table.get(id);
     return row ? this.parse([row])[0] : undefined;

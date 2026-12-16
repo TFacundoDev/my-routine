@@ -16,8 +16,10 @@ const paths = {
   chevronLeft: "M15 6l-6 6 6 6",
   chevronRight: "M9 6l6 6-6 6",
   inbox: "M4 13l2.5-8h11L20 13v6H4z|M4 13h5l1 2h4l1-2h5",
+  folder: "M3 6a1 1 0 0 1 1-1h5l2 2h9a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z",
   swap: "M7 4l-3 3 3 3M4 7h12M17 20l3-3-3-3M20 17H8",
   more: "M5 12h.01M12 12h.01M19 12h.01",
+  tip: "M9 18h6M10 21h4|M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z",
   edit: "M4 20h4L19 9l-4-4L4 16v4zM14 6l4 4",
   grip: "M9 6h.01M15 6h.01M9 12h.01M15 12h.01M9 18h.01M15 18h.01",
 } as const;

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Button, ChipGroup, useToast, useConfirm } from "@/shared/ui";
+import { Button, ChipGroup } from "@/shared/ui";
 import { useWordMutations, useWords } from "../application/use-english";
 import { practiceQueue, wordStatus, type Word, type WordStatus } from "../domain/english";
 import { PracticeCard } from "./PracticeCard";
@@ -21,10 +21,8 @@ interface WordsPanelProps {
 
 /** Vocabulario propio: completar, repasar y practicar con tarjetas. */
 export function WordsPanel({ filter, onFilterChange, onAdd }: WordsPanelProps) {
-  const toast = useToast();
-  const confirm = useConfirm();
   const { data: words = [] } = useWords();
-  const { save, remove, restore } = useWordMutations();
+  const { save } = useWordMutations();
   const [openWord, setOpenWord] = useState<string | null>(null);
   const [draft, setDraft] = useState("");
   // La lista se congela al empezar: marcar "La sabía" no debe reordenar las tarjetas.
@@ -93,19 +91,7 @@ export function WordsPanel({ filter, onFilterChange, onAdd }: WordsPanelProps) {
         <p className="px-0.5 py-3 text-sm text-muted">{filter === "pending" ? "Nada pendiente." : filter === "review" ? "Nada para repasar." : "Todavía no aprendiste ninguna."}</p>
       ) : (
         filtered.map((w) => (
-          <WordItem
-            key={w.id}
-            word={w}
-            open={openWord === w.id}
-            onToggle={() => setOpenWord((id) => (id === w.id ? null : w.id))}
-            onSave={(next) => save.mutate(next)}
-            onDiscard={async () => {
-              if (!(await confirm({ title: `¿Descartar «${w.word}»?`, message: "Se borra de tus palabras.", confirmLabel: "Descartar" }))) return;
-              remove.mutate(w.id);
-              setOpenWord(null);
-              toast.showUndo(`«${w.word}» descartada`, () => restore.mutate(w.id));
-            }}
-          />
+          <WordItem key={w.id} word={w} open={openWord === w.id} onToggle={() => setOpenWord((id) => (id === w.id ? null : w.id))} onSave={(next) => save.mutate(next)} />
         ))
       )}
     </div>

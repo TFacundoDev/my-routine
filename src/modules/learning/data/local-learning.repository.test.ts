@@ -1,0 +1,33 @@
+import { beforeEach, describe, expect, it } from "vitest";
+import { AppDatabase, setDbForTesting } from "@/shared/infrastructure/db";
+import { describeStudyLog } from "../domain/learning";
+import { LocalLearningRepository } from "./local-learning.repository";
+
+describe("aprendizaje del día (local)", () => {
+  beforeEach(() => setDbForTesting(new AppDatabase(`test-${crypto.randomUUID()}`)));
+
+  it("lo anotado vale solo para ese día: al día siguiente arranca vacío", async () => {
+    const repo = new LocalLearningRepository();
+    const project = await repo.addProject("Juntada");
+    await repo.toggleStudy("2026-12-16", "project", project.id);
+
+    expect(await repo.studyDay("2026-12-16")).toHaveLength(1);
+    expect(await repo.studyDay("2026-12-17")).toHaveLength(0);
+    // El proyecto sigue en la lista.
+    expect((await repo.load()).projects.map((p) => p.name)).toEqual(["Juntada"]);
+  });
+
+  it("tocar de nuevo lo quita y el estado del concepto no cambia", async () => {
+    const repo = new LocalLearningRepository();
+    const { topics, items } = await repo.load();
+    const item = items.find((i) => i.topicId === topics[0]!.id)!;
+
+    await repo.toggleStudy("2026-12-16", "item", item.id);
+    const [log] = await repo.studyDay("2026-12-16");
+    expect(describeStudyLog(log!, await repo.load())).toEqual({ title: item.title, context: `Tema · ${topics[0]!.name}` });
+
+    await repo.toggleStudy("2026-12-16", "item", item.id);
+    expect(await repo.studyDay("2026-12-16")).toHaveLength(0);
+    expect((await repo.load()).items.find((i) => i.id === item.id)?.status).toBe(item.status);
+  });
+});

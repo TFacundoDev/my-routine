@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { currentStage, inferBlockKind, isValidEnd, LEGACY_STAGE_IDS, nextBlockTime, resolveEnds, settingsSchema, sortBlocks, swapBlockTimes, unpadTime, type Block } from "./settings";
+import { currentStage, blockSchema, upgradeStages, STAGES_REVISION, inferBlockKind, inferMealSlot, isValidEnd, LEGACY_STAGE_IDS, nextBlockTime, resolveEnds, settingsSchema, sortBlocks, swapBlockTimes, unpadTime, type Block } from "./settings";
 import { defaultSettings } from "./defaults";
 
 describe("tipo de bloque por nombre", () => {
@@ -81,5 +81,45 @@ describe("paso al formato de etapas", () => {
   it("los ajustes ya nuevos no cambian", () => {
     const fresh = defaultSettings();
     expect(settingsSchema.parse(fresh)).toEqual(fresh);
+  });
+});
+
+describe("acción elegida del bloque", () => {
+  it("un bloque de trabajo guardado antes queda sin acción", () => {
+    expect(blockSchema.parse({ id: "a", time: "8:00", title: "Bootcamp", kind: "work" }).kind).toBe("generic");
+  });
+
+  it("a las comidas guardadas antes se les fija cuál comida es por su nombre", () => {
+    expect(blockSchema.parse({ id: "a", time: "21:00", title: "Cena y postre", kind: "meal" }).meal).toBe("dinner");
+  });
+
+  it("la comida elegida se respeta aunque el nombre diga otra cosa", () => {
+    expect(blockSchema.parse({ id: "a", time: "21:00", title: "Comida fuerte", kind: "meal", meal: "lunch" }).meal).toBe("lunch");
+  });
+
+  it("reconoce comidas y estudio en el nombre solo como sugerencia", () => {
+    expect(inferMealSlot("Merienda")).toBe("snack");
+    expect(inferMealSlot("Pecho y espalda")).toBeNull();
+    expect(inferBlockKind("Estudiar Métodos")).toBe("study");
+  });
+});
+
+describe("arreglo de etapas (una sola vez)", () => {
+  const stage = (id: string, name: string) => ({ id, name, perDay: false, blocks: [], week: [[], [], [], [], [], []] });
+
+  it("renombra Fin de año a Libre y agrega Cursada si falta", () => {
+    const out = upgradeStages({ stages: [stage("v", "Vacaciones"), stage("f", "Fin de año")] }) as { stages: Array<{ name: string }>; stagesRevision: number };
+    expect(out.stages.map((s) => s.name)).toEqual(["Vacaciones", "Libre", "Cursada"]);
+    expect(out.stagesRevision).toBe(STAGES_REVISION);
+  });
+
+  it("no toca nada si ya se aplicó (borrar Cursada después no la vuelve a crear)", () => {
+    const raw = { stages: [stage("v", "Vacaciones")], stagesRevision: STAGES_REVISION };
+    expect(upgradeStages(raw)).toBe(raw);
+  });
+
+  it("la configuración de fábrica ya viene arreglada", () => {
+    const parsed = settingsSchema.parse(defaultSettings());
+    expect(parsed.stages.map((s) => s.name)).toEqual(["Vacaciones", "Cursada", "Libre"]);
   });
 });

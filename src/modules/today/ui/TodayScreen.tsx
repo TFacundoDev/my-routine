@@ -3,8 +3,9 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { categoryLabel, useEnglishDay } from "@/modules/english";
+import { useStudyDay } from "@/modules/learning";
 import { useWorkoutProgress } from "@/modules/gym";
-import { hasChoice, MealPicker, mealFromTitle, useMealChoices, type Meal } from "@/modules/nutrition";
+import { hasChoice, MealPicker, useMealChoices, type Meal } from "@/modules/nutrition";
 import { currentStage, isValidEnd, padTime, unpadTime, useBackupReminder, useDownloadBackup, useSettings, useUpdateSettings, type BlockKind } from "@/modules/settings";
 import { useNow } from "@/shared/hooks/use-now";
 import { formatClock, formatDayShort, minutesOfDay, todayKey } from "@/shared/lib/dates";
@@ -46,6 +47,7 @@ export function TodayScreen() {
   const updateDay = useUpdateDay(date);
   const workout = useWorkoutProgress(date);
   const english = useEnglishDay(date, settings?.goals.englishMinutes ?? 60);
+  const study = useStudyDay(date);
   const { data: mealChoices = [] } = useMealChoices(date);
   const [mealFor, setMealFor] = useState<Meal | null>(null);
   const backup = useBackupReminder();
@@ -80,12 +82,13 @@ export function TodayScreen() {
     return null;
   };
   // Las comidas se marcan solas cuando anotás qué comiste.
-  const mealOf = (block: PlannedBlock): Meal | null => (block.kind === "meal" ? mealFromTitle(block.title) : null);
+  const mealOf = (block: PlannedBlock): Meal | null => (block.kind === "meal" ? block.meal : null);
   const mealChoice = (block: PlannedBlock) => {
     const meal = mealOf(block);
     return meal ? mealChoices.find((c) => c.meal === meal && hasChoice(c)) : undefined;
   };
-  const autoDone = new Set(counted.filter((b) => progressFor(b.kind)?.complete || mealChoice(b)).map((b) => b.id));
+  // Se marcan solos: inglés y gym al completarse, comidas al elegir y aprendizaje al anotar qué hiciste.
+  const autoDone = new Set(counted.filter((b) => progressFor(b.kind)?.complete || mealChoice(b) || (b.kind === "study" && study?.done)).map((b) => b.id));
   const manualDone = new Set(log?.doneBlockIds ?? []);
   const doneCount = counted.filter((b) => isBlockDone(b, manualDone, autoDone)).length;
   const total = counted.length;
@@ -238,19 +241,17 @@ export function TodayScreen() {
         {upcoming.length > 0 && (
           <ul id="upcoming-dates" aria-label="Próximas fechas" className={cn("mt-1 flex-col gap-1.5 rounded-2xl bg-surface p-3 lg:flex lg:bg-bg", datesOpen ? "flex" : "hidden")}>
             {upcoming.map((m) => (
-              <li key={`${m.date}-${m.label}`} className="flex items-baseline justify-between gap-3 text-sm">
-                <span className="min-w-0">
-                  <span className="mr-2 text-muted">{formatDayShort(m.date)}</span>
-                  {m.label}
+              <li key={`${m.date}-${m.time}-${m.label}`} className="flex flex-col gap-0.5 text-sm">
+                <span className="flex items-baseline justify-between gap-3">
+                  <span className="text-muted">
+                    {formatDayShort(m.date)}
+                    {m.time && ` · ${m.time} h`}
+                  </span>
+                  <span className="flex-none text-[13px] font-semibold text-muted">{describeDaysLeft(m.days)}</span>
                 </span>
-                <span className="flex-none text-[13px] font-semibold text-muted">{describeDaysLeft(m.days)}</span>
+                <span className="min-w-0">{m.label}</span>
               </li>
             ))}
-            <li>
-              <Link href="/ajustes" className="text-[13px] text-accent">
-                Editar fechas en Ajustes
-              </Link>
-            </li>
           </ul>
         )}
       </div>
@@ -289,8 +290,6 @@ export function TodayScreen() {
             done={!skipped.has(block.id) && isBlockDone(block, manualDone, autoDone)}
             skipped={skipped.has(block.id)}
             current={block.id === current}
-            progress={progressFor(block.kind)}
-            link={LINKS[block.kind] ?? null}
             onToggle={() => toggle(block)}
             onOpen={() => setDetailFor(block)}
             onOptions={() => setOptionsFor(block)}
@@ -378,7 +377,7 @@ export function TodayScreen() {
         const block = plan.find((b) => b.id === detailId) ?? null;
         const isDone = block ? !skipped.has(block.id) && isBlockDone(block, manualDone, autoDone) : false;
         const linkTarget = block ? LINKS[block.kind] : undefined;
-        const meal = block && block.kind === "meal" ? mealFromTitle(block.title) : null;
+        const meal = block ? mealOf(block) : null;
         return (
           <BlockDetail
             block={block}
@@ -386,6 +385,8 @@ export function TodayScreen() {
             done={isDone}
             skipped={block ? skipped.has(block.id) : false}
             current={block?.id === current}
+            progress={block ? progressFor(block.kind) : null}
+            tone={linkTarget?.tone ?? "accent"}
             km={block?.kind === "run" && block && manualDone.has(block.id) ? formatKm(log.runKm ?? settings.goals.runKm) : null}
             link={linkTarget ? { href: linkTarget.href, label: block?.kind === "gym" ? "Ir a Gym" : "Ir a Inglés" } : null}
             onClose={() => setDetailFor(null)}

@@ -1,22 +1,23 @@
 "use client";
 
 import { useState } from "react";
+import { useToday } from "@/shared/hooks/use-today";
 import { useSettings } from "@/modules/settings";
-import { todayKey } from "@/shared/lib/dates";
 import { cn } from "@/shared/lib/cn";
 import { CheckButton, ChipGroup, Disclosure, useToast } from "@/shared/ui";
-import { useEnglishDay, useToggleEnglish } from "../application/use-english";
-import { ACTIVITIES, CATEGORIES, type ActivityCategory } from "../domain/activities";
+import { useActivities, useEnglishDay, useToggleEnglish } from "../application/use-english";
+import { CATEGORIES, type ActivityCategory } from "../domain/activities";
 
 /** Actividades para practicar, filtradas por tipo. El tipo ya hecho hoy lleva una marca. */
 export function ActivitiesPanel() {
-  const date = todayKey();
+  const date = useToday();
   const toast = useToast();
   const { data: settings } = useSettings();
   const goal = settings?.goals.englishMinutes ?? 60;
   const day = useEnglishDay(date, goal);
   const missing = new Set(day?.missing ?? CATEGORIES.map((c) => c.value));
   const toggleEnglish = useToggleEnglish();
+  const activities = useActivities() ?? [];
   const [category, setCategory] = useState<ActivityCategory>("speaking");
   const [open, setOpen] = useState<string | null>(null);
 
@@ -31,7 +32,10 @@ export function ActivitiesPanel() {
         }}
         options={CATEGORIES.map((c) => ({ value: c.value, label: missing.has(c.value) ? c.label : `${c.label} ✓` }))}
       />
-      {ACTIVITIES.filter((a) => a.category === category).map((activity) => {
+      {activities.filter((a) => a.category === category).length === 0 && (
+        <p className="px-0.5 py-3 text-sm text-muted">No tenés actividades de este tipo. Agregalas en Ajustes → Inglés.</p>
+      )}
+      {activities.filter((a) => a.category === category).map((activity) => {
         const done = day?.doneKeys.has(activity.key) ?? false;
         return (
           <Disclosure
@@ -68,8 +72,9 @@ export function ActivitiesPanel() {
             }
           >
             <div className="flex flex-col gap-2">
-              <p className="text-sm">{activity.how}</p>
-              <p className="rounded-xl bg-accent-soft px-2.5 py-2 text-[13px] text-accent-ink">Para qué: {activity.why}</p>
+              {activity.how && <p className="text-sm">{activity.how}</p>}
+              {activity.why && <p className="rounded-xl bg-accent-soft px-2.5 py-2 text-[13px] text-accent-ink">Para qué: {activity.why}</p>}
+              {!activity.how && !activity.why && <p className="text-sm text-muted">Sin descripción.</p>}
             </div>
           </Disclosure>
         );

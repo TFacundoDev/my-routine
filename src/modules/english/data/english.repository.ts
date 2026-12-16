@@ -1,3 +1,4 @@
+import type { Activity, ActivityDraft } from "../domain/activities";
 import type { EnglishSession, Word } from "../domain/english";
 
 export interface EnglishRepository {
@@ -10,4 +11,10 @@ export interface EnglishRepository {
   addWord(text: string): Promise<Word>;
   deleteWord(id: string): Promise<void>;
   restoreWord(id: string): Promise<void>;
+  /** Actividades de práctica, incluidas las quitadas (tienen `deletedAt`). */
+  activities(): Promise<Activity[]>;
+  addActivity(draft: Omit<ActivityDraft, "key">): Promise<Activity>;
+  saveActivity(activity: Activity): Promise<Activity>;
+  deleteActivity(id: string): Promise<void>;
+  restoreActivity(id: string): Promise<void>;
 }

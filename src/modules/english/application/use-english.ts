@@ -2,14 +2,38 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { getEnglishRepository } from "../data";
-import { englishDay, type EnglishDay } from "../domain/activities";
+import { englishDay, type Activity, type ActivityDraft, type EnglishDay } from "../domain/activities";
 import { minutesOn, type Word } from "../domain/english";
 
 export const englishKeys = {
   all: ["english"] as const,
   sessions: (from: string, to: string) => ["english", "sessions", from, to] as const,
   words: () => ["english", "words"] as const,
+  activities: () => ["english", "activities"] as const,
 };
+
+/** Todas las actividades, incluidas las quitadas (sirven para nombrar lo ya hecho). */
+export function useAllActivities() {
+  return useQuery({ queryKey: englishKeys.activities(), queryFn: () => getEnglishRepository().activities() });
+}
+
+/** Actividades vigentes, para practicar y editar. */
+export function useActivities(): Activity[] | undefined {
+  const { data } = useAllActivities();
+  return data?.filter((a) => a.deletedAt === null);
+}
+
+export function useActivityMutations() {
+  const client = useQueryClient();
+  const refresh = () => client.invalidateQueries({ queryKey: englishKeys.activities() });
+  const repo = getEnglishRepository;
+  return {
+    add: useMutation({ mutationFn: (draft: Omit<ActivityDraft, "key">) => repo().addActivity(draft), onSuccess: refresh }),
+    save: useMutation({ mutationFn: (activity: Activity) => repo().saveActivity(activity), onSuccess: refresh }),
+    remove: useMutation({ mutationFn: (id: string) => repo().deleteActivity(id), onSuccess: refresh }),
+    restore: useMutation({ mutationFn: (id: string) => repo().restoreActivity(id), onSuccess: refresh }),
+  };
+}
 
 export function useEnglishMinutesBetween(from: string, to: string): number | undefined {
   const { data } = useQuery({
@@ -25,7 +49,8 @@ export function useEnglishDay(date: string, goal: number): EnglishDay | undefine
     queryKey: englishKeys.sessions(date, date),
     queryFn: () => getEnglishRepository().sessionsBetween(date, date),
   });
-  return data ? englishDay(data, goal) : undefined;
+  const { data: activities } = useAllActivities();
+  return data && activities ? englishDay(data, goal, activities) : undefined;
 }
 
 /** Marca o desmarca una actividad de inglés del día. */

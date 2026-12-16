@@ -2,21 +2,49 @@ import { z } from "zod";
 import { baseEntitySchema } from "@/shared/domain/entity";
 import { timeToMinutes } from "@/shared/lib/dates";
 
-/** Qué representa un bloque del día. Define si se completa solo (inglés, gym) y a qué pestaña lleva. */
-export const blockKindSchema = z.enum(["meal", "english", "gym", "run", "study", "work", "generic"]);
+/**
+ * La acción de un bloque: qué hace en Hoy (abrir el gym, inglés, elegir comida, anotar km…).
+ * Se elige a mano y no depende del nombre. "generic" = sin acción, solo recordatorio.
+ */
+export const blockKindSchema = z.enum(["meal", "english", "gym", "run", "study", "generic"]);
 export type BlockKind = z.infer<typeof blockKindSchema>;
+
+/** Qué comida es un bloque de comida. Mismos valores que el módulo de comida. */
+export const mealSlotSchema = z.enum(["breakfast", "lunch", "snack", "dinner", "dessert"]);
+export type MealSlot = z.infer<typeof mealSlotSchema>;
 
 const timeSchema = z.string().regex(/^\d{1,2}:\d{2}$/);
 
-export const blockSchema = z.object({
+const blockShape = z.object({
   id: z.string().min(1),
   time: timeSchema,
   /** Hora de fin. Sin ella, el bloque termina cuando empieza el siguiente. */
   end: timeSchema.optional(),
+  /** Nombre libre: no cambia lo que hace el bloque. */
   title: z.string().min(1),
   kind: blockKindSchema,
+  /** Solo en bloques de comida: cuál de las comidas del día es. */
+  meal: mealSlotSchema.optional(),
 });
-export type Block = z.infer<typeof blockSchema>;
+
+/**
+ * Pasa los bloques guardados antes de poder elegir la acción:
+ * - "Trabajo" ya no existe como acción: queda sin acción.
+ * - A las comidas se les fija cuál comida es, según el nombre que tenían.
+ */
+export function upgradeLegacyBlock(raw: unknown): unknown {
+  if (typeof raw !== "object" || raw === null || Array.isArray(raw)) return raw;
+  const b = raw as Record<string, unknown>;
+  if (b.kind === "work") return { ...b, kind: "generic" };
+  if (b.kind === "meal" && b.meal === undefined && typeof b.title === "string") {
+    const meal = inferMealSlot(b.title);
+    return meal ? { ...b, meal } : b;
+  }
+  return b;
+}
+
+export const blockSchema = z.preprocess(upgradeLegacyBlock, blockShape);
+export type Block = z.infer<typeof blockShape>;
 
 /** Días con horario propio en la cursada: lunes (0) a sábado (5). */
 export const CLASS_DAYS = ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"] as const;
@@ -40,6 +68,8 @@ export type Stage = z.infer<typeof stageSchema>;
 
 export const milestoneSchema = z.object({
   date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  /** Hora opcional (ej. el horario de un final). */
+  time: timeSchema.optional(),
   label: z.string().min(1),
 });
 export type Milestone = z.infer<typeof milestoneSchema>;
@@ -80,6 +110,8 @@ const settingsShape = baseEntitySchema.extend({
   hiddenFoods: z.array(z.string()),
   backupReminder: z.boolean(),
   profile: bodyProfileSchema.nullable().default(null),
+  /** Versión del arreglo de etapas ya aplicado. Evita repetirlo (ej. volver a crear Cursada si la borrás). */
+  stagesRevision: z.number().int().default(1),
 });
 
 /** Ids de las etapas que se crean al pasar del formato viejo. */
@@ -140,25 +172,81 @@ export function stageBlocks(stage: Stage, weekday: number): Block[] {
   return stage.perDay ? (stage.week[weekday] ?? []) : weekday < 5 ? stage.blocks : [];
 }
 
-export const settingsSchema = z.preprocess((raw) => upgradeLegacySettings(raw), settingsShape);
+/** Última versión del arreglo de etapas. Las configuraciones nuevas ya nacen con ella. */
+export const STAGES_REVISION = 2;
+
+/** Etapa "Cursada" de fábrica: un horario base para días de facultad. */
+export function cursadaStage(id: string = LEGACY_STAGE_IDS.classes): Stage {
+  const b = (key: string, time: string, title: string, kind: BlockKind, meal?: MealSlot): Block => (meal ? { id: `c-${key}`, time, title, kind, meal } : { id: `c-${key}`, time, title, kind });
+  return {
+    id,
+    name: "Cursada",
+    perDay: false,
+    week: emptyWeek(),
+    blocks: [
+      b("breakfast", "7:00", "Desayuno", "meal", "breakfast"),
+      b("english", "7:30", "Inglés", "english"),
+      b("class", "8:00", "Facultad", "study"),
+      b("lunch", "12:30", "Almuerzo", "meal", "lunch"),
+      b("study", "14:30", "Estudiar", "study"),
+      b("snack", "15:45", "Merienda", "meal", "snack"),
+      b("dad", "16:00", "Ayudar a papá", "generic"),
+      b("gym", "19:15", "Gym", "gym"),
+      b("dinner", "21:00", "Cena y postre", "meal", "dinner"),
+    ],
+  };
+}
+
+/**
+ * Arreglo de etapas (se aplica una sola vez): "Fin de año" pasa a llamarse "Libre"
+ * y, si no hay ninguna etapa "Cursada", se agrega la de fábrica.
+ */
+export function upgradeStages(raw: unknown): unknown {
+  if (!isObject(raw) || !Array.isArray(raw.stages)) return raw;
+  if (typeof raw.stagesRevision === "number" && raw.stagesRevision >= STAGES_REVISION) return raw;
+  const nameOf = (st: unknown) => (isObject(st) && typeof st.name === "string" ? normalize(st.name.trim()) : "");
+  const stages = raw.stages.map((st) => (isObject(st) && nameOf(st) === "fin de ano" ? { ...st, name: "Libre" } : st));
+  if (!stages.some((st) => nameOf(st) === "cursada")) {
+    const idTaken = stages.some((st) => isObject(st) && st.id === LEGACY_STAGE_IDS.classes);
+    stages.push(cursadaStage(idTaken ? "00000000-0000-4000-8000-000000000006" : LEGACY_STAGE_IDS.classes));
+  }
+  return { ...raw, stages, stagesRevision: STAGES_REVISION };
+}
+
+export const settingsSchema = z.preprocess((raw) => upgradeStages(upgradeLegacySettings(raw)), settingsShape);
 export type Settings = z.infer<typeof settingsShape>;
 
 /** La configuración es un registro único: siempre tiene este id. */
 export const SETTINGS_ID = "00000000-0000-4000-8000-000000000001";
 
-/**
- * Tipo de bloque según su nombre, para que los bloques que escribís a mano también
- * se conecten con su pestaña (comidas, inglés, gym, correr). null si no se reconoce.
- */
-export function inferBlockKind(title: string): BlockKind | null {
-  const t = title
+const normalize = (title: string) =>
+  title
     .toLowerCase()
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "");
+
+/** Cuál comida sugiere un nombre ("Cena liviana" → cena). null si no se reconoce. */
+export function inferMealSlot(title: string): MealSlot | null {
+  const t = normalize(title);
+  if (t.includes("desayuno")) return "breakfast";
+  if (t.includes("almuerzo")) return "lunch";
+  if (t.includes("merienda")) return "snack";
+  if (t.includes("cena")) return "dinner";
+  if (t.includes("postre")) return "dessert";
+  return null;
+}
+
+/**
+ * Acción sugerida para un bloque nuevo según su nombre. Es solo una sugerencia:
+ * una vez que el bloque tiene acción, renombrarlo no la cambia. null si no se reconoce.
+ */
+export function inferBlockKind(title: string): BlockKind | null {
+  const t = normalize(title);
   if (/desayuno|almuerzo|merienda|cena|postre/.test(t)) return "meal";
   if (/ingles|vocabulario/.test(t)) return "english";
   if (/\bgym\b|gimnasio/.test(t)) return "gym";
   if (/correr|running/.test(t)) return "run";
+  if (/estudi|aprender/.test(t)) return "study";
   return null;
 }
 

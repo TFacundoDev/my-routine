@@ -8,7 +8,7 @@ describe("comidas", () => {
 
   it("suma solo la proteína de lo que anotaste", () => {
     expect(proteinForDay([])).toBe(0);
-    expect(proteinForDay([{ optionKey: "b-eggs" }, { optionKey: "l-chicken-rice" }, { optionKey: null }])).toBe(65);
+    expect(proteinForDay([{ optionKey: "b-eggs" }, { optionKey: "l-chicken-rice" }, { optionKey: null }])).toBe(73);
   });
 
   it("oculta las opciones con alimentos que no comés", () => {
@@ -35,7 +35,7 @@ describe("comidas", () => {
 describe("lo que comiste", () => {
   it("algo escrito a mano suma la proteína que anotaste, o nada si no sabés", () => {
     const custom = { optionKey: null, customName: "Empanadas", customProtein: 20 };
-    expect(proteinForDay([custom, { optionKey: "b-eggs" }])).toBe(45);
+    expect(proteinForDay([custom, { optionKey: "b-eggs" }])).toBe(53);
     expect(proteinForDay([{ ...custom, customProtein: null }])).toBe(0);
     expect(choiceName(custom)).toBe("Empanadas");
   });

@@ -1,6 +1,6 @@
 /** API pública del módulo de ajustes. Otros módulos solo importan desde acá. */
 export { settingsKeys, useSettings, useUpdateSettings } from "./application/use-settings";
-export type { Block, BlockKind, BodyProfile, Goals, Milestone, Settings, Stage, Theme } from "./domain/settings";
+export type { Block, BlockKind, BodyProfile, MealSlot, Goals, Milestone, Settings, Stage, Theme } from "./domain/settings";
 export { CLASS_DAYS, currentStage, isValidEnd, padTime, resolveEnds, stageBlocks, unpadTime } from "./domain/settings";
 export { useBackupReminder, useDownloadBackup } from "./application/use-backup";
 export { SettingsScreen, type SettingsSectionDef } from "./ui/SettingsScreen";

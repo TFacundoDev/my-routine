@@ -2,8 +2,9 @@
 
 import { useState, type ReactNode } from "react";
 import { cn } from "@/shared/lib/cn";
-import { Button, CheckButton, Disclosure } from "@/shared/ui";
+import { Button, CheckButton, Disclosure, Icon } from "@/shared/ui";
 import { describeScheme, type ExerciseDef } from "../domain/plan";
+import { exerciseTips } from "../domain/tips";
 import { describeLastSession, formatKg, isExerciseComplete, suggestWeight, type SetLog } from "../domain/workout";
 
 interface ExerciseCardProps {
@@ -32,6 +33,8 @@ interface ExerciseCardProps {
 
 export function ExerciseCard({ number, exercise, replacement, sets, lastSession, open, onToggle, onSaveSet, onSwap, onToggleComplete, renderSet, variant = "card" }: ExerciseCardProps) {
   const [swapOpen, setSwapOpen] = useState(false);
+  const [tipsOpen, setTipsOpen] = useState(false);
+  const tips = exerciseTips(replacement ?? exercise.name);
   const complete = isExerciseComplete(exercise, sets);
   const unit = exercise.measure === "seconds" ? "s" : "reps";
   // La última sesión ya viene filtrada por el ejercicio que se hace ahora (original o reemplazo).
@@ -50,12 +53,12 @@ export function ExerciseCard({ number, exercise, replacement, sets, lastSession,
 
   const body = (
       <div className="flex flex-col gap-2">
-        <p className="text-[13px] text-muted">
-          {last ? `Última vez: ${last}` : "Sin registro todavía: arrancá con un peso cómodo"}
-          {suggestion?.increase && (
-            <strong className="ml-1 text-ok-ink"> · Hoy subí a {formatKg(suggestion.kg)} kg</strong>
-          )}
-        </p>
+        {last && (
+          <p className="text-[13px] text-muted">
+            Última vez: {last}
+            {suggestion?.increase && <strong className="ml-1 text-ink"> · Hoy subí a {formatKg(suggestion.kg)} kg</strong>}
+          </p>
+        )}
         <div className="grid grid-cols-[40px_minmax(0,1fr)_minmax(0,1fr)_48px] gap-2 text-xs font-semibold text-muted">
           <span className="text-center">Serie</span>
           <span>{showKg ? "Kg" : ""}</span>
@@ -72,9 +75,6 @@ export function ExerciseCard({ number, exercise, replacement, sets, lastSession,
             onSave: (patch) => onSaveSet(index, patch),
           }),
         )}
-        <p className="text-[13px] text-ok-ink">
-          Cuando hagas {exercise.max} {unit} en todas las series, la próxima subís peso.
-        </p>
         {replacement && (
           <div className="flex items-center justify-between gap-2 rounded-xl bg-warn-soft py-1 pl-3 pr-1 text-[13px] text-warn-ink">
             <span>En lugar de {exercise.name.toLowerCase()}, también las próximas veces</span>
@@ -83,11 +83,27 @@ export function ExerciseCard({ number, exercise, replacement, sets, lastSession,
             </Button>
           </div>
         )}
-        {/* Un ejercicio agregado o renombrado a mano no tiene alternativas sugeridas. */}
-        {options.length > 0 && (
-          <Button className="self-start" aria-expanded={swapOpen} onClick={() => setSwapOpen((v) => !v)}>
-            Cambiar ejercicio
+        <div className="flex flex-wrap gap-2">
+          <Button className="gap-1.5" aria-expanded={tipsOpen} onClick={() => setTipsOpen((v) => !v)}>
+            <Icon name="tip" size={16} />
+            Cómo hacerlo
           </Button>
+          {/* Un ejercicio agregado o renombrado a mano no tiene alternativas sugeridas. */}
+          {options.length > 0 && (
+            <Button aria-expanded={swapOpen} onClick={() => setSwapOpen((v) => !v)}>
+              Cambiar ejercicio
+            </Button>
+          )}
+        </div>
+        {tipsOpen && (
+          <div className="flex flex-col gap-1.5 rounded-xl bg-bg px-3 py-2.5">
+            {tips.muscles && <p className="text-[13px] font-semibold">Trabaja: {tips.muscles}</p>}
+            <ul className="flex list-disc flex-col gap-1 pl-4 text-[13px] text-muted">
+              {tips.cues.map((cue) => (
+                <li key={cue}>{cue}</li>
+              ))}
+            </ul>
+          </div>
         )}
         {swapOpen && options.length > 0 && (
           <div className="flex flex-col gap-1.5">

@@ -1,9 +1,9 @@
 "use client";
 
 import { useState } from "react";
+import { useToday } from "@/shared/hooks/use-today";
 import { useSettings } from "@/modules/settings";
 import { useCountdown } from "@/shared/hooks/use-countdown";
-import { todayKey } from "@/shared/lib/dates";
 import { useIsDesktop } from "@/shared/hooks/use-media-query";
 import { cn } from "@/shared/lib/cn";
 import { Button, CheckButton, ChipGroup, Icon, MasterDetail, MasterItem, PageHeader } from "@/shared/ui";
@@ -24,9 +24,10 @@ import { isExerciseComplete } from "../domain/workout";
 import { ExerciseCard } from "./ExerciseCard";
 import { RoutineEditor } from "./RoutineEditor";
 import { SetRow } from "./SetRow";
+import { TrainingTips } from "./TrainingTips";
 
 export function GymScreen() {
-  const date = todayKey();
+  const date = useToday();
   const { data: sets = [], isPending } = useDaySets(date);
   const [weekdayChoice, setWeekdayChoice] = useState<number | null>(null);
   const days = useRoutine();
@@ -41,6 +42,7 @@ export function GymScreen() {
   const rest = useCountdown();
   const [open, setOpen] = useState<number | null>(null);
   const [editing, setEditing] = useState(false);
+  const [tipsOpen, setTipsOpen] = useState(false);
   const isDesktop = useIsDesktop();
   const saveRoutine = useSaveRoutine();
   const resetRoutine = useResetRoutine();
@@ -52,15 +54,20 @@ export function GymScreen() {
       <PageHeader
         eyebrow={editing ? `Editando el ${plan.name.toLowerCase()}` : `${plan.name} · ${done} de ${plan.exercises.length} ejercicios`}
         title={plan.focus}
-        aside={
-          !editing && (
-            <Button className="mb-1 flex-none gap-1.5 whitespace-nowrap" onClick={() => setEditing(true)}>
-              <Icon name="edit" size={16} />
-              Editar rutina
-            </Button>
-          )
-        }
       />
+      {!editing && (
+        <div className="-mt-1 flex gap-2">
+          <Button className="gap-1.5" aria-haspopup="dialog" onClick={() => setTipsOpen(true)}>
+            <Icon name="tip" size={16} />
+            Consejos
+          </Button>
+          <Button className="gap-1.5" onClick={() => setEditing(true)}>
+            <Icon name="edit" size={16} />
+            Editar rutina
+          </Button>
+        </div>
+      )}
+      <TrainingTips open={tipsOpen} onClose={() => setTipsOpen(false)} />
       <ChipGroup
         label="Día de la rutina"
         value={weekday}
