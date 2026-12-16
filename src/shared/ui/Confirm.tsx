@@ -1,21 +1,24 @@
 "use client";
 
-import { createContext, useCallback, useContext, useRef, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { cn } from "../lib/cn";
 import { Button } from "./Button";
-import { Sheet } from "./Sheet";
+import { Icon } from "./Icon";
 
 export interface ConfirmOptions {
   title: string;
   message?: string;
   /** Texto del botón que confirma. Por defecto "Eliminar". */
   confirmLabel?: string;
+  /** "danger" (rojo) para lo que borra algo; "neutral" para el resto. Por defecto "danger". */
+  tone?: "danger" | "neutral";
 }
 
 type Confirm = (options: ConfirmOptions) => Promise<boolean>;
 
 const ConfirmContext = createContext<Confirm | null>(null);
 
-/** Pide confirmación antes de una acción que borra algo. */
+/** Pide confirmación antes de una acción importante (borrar, reemplazar, cerrar sesión). */
 export function ConfirmProvider({ children }: { children: ReactNode }) {
   const [options, setOptions] = useState<ConfirmOptions | null>(null);
   const resolver = useRef<((ok: boolean) => void) | null>(null);
@@ -28,31 +31,66 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
     });
   }, []);
 
-  const finish = (ok: boolean) => {
+  const finish = useCallback((ok: boolean) => {
     resolver.current?.(ok);
     resolver.current = null;
     setOptions(null);
-  };
+  }, []);
 
   return (
     <ConfirmContext.Provider value={confirm}>
       {children}
-      <Sheet open={options !== null} onClose={() => finish(false)} title={options?.title ?? ""}>
-        {options && (
-          <div className="flex flex-col gap-3">
-            {options.message && <p className="text-sm text-muted">{options.message}</p>}
-            <div className="grid grid-cols-2 gap-2">
-              <Button size="lg" onClick={() => finish(false)}>
-                Cancelar
-              </Button>
-              <Button size="lg" variant="danger" onClick={() => finish(true)}>
-                {options.confirmLabel ?? "Eliminar"}
-              </Button>
-            </div>
-          </div>
-        )}
-      </Sheet>
+      {options && <ConfirmDialog options={options} onFinish={finish} />}
     </ConfirmContext.Provider>
+  );
+}
+
+/** Ventana centrada: ícono, título, explicación, la acción a lo ancho y "Cancelar" debajo. */
+function ConfirmDialog({ options, onFinish }: { options: ConfirmOptions; onFinish: (ok: boolean) => void }) {
+  const titleId = useId();
+  const messageId = useId();
+  const cancelRef = useRef<HTMLButtonElement>(null);
+  const danger = (options.tone ?? "danger") === "danger";
+
+  useEffect(() => {
+    // El foco arranca en "Cancelar": con Enter no se confirma sin querer. Escape cancela.
+    cancelRef.current?.focus();
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onFinish(false);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onFinish]);
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-6">
+      <button type="button" aria-label="Cancelar" tabIndex={-1} onClick={() => onFinish(false)} className="absolute inset-0 cursor-default bg-black/45 backdrop-blur-[2px]" />
+      <div
+        role="alertdialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        aria-describedby={options.message ? messageId : undefined}
+        className="relative flex w-full max-w-[340px] flex-col items-center gap-2 rounded-3xl bg-surface px-5 pt-6 pb-3 text-center shadow-2xl"
+      >
+        <span aria-hidden="true" className={cn("mb-1 flex size-12 items-center justify-center rounded-full", danger ? "bg-danger/10 text-danger" : "bg-line-soft text-ink")}>
+          <Icon name={danger ? "trash" : "alert"} size={22} />
+        </span>
+        <h2 id={titleId} className="font-display text-lg leading-snug font-bold">
+          {options.title}
+        </h2>
+        {options.message && (
+          <p id={messageId} className="text-sm text-muted">
+            {options.message}
+          </p>
+        )}
+        <div className="mt-3 flex w-full flex-col gap-1">
+          <Button size="lg" variant={danger ? "danger" : "primary"} className="w-full" onClick={() => onFinish(true)}>
+            {options.confirmLabel ?? "Eliminar"}
+          </Button>
+          <Button ref={cancelRef} size="lg" variant="ghost" className="w-full text-muted" onClick={() => onFinish(false)}>
+            Cancelar
+          </Button>
+        </div>
+      </div>
+    </div>
   );
 }
 

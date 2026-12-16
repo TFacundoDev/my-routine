@@ -111,7 +111,7 @@ export function RoutineEditor({ day, onChange, onReset, onDone }: RoutineEditorP
           variant="link"
           className="text-muted"
           onClick={async () => {
-            if (!(await confirm({ title: "¿Volver a la rutina original?", message: "Se deshacen los cambios de todos los días. Tu historial no se borra.", confirmLabel: "Restaurar" }))) return;
+            if (!(await confirm({ title: "¿Volver a la rutina original?", message: "Se deshacen los cambios de todos los días. Tu historial no se borra.", confirmLabel: "Restaurar", tone: "neutral" }))) return;
             onReset();
           }}
         >
