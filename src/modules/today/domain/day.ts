@@ -1,4 +1,4 @@
-import { currentStage, resolveEnds, stageBlocks, type Block, type BlockKind, type Milestone, type Settings } from "@/modules/settings";
+import { currentStage, resolveEnds, stageBlocks, type Block, type BlockKind, type MealSlot, type Milestone, type Settings } from "@/modules/settings";
 import { daysBetween, isWeekend, timeToMinutes, weekdayIndex, weekdayLong, type DateKey } from "@/shared/lib/dates";
 import type { DaySummary, ExtraBlock } from "./day-log";
 
@@ -66,6 +66,8 @@ export interface PlannedBlock {
   end: string;
   title: string;
   kind: BlockKind;
+  /** Solo en bloques de comida: cuál comida es. */
+  meal: MealSlot | null;
   extra: boolean;
 }
 
@@ -77,6 +79,7 @@ export function buildDayPlan(blocks: Block[], extras: ExtraBlock[]): PlannedBloc
     end: b.end,
     title: b.title,
     kind: b.kind,
+    meal: b.meal ?? null,
     extra: false,
   }));
   const added = extras.map((e) => ({
@@ -85,6 +88,7 @@ export function buildDayPlan(blocks: Block[], extras: ExtraBlock[]): PlannedBloc
     end: e.end,
     title: e.title,
     kind: "generic" as const,
+    meal: null,
     extra: true,
   }));
   const sorted = [...base, ...added].sort((a, b) => (timeToMinutes(a.time) ?? 0) - (timeToMinutes(b.time) ?? 0));
@@ -95,6 +99,7 @@ export function buildDayPlan(blocks: Block[], extras: ExtraBlock[]): PlannedBloc
     end: ends[i] ?? b.time,
     title: b.title,
     kind: b.kind,
+    meal: b.meal,
     extra: b.extra,
   }));
 }

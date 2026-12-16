@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEnglishDay } from "@/modules/english";
 import { useWorkoutSummary } from "@/modules/gym";
-import { choiceDetail, mealFromTitle, useMealChoices, hasChoice } from "@/modules/nutrition";
+import { choiceDetail, useMealChoices, hasChoice, type Meal } from "@/modules/nutrition";
 import { useSettings } from "@/modules/settings";
 import { cn } from "@/shared/lib/cn";
 import { Button, Icon, Sheet } from "@/shared/ui";
@@ -70,7 +70,7 @@ export function BlockDetail({ block, date, done, skipped, current, km, link, onC
 function Content({ block, date, km }: { block: PlannedBlock; date: string; km: string | null }) {
   if (block.kind === "english") return <EnglishContent date={date} />;
   if (block.kind === "gym") return <GymContent date={date} />;
-  if (block.kind === "meal") return <MealContent title={block.title} date={date} />;
+  if (block.kind === "meal") return <MealContent meal={block.meal} date={date} />;
   if (block.kind === "run") return km ? <Fact label="Corriste" value={km} /> : <Empty text="Todavía no anotaste los km." />;
   return null;
 }
@@ -139,9 +139,8 @@ function GymContent({ date }: { date: string }) {
   );
 }
 
-function MealContent({ title, date }: { title: string; date: string }) {
+function MealContent({ meal, date }: { meal: Meal | null; date: string }) {
   const { data: choices = [] } = useMealChoices(date);
-  const meal = mealFromTitle(title);
   const detail = choiceDetail(choices.find((c) => c.meal === meal && hasChoice(c)));
   if (!detail) return <Empty text="Todavía no elegiste qué comer." />;
   return (
