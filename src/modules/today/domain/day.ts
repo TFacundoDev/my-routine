@@ -126,11 +126,15 @@ export function isBlockDone(block: PlannedBlock, manualDone: ReadonlySet<string>
   return manualDone.has(block.id) || autoDone.has(block.id);
 }
 
-export type DayResult = "complete" | "partial" | "free";
+export type DayResult = "complete" | "partial" | "empty" | "free";
 
-/** Cómo se ve el día en Progreso. Nunca hay "fallado": lo que no se hizo es libre. */
+/**
+ * Cómo se ve el día en Progreso. Nunca hay "fallado": un día con plan y nada tildado es "sin anotar"
+ * y un día sin nada planeado es "libre".
+ */
 export function dayResult(summary: Pick<DaySummary, "done" | "total"> | null): DayResult {
-  if (!summary || summary.total === 0 || summary.done === 0) return "free";
+  if (summary && summary.total === 0) return "free";
+  if (!summary || summary.done === 0) return "empty";
   return summary.done >= summary.total ? "complete" : "partial";
 }
 
