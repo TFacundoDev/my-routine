@@ -4,7 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createEntity, touch } from "@/shared/domain/entity";
 import { addDays, isWeekend, weekdayIndex } from "@/shared/lib/dates";
 import { getRoutineRepository, getWorkoutRepository } from "../data";
-import { findExercise, KEY_LIFTS, planForWeekday, WEEK_PLAN, type DayPlan, type ExerciseDef } from "../domain/plan";
+import { findExercise, KEY_LIFTS, planForWeekday, type DayPlan, type ExerciseDef } from "../domain/plan";
 import { isExerciseComplete, type SetLog } from "../domain/workout";
 
 export const gymKeys = {
@@ -16,10 +16,10 @@ export const gymKeys = {
   routine: () => ["gym", "routine"] as const,
 };
 
-/** La rutina de la semana (la editada, o la original mientras carga o si no se editó). */
-export function useRoutine(): DayPlan[] {
+/** La rutina de la semana (undefined mientras carga; vacía si todavía no se armó). */
+export function useRoutine(): DayPlan[] | undefined {
   const { data } = useQuery({ queryKey: gymKeys.routine(), queryFn: () => getRoutineRepository().days() });
-  return data ?? WEEK_PLAN;
+  return data;
 }
 
 /** Guarda la rutina editada. El cambio se ve al instante. */
@@ -33,11 +33,12 @@ export function useSaveRoutine() {
   });
 }
 
-export function useResetRoutine() {
+/** Carga la rutina de ejemplo en lugar de la actual. */
+export function useExampleRoutine() {
   const client = useQueryClient();
   return useMutation({
     scope: { id: "gym-routine" },
-    mutationFn: () => getRoutineRepository().reset(),
+    mutationFn: () => getRoutineRepository().useExample(),
     onSuccess: (days) => client.setQueryData(gymKeys.routine(), days),
   });
 }
@@ -108,7 +109,7 @@ export function useSetSwap() {
 }
 
 /** Plan que se está haciendo en una fecha: el de los ejercicios ya registrados, o el del día. */
-export function resolvePlanForDate(date: string, sets: SetLog[], days: DayPlan[] = WEEK_PLAN): DayPlan | null {
+export function resolvePlanForDate(date: string, sets: SetLog[], days: DayPlan[]): DayPlan | null {
   const loggedKey = sets.find((s) => s.done)?.exerciseKey;
   const fromLogs = loggedKey ? days.find((p) => p.exercises.some((e) => e.key === loggedKey)) : undefined;
   if (fromLogs) return fromLogs;
@@ -120,7 +121,7 @@ export function resolvePlanForDate(date: string, sets: SetLog[], days: DayPlan[]
 export function useWorkoutProgress(date: string): { done: number; total: number } | null {
   const { data: sets } = useDaySets(date);
   const days = useRoutine();
-  if (!sets) return null;
+  if (!sets || !days) return null;
   const plan = resolvePlanForDate(date, sets, days);
   if (!plan) return null;
   const done = plan.exercises.filter((e) => isExerciseComplete(e, sets)).length;
@@ -137,7 +138,7 @@ export interface WorkoutSummary {
 export function useWorkoutSummary(date: string): WorkoutSummary | null {
   const { data: sets } = useDaySets(date);
   const days = useRoutine();
-  if (!sets) return null;
+  if (!sets || !days) return null;
   const plan = resolvePlanForDate(date, sets, days);
   if (!plan) return null;
   return {

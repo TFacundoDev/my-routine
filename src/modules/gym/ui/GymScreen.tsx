@@ -7,22 +7,11 @@ import { useCountdown } from "@/shared/hooks/use-countdown";
 import { useIsDesktop } from "@/shared/hooks/use-media-query";
 import { cn } from "@/shared/lib/cn";
 import { Button, CheckButton, ChipGroup, Icon, MasterDetail, MasterItem, PageHeader } from "@/shared/ui";
-import {
-  defaultWeekday,
-  resolvePlanForDate,
-  useDaySets,
-  useLastSessions,
-  useResetRoutine,
-  useRoutine,
-  useSaveRoutine,
-  useSaveSet,
-  useSetSwap,
-  useSwaps,
-} from "../application/use-workout";
-import { describeScheme } from "../domain/plan";
+import { defaultWeekday, resolvePlanForDate, useDaySets, useLastSessions, useExampleRoutine, useRoutine, useSaveSet, useSetSwap, useSwaps } from "../application/use-workout";
+import { describeScheme, trainingDay } from "../domain/plan";
 import { isExerciseComplete } from "../domain/workout";
 import { ExerciseCard } from "./ExerciseCard";
-import { RoutineEditor } from "./RoutineEditor";
+import { RoutineSetup } from "./RoutineSetup";
 import { SetRow } from "./SetRow";
 import { TrainingTips } from "./TrainingTips";
 
@@ -30,9 +19,11 @@ export function GymScreen() {
   const date = useToday();
   const { data: sets = [], isPending } = useDaySets(date);
   const [weekdayChoice, setWeekdayChoice] = useState<number | null>(null);
-  const days = useRoutine();
+  const routine = useRoutine();
+  const days = routine ?? [];
   const weekday = weekdayChoice ?? resolvePlanForDate(date, sets, days)?.weekday ?? defaultWeekday(date);
-  const plan = days.find((p) => p.weekday === weekday) ?? days[0]!;
+  // Sin rutina todavía, un día vacío para que la pantalla tenga algo que mostrar mientras se arma.
+  const plan = days.find((p) => p.weekday === weekday) ?? days[0] ?? trainingDay(weekday);
 
   const { data: swaps } = useSwaps();
   const { data: lastSessions = {} } = useLastSessions(date, plan, swaps ?? {});
@@ -44,48 +35,73 @@ export function GymScreen() {
   const [editing, setEditing] = useState(false);
   const [tipsOpen, setTipsOpen] = useState(false);
   const isDesktop = useIsDesktop();
-  const saveRoutine = useSaveRoutine();
-  const resetRoutine = useResetRoutine();
+  const exampleRoutine = useExampleRoutine();
 
   const done = plan.exercises.filter((e) => isExerciseComplete(e, sets)).length;
 
+  if (!routine) return <p className="pt-10 text-sm text-muted">Cargando…</p>;
+
+  // Todavía no hay rutina: se explica qué es y se ofrece armarla o usar una de ejemplo.
+  if (days.length === 0 && !editing) {
+    return (
+      <div className="flex flex-col gap-3 pb-28">
+        <PageHeader eyebrow="Gym" title="Tu rutina" />
+        <section className="flex flex-col gap-3 rounded-2xl bg-surface p-4">
+          <p className="text-[15px] font-semibold">Todavía no armaste tu rutina.</p>
+          <p className="text-sm text-muted">
+            Elegí qué días entrenás y qué ejercicios hacés cada día. Después, acá vas a anotar el peso y las repeticiones de cada serie, y la app te sugiere cuándo subir de peso.
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <Button variant="primary" onClick={() => setEditing(true)}>
+              Armar mi rutina
+            </Button>
+            <Button onClick={() => exampleRoutine.mutate()}>Usar una rutina de ejemplo</Button>
+          </div>
+        </section>
+        <Button className="gap-1.5 self-start" aria-haspopup="dialog" onClick={() => setTipsOpen(true)}>
+          <Icon name="tip" size={16} />
+          Consejos para entrenar
+        </Button>
+        <TrainingTips open={tipsOpen} onClose={() => setTipsOpen(false)} />
+      </div>
+    );
+  }
+
+  if (editing) {
+    return (
+      <div className="flex flex-col gap-3 pb-44 lg:pb-28">
+        <PageHeader eyebrow="Editando" title="Tu rutina" />
+        <RoutineSetup initialWeekday={plan.weekday} onDone={() => setEditing(false)} />
+      </div>
+    );
+  }
+
   return (
     <div className="flex flex-col gap-3 pb-44 lg:pb-28">
-      <PageHeader
-        eyebrow={editing ? `Editando el ${plan.name.toLowerCase()}` : `${plan.name} · ${done} de ${plan.exercises.length} ejercicios`}
-        title={plan.focus}
-      />
-      {!editing && (
-        <div className="-mt-1 flex gap-2">
-          <Button className="gap-1.5" aria-haspopup="dialog" onClick={() => setTipsOpen(true)}>
-            <Icon name="tip" size={16} />
-            Consejos
-          </Button>
-          <Button className="gap-1.5" onClick={() => setEditing(true)}>
-            <Icon name="edit" size={16} />
-            Editar rutina
-          </Button>
-        </div>
-      )}
+      <PageHeader eyebrow={`${plan.name} · ${done} de ${plan.exercises.length} ejercicios`} title={plan.focus} />
+      <div className="-mt-1 flex gap-2">
+        <Button className="gap-1.5" aria-haspopup="dialog" onClick={() => setTipsOpen(true)}>
+          <Icon name="tip" size={16} />
+          Consejos
+        </Button>
+        <Button className="gap-1.5" onClick={() => setEditing(true)}>
+          <Icon name="edit" size={16} />
+          Editar rutina
+        </Button>
+      </div>
       <TrainingTips open={tipsOpen} onClose={() => setTipsOpen(false)} />
-      <ChipGroup
-        label="Día de la rutina"
-        value={weekday}
-        onChange={(w) => {
-          setWeekdayChoice(w);
-          setOpen(null);
-        }}
-        options={days.map((p) => ({ value: p.weekday, label: p.label }))}
-      />
-      {editing ? (
-        <RoutineEditor
-          key={plan.weekday}
-          day={plan}
-          onChange={(day) => saveRoutine.mutate(days.map((d) => (d.weekday === day.weekday ? day : d)))}
-          onReset={() => resetRoutine.mutate()}
-          onDone={() => setEditing(false)}
+      {days.length > 0 && (
+        <ChipGroup
+          label="Día de la rutina"
+          value={weekday}
+          onChange={(w) => {
+            setWeekdayChoice(w);
+            setOpen(null);
+          }}
+          options={days.map((p) => ({ value: p.weekday, label: p.label }))}
         />
-      ) : isPending ? (
+      )}
+      {isPending ? (
         <p className="text-sm text-muted">Cargando…</p>
       ) : (
         (() => {
@@ -153,6 +169,7 @@ export function GymScreen() {
 
           return (
             <div className="flex flex-col gap-2">
+              {plan.exercises.length === 0 && <p className="text-sm text-muted">Este día no tiene ejercicios. Agregalos con Editar rutina.</p>}
               {plan.exercises.map((exercise, i) => (
                 <ExerciseCard key={exercise.key} {...cardProps(exercise, i)} open={open === i} onToggle={() => setOpen((current) => (current === i ? null : i))} />
               ))}
@@ -161,7 +178,10 @@ export function GymScreen() {
         })()
       )}
       {rest.running && (
-        <div role="status" className="fixed inset-x-4 bottom-24 z-30 mx-auto flex max-w-lg lg:bottom-8 lg:left-[calc(15rem_+_max(0px,(100vw_-_79rem)/2)_+_2.5rem)] items-center justify-between gap-2.5 rounded-2xl bg-inverse py-2 pl-4 pr-2 text-inverse-ink shadow-lg">
+        <div
+          role="status"
+          className="fixed inset-x-4 bottom-24 z-30 mx-auto flex max-w-lg lg:bottom-8 lg:left-[calc(15rem_+_max(0px,(100vw_-_79rem)/2)_+_2.5rem)] items-center justify-between gap-2.5 rounded-2xl bg-inverse py-2 pl-4 pr-2 text-inverse-ink shadow-lg"
+        >
           <span className="flex items-baseline gap-2.5">
             <span className="text-[13px] opacity-75">Descanso</span>
             <span className="font-display text-[26px] font-bold tabular-nums">{rest.label}</span>

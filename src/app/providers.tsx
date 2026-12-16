@@ -2,6 +2,7 @@
 
 import { QueryClientProvider } from "@tanstack/react-query";
 import { useEffect, useState, type ReactNode } from "react";
+import { AuthGate } from "@/modules/account";
 import { ThemeSync } from "@/modules/settings";
 import { requestPersistentStorage } from "@/shared/infrastructure/persistence";
 import { createQueryClient } from "@/shared/query/query-client";
@@ -22,7 +23,7 @@ export function Providers({ children }: { children: ReactNode }) {
       <ToastProvider>
         <ConfirmProvider>
           <ThemeSync />
-          {children}
+          <AuthGate>{children}</AuthGate>
         </ConfirmProvider>
       </ToastProvider>
     </QueryClientProvider>

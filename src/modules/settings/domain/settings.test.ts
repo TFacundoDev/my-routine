@@ -1,5 +1,21 @@
 import { describe, expect, it } from "vitest";
-import { currentStage, blockSchema, upgradeStages, STAGES_REVISION, inferBlockKind, inferMealSlot, isValidEnd, LEGACY_STAGE_IDS, nextBlockTime, resolveEnds, settingsSchema, sortBlocks, swapBlockTimes, unpadTime, type Block } from "./settings";
+import {
+  currentStage,
+  blockSchema,
+  upgradeStages,
+  STAGES_REVISION,
+  inferBlockKind,
+  inferMealSlot,
+  isValidEnd,
+  LEGACY_STAGE_IDS,
+  nextBlockTime,
+  resolveEnds,
+  settingsSchema,
+  sortBlocks,
+  swapBlockTimes,
+  unpadTime,
+  type Block,
+} from "./settings";
 import { defaultSettings } from "./defaults";
 
 describe("tipo de bloque por nombre", () => {
@@ -118,8 +134,16 @@ describe("arreglo de etapas (una sola vez)", () => {
     expect(upgradeStages(raw)).toBe(raw);
   });
 
-  it("la configuración de fábrica ya viene arreglada", () => {
+  it("una cuenta nueva arranca vacía, sin etapas de ejemplo agregadas, y con la guía pendiente", () => {
     const parsed = settingsSchema.parse(defaultSettings());
-    expect(parsed.stages.map((s) => s.name)).toEqual(["Vacaciones", "Cursada", "Libre"]);
+    expect(parsed.stages.map((s) => s.name)).toEqual(["Mi horario"]);
+    expect(parsed.stages[0]?.blocks).toEqual([]);
+    expect(parsed.calendar.milestones).toEqual([]);
+    expect(parsed.onboarding).toBe("pending");
+  });
+
+  it("las configuraciones guardadas antes de la guía no la vuelven a mostrar", () => {
+    const { onboarding: _o, ...previous } = defaultSettings();
+    expect(settingsSchema.parse(previous).onboarding).toBe("done");
   });
 });

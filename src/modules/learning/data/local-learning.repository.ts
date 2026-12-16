@@ -1,11 +1,9 @@
 import { createEntity, softDelete, touch } from "@/shared/domain/entity";
 import { getDb, type TableName } from "@/shared/infrastructure/db";
 import { LocalTable } from "@/shared/infrastructure/local-table";
-import { readMeta, writeMeta } from "@/shared/infrastructure/meta";
 import {
   inboxItemSchema,
   projectSchema,
-  SEED_TOPICS,
   studyLogSchema,
   topicItemSchema,
   topicSchema,
@@ -18,7 +16,6 @@ import {
 } from "../domain/learning";
 import type { LearningRepository, LearningSnapshot, RestorableKind } from "./learning.repository";
 
-const SEEDED_KEY = "learningSeeded";
 const TABLE_BY_KIND: Record<RestorableKind, TableName> = { topic: "topics", item: "topicItems", inbox: "inboxItems", project: "projects" };
 
 export class LocalLearningRepository implements LearningRepository {
@@ -28,21 +25,7 @@ export class LocalLearningRepository implements LearningRepository {
   private readonly projects = new LocalTable<Project>("projects", projectSchema);
   private readonly logs = new LocalTable<StudyLog>("studyLogs", studyLogSchema);
 
-  private async seedOnce(): Promise<void> {
-    if (await readMeta<boolean>(SEEDED_KEY)) return;
-    await writeMeta(SEEDED_KEY, true);
-    // Cada punto se crea con un milisegundo de diferencia para conservar el orden de la lista.
-    let clock = Date.now();
-    for (const [position, seed] of SEED_TOPICS.entries()) {
-      const topic = await this.topics.put(createEntity<Topic>({ name: seed.name, notes: "", position }));
-      await this.items.putMany(
-        seed.items.map(([title, status]) => createEntity<TopicItem>({ topicId: topic.id, title, status }, new Date(clock++))),
-      );
-    }
-  }
-
   async load(): Promise<LearningSnapshot> {
-    await this.seedOnce();
     const [topics, items, inbox, projects] = await Promise.all([this.topics.all(), this.items.all(), this.inbox.all(), this.projects.all()]);
     return {
       projects: projects.sort((a, b) => a.position - b.position),

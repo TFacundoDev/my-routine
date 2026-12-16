@@ -1,9 +1,9 @@
 import type { DayPlan } from "../domain/plan";
 
 export interface RoutineRepository {
-  /** La rutina de la semana: la editada si existe, si no la original. */
+  /** La rutina de la semana. Vacía hasta que el usuario la arma o elige la de ejemplo. */
   days(): Promise<DayPlan[]>;
   save(days: DayPlan[]): Promise<DayPlan[]>;
-  /** Vuelve a la rutina original. El historial de series no se toca. */
-  reset(): Promise<DayPlan[]>;
+  /** Reemplaza la rutina por la de ejemplo. El historial de series no se toca. */
+  useExample(): Promise<DayPlan[]>;
 }

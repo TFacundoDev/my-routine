@@ -26,7 +26,8 @@ export async function createBackup(now: Date = new Date()): Promise<BackupFile> 
   const db = getDb();
   const tables: Partial<Record<TableName, StoredRecord[]>> = {};
   for (const name of TABLES) {
-    tables[name] = await db.table_(name).toArray();
+    // La marca "pendiente de subir" de la sincronización es solo de este dispositivo.
+    tables[name] = (await db.table_(name).toArray()).map(({ _dirty: _ignored, ...row }) => row as StoredRecord);
   }
   return { app: "my-routine", schemaVersion: BACKUP_SCHEMA_VERSION, exportedAt: now.toISOString(), tables };
 }

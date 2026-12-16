@@ -22,7 +22,7 @@ function ActivitiesEditor() {
   const toast = useToast();
   const confirm = useConfirm();
   const activities = useActivities();
-  const { add, save, remove, restore } = useActivityMutations();
+  const { add, addSuggested, save, remove, restore } = useActivityMutations();
   const [category, setCategory] = useState<ActivityCategory>("listening");
   const [open, setOpen] = useState<string | null>(null);
   if (!activities) return null;
@@ -52,7 +52,15 @@ function ActivitiesEditor() {
         }}
         options={CATEGORIES}
       />
-      {list.length === 0 && <p className="text-sm text-muted">No hay actividades de este tipo.</p>}
+      {activities.length === 0 && (
+        <div className="flex flex-col gap-2 rounded-xl bg-bg p-3">
+          <p className="text-sm text-muted">Todavía no tenés actividades. Creá las tuyas abajo o empezá con algunas sugeridas y después las ajustás.</p>
+          <Button className="self-start" onClick={() => addSuggested.mutate()}>
+            Agregar actividades sugeridas
+          </Button>
+        </div>
+      )}
+      {activities.length > 0 && list.length === 0 && <p className="text-sm text-muted">No hay actividades de este tipo.</p>}
       {list.map((a) => (
         <Disclosure
           key={a.id}

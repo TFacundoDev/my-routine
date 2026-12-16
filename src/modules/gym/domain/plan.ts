@@ -56,6 +56,22 @@ const ex = (
   alternatives,
 });
 
+/** Días en los que se puede entrenar con la rutina (lunes a viernes; el fin de semana tiene su horario). */
+export const TRAINING_WEEKDAYS: ReadonlyArray<{ weekday: number; label: string; name: string }> = [
+  { weekday: 0, label: "Lun", name: "Lunes" },
+  { weekday: 1, label: "Mar", name: "Martes" },
+  { weekday: 2, label: "Mié", name: "Miércoles" },
+  { weekday: 3, label: "Jue", name: "Jueves" },
+  { weekday: 4, label: "Vie", name: "Viernes" },
+];
+
+/** Día de entrenamiento nuevo, sin ejercicios. */
+export function trainingDay(weekday: number): DayPlan {
+  const day = TRAINING_WEEKDAYS.find((d) => d.weekday === weekday) ?? TRAINING_WEEKDAYS[0]!;
+  return { weekday: day.weekday, label: day.label, name: day.name, focus: "Entrenamiento", exercises: [] };
+}
+
+/** Rutina de ejemplo: no se carga sola, solo si el usuario la elige. */
 export const WEEK_PLAN: DayPlan[] = [
   {
     weekday: 0,
@@ -129,11 +145,11 @@ export const WEEK_PLAN: DayPlan[] = [
   },
 ];
 
-export function planForWeekday(weekday: number, days: DayPlan[] = WEEK_PLAN): DayPlan | undefined {
+export function planForWeekday(weekday: number, days: DayPlan[]): DayPlan | undefined {
   return days.find((p) => p.weekday === weekday);
 }
 
-export function findExercise(key: string, days: DayPlan[] = WEEK_PLAN): ExerciseDef | undefined {
+export function findExercise(key: string, days: DayPlan[]): ExerciseDef | undefined {
   for (const day of days) {
     const found = day.exercises.find((e) => e.key === key);
     if (found) return found;
