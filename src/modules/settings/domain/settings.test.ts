@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { currentStage, blockSchema, inferBlockKind, inferMealSlot, isValidEnd, LEGACY_STAGE_IDS, nextBlockTime, resolveEnds, settingsSchema, sortBlocks, swapBlockTimes, unpadTime, type Block } from "./settings";
+import { currentStage, blockSchema, upgradeStages, STAGES_REVISION, inferBlockKind, inferMealSlot, isValidEnd, LEGACY_STAGE_IDS, nextBlockTime, resolveEnds, settingsSchema, sortBlocks, swapBlockTimes, unpadTime, type Block } from "./settings";
 import { defaultSettings } from "./defaults";
 
 describe("tipo de bloque por nombre", () => {
@@ -101,5 +101,25 @@ describe("acción elegida del bloque", () => {
     expect(inferMealSlot("Merienda")).toBe("snack");
     expect(inferMealSlot("Pecho y espalda")).toBeNull();
     expect(inferBlockKind("Estudiar Métodos")).toBe("study");
+  });
+});
+
+describe("arreglo de etapas (una sola vez)", () => {
+  const stage = (id: string, name: string) => ({ id, name, perDay: false, blocks: [], week: [[], [], [], [], [], []] });
+
+  it("renombra Fin de año a Libre y agrega Cursada si falta", () => {
+    const out = upgradeStages({ stages: [stage("v", "Vacaciones"), stage("f", "Fin de año")] }) as { stages: Array<{ name: string }>; stagesRevision: number };
+    expect(out.stages.map((s) => s.name)).toEqual(["Vacaciones", "Libre", "Cursada"]);
+    expect(out.stagesRevision).toBe(STAGES_REVISION);
+  });
+
+  it("no toca nada si ya se aplicó (borrar Cursada después no la vuelve a crear)", () => {
+    const raw = { stages: [stage("v", "Vacaciones")], stagesRevision: STAGES_REVISION };
+    expect(upgradeStages(raw)).toBe(raw);
+  });
+
+  it("la configuración de fábrica ya viene arreglada", () => {
+    const parsed = settingsSchema.parse(defaultSettings());
+    expect(parsed.stages.map((s) => s.name)).toEqual(["Vacaciones", "Cursada", "Libre"]);
   });
 });
