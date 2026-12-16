@@ -52,7 +52,9 @@ export function describeAuthError(message: string): string {
   if (m.includes("already registered")) return "Ya hay una cuenta con ese mail. Entrá con tu contraseña.";
   if (m.includes("email not confirmed")) return "Todavía no confirmaste tu mail. Revisá tu casilla.";
   if (m.includes("password should be")) return "La contraseña tiene que tener al menos 6 caracteres.";
-  if (m.includes("rate limit")) return "Demasiados intentos. Esperá un rato y probá de nuevo.";
+  if (m.includes("rate limit") || m.includes("security purposes")) return "Demasiados intentos. Esperá un rato y probá de nuevo.";
+  if (m.includes("token has expired") || m.includes("otp") || m.includes("invalid token")) return "El código no es válido o ya venció. Pedí uno nuevo.";
+  if (m.includes("same password") || m.includes("different from the old")) return "La contraseña nueva tiene que ser distinta de la anterior.";
   if (m.includes("fetch")) return "No hay conexión. Para entrar la primera vez necesitás internet.";
   return "No se pudo completar. Probá de nuevo.";
 }
