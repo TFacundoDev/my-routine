@@ -1,27 +1,48 @@
-import type { Session } from "@supabase/supabase-js";
-import { useEffect, useState } from "react";
-import { getSupabase } from "../infrastructure/supabase-client";
+import { isAuthRetryableFetchError, type AuthError, type Session } from "@supabase/supabase-js";
+import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { getSupabase, parseStoredSession, readStoredSession, readStoredSessionRaw } from "../infrastructure/supabase-client";
 
 export type SessionState = { status: "loading" } | { status: "signedOut" } | { status: "signedIn"; session: Session };
 
-/** La sesión actual. Se guarda en el dispositivo, así que sirve también sin internet. */
+/**
+ * Decide si hay sesión al abrir la app. Si no hay internet y el pase venció, Supabase no puede
+ * renovarlo y responde "sin sesión": en ese caso se sigue con la sesión guardada en el dispositivo.
+ */
+export function resolveSession(session: Session | null, error: AuthError | null, stored: Session | null): SessionState {
+  if (session) return { status: "signedIn", session };
+  if (error && isAuthRetryableFetchError(error) && stored) return { status: "signedIn", session: stored };
+  return { status: "signedOut" };
+}
+
+/**
+ * La sesión actual. Se guarda en el dispositivo, así que sirve también sin internet:
+ * si hay una guardada se entra al instante, y Supabase la confirma o renueva de fondo
+ * (sin internet tarda unos 25 s en rendirse; no se hace esperar a nadie por eso).
+ */
+const noSubscription = () => () => undefined;
+
 export function useSession(): SessionState {
   const [state, setState] = useState<SessionState>({ status: "loading" });
+  // La sesión guardada se lee después del primer dibujo (en el servidor no existe): así no hay diferencias al hidratar.
+  const storedRaw = useSyncExternalStore(noSubscription, readStoredSessionRaw, () => null);
+  const stored = useMemo(() => parseStoredSession(storedRaw), [storedRaw]);
   useEffect(() => {
     const supabase = getSupabase();
     let alive = true;
-    void supabase.auth.getSession().then(({ data }) => {
-      if (alive) setState(data.session ? { status: "signedIn", session: data.session } : { status: "signedOut" });
+    void supabase.auth.getSession().then(({ data, error }) => {
+      if (alive) setState(resolveSession(data.session, error, readStoredSession()));
     });
-    const { data } = supabase.auth.onAuthStateChange((_event, session) => {
-      setState(session ? { status: "signedIn", session } : { status: "signedOut" });
+    const { data } = supabase.auth.onAuthStateChange((event, session) => {
+      if (session) setState({ status: "signedIn", session });
+      // Sin sesión solo cuando se cerró de verdad; si es por falta de internet, se sigue con la guardada.
+      else if (event === "SIGNED_OUT") setState({ status: "signedOut" });
     });
     return () => {
       alive = false;
       data.subscription.unsubscribe();
     };
   }, []);
-  return state;
+  return state.status === "loading" && stored ? { status: "signedIn", session: stored } : state;
 }
 
 /** Traduce los errores de Supabase a algo entendible. */
