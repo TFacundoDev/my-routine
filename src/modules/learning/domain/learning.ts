@@ -25,6 +25,37 @@ export const inboxItemSchema = baseEntitySchema.extend({
 });
 export type InboxItem = z.infer<typeof inboxItemSchema>;
 
+/** Proyecto en el que vas avanzando (la lista se mantiene; lo de cada día, no). */
+export const projectSchema = baseEntitySchema.extend({
+  name: z.string().min(1),
+  position: z.number().int(),
+});
+export type Project = z.infer<typeof projectSchema>;
+
+/**
+ * Lo que hiciste en un día de aprendizaje: estudiar un concepto de un tema o avanzar un proyecto.
+ * Va atado a la fecha, así cada día arranca vacío; los temas y proyectos quedan como estaban.
+ */
+export const studyLogSchema = baseEntitySchema.extend({
+  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  target: z.enum(["item", "project"]),
+  /** Id del concepto o del proyecto. */
+  refId: z.uuid(),
+});
+export type StudyLog = z.infer<typeof studyLogSchema>;
+
+/** Nombre legible de lo que se hizo, para mostrar en Hoy. null si ya no existe. */
+export function describeStudyLog(log: StudyLog, data: { topics: Topic[]; items: TopicItem[]; projects: Project[] }): { title: string; context: string } | null {
+  if (log.target === "project") {
+    const project = data.projects.find((p) => p.id === log.refId);
+    return project ? { title: project.name, context: "Proyecto" } : null;
+  }
+  const item = data.items.find((i) => i.id === log.refId);
+  if (!item) return null;
+  const topic = data.topics.find((t) => t.id === item.topicId);
+  return { title: item.title, context: topic ? `Tema · ${topic.name}` : "Tema" };
+}
+
 export const STATUS_LABELS: Record<ItemStatus, string> = {
   0: "por aprender",
   1: "aprendiendo",

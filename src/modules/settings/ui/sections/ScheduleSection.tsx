@@ -42,7 +42,7 @@ const ACTIONS: Array<{ value: BlockKind; label: string; short: string; hint: str
   { value: "english", label: "Inglés", short: "Inglés", hint: "Muestra las actividades de inglés y se completa al llegar a los minutos del día." },
   { value: "meal", label: "Comida", short: "Comida", hint: "Te deja elegir qué comer y se completa al elegirlo." },
   { value: "run", label: "Correr", short: "Correr", hint: "Al marcarlo te pide los km que corriste." },
-  { value: "study", label: "Estudio", short: "Estudio", hint: "Por ahora se marca a mano. Más adelante vas a poder elegir qué aprendiste." },
+  { value: "study", label: "Aprendizaje", short: "Aprendizaje", hint: "Te deja elegir qué hiciste: un concepto de un tema o un proyecto. Se completa al anotarlo." },
 ];
 
 const MEALS: Array<{ value: MealSlot; label: string }> = [

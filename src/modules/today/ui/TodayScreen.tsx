@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { categoryLabel, useEnglishDay } from "@/modules/english";
+import { useStudyDay } from "@/modules/learning";
 import { useWorkoutProgress } from "@/modules/gym";
 import { hasChoice, MealPicker, useMealChoices, type Meal } from "@/modules/nutrition";
 import { currentStage, isValidEnd, padTime, unpadTime, useBackupReminder, useDownloadBackup, useSettings, useUpdateSettings, type BlockKind } from "@/modules/settings";
@@ -46,6 +47,7 @@ export function TodayScreen() {
   const updateDay = useUpdateDay(date);
   const workout = useWorkoutProgress(date);
   const english = useEnglishDay(date, settings?.goals.englishMinutes ?? 60);
+  const study = useStudyDay(date);
   const { data: mealChoices = [] } = useMealChoices(date);
   const [mealFor, setMealFor] = useState<Meal | null>(null);
   const backup = useBackupReminder();
@@ -85,7 +87,8 @@ export function TodayScreen() {
     const meal = mealOf(block);
     return meal ? mealChoices.find((c) => c.meal === meal && hasChoice(c)) : undefined;
   };
-  const autoDone = new Set(counted.filter((b) => progressFor(b.kind)?.complete || mealChoice(b)).map((b) => b.id));
+  // Se marcan solos: inglés y gym al completarse, comidas al elegir y aprendizaje al anotar qué hiciste.
+  const autoDone = new Set(counted.filter((b) => progressFor(b.kind)?.complete || mealChoice(b) || (b.kind === "study" && study?.done)).map((b) => b.id));
   const manualDone = new Set(log?.doneBlockIds ?? []);
   const doneCount = counted.filter((b) => isBlockDone(b, manualDone, autoDone)).length;
   const total = counted.length;
