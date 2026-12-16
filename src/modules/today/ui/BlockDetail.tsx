@@ -24,13 +24,15 @@ interface BlockDetailProps {
   km: string | null;
   link: { href: string; label: string } | null;
   onClose: () => void;
+  /** Se puede marcar o desmarcar a mano (inglés, gym y aprendizaje se marcan solos al completarse). */
+  canMark: boolean;
   onToggle: () => void;
   /** Cambiar lo anotado: la comida elegida o los km. */
   onEdit: (() => void) | null;
 }
 
 /** Todo lo de un bloque de Hoy: estado, horario y lo que hiciste (comida, inglés, gym, km). */
-export function BlockDetail({ block, date, done, skipped, current, progress, tone, km, link, onClose, onToggle, onEdit }: BlockDetailProps) {
+export function BlockDetail({ block, date, done, skipped, current, progress, tone, km, link, canMark, onClose, onToggle, onEdit }: BlockDetailProps) {
   return (
     <Sheet open={block !== null} onClose={onClose} title={block?.title ?? ""}>
       {block && (
@@ -59,7 +61,7 @@ export function BlockDetail({ block, date, done, skipped, current, progress, ton
                 </span>
               </div>
               {progress.note && <p className="text-[13px] text-muted">{progress.note}</p>}
-              {!progress.complete && <p className="text-[13px] text-muted">Se marca solo cuando lo completás.</p>}
+              {!progress.complete && <p className="text-[13px] font-semibold text-accent">Se marca solo cuando completás lo que falta.</p>}
             </section>
           )}
 
@@ -73,7 +75,7 @@ export function BlockDetail({ block, date, done, skipped, current, progress, ton
                 <Icon name="chevronRight" size={16} />
               </Link>
             )}
-            {!skipped && (
+            {!skipped && canMark && (
               <Button variant={done ? "secondary" : link ? "ghost" : "primary"} onClick={onToggle}>
                 {done ? "Desmarcar" : "Marcar como hecho"}
               </Button>
