@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { createEntity } from "@/shared/domain/entity";
-import { editExercise, findExercise, newExercise, WEEK_PLAN } from "./plan";
+import { editExercise, findExercise, newExercise, WEEK_PLAN, type ExerciseDef } from "./plan";
 import { describeLastSession, isExerciseComplete, suggestWeight, type SetLog } from "./workout";
 
-const bench = findExercise("mon-bench", WEEK_PLAN)!;
+// Ejercicio propio de los tests (no depende de la rutina de ejemplo): 4 series de 6 a 8, sube de a 2,5 kg.
+const bench: ExerciseDef = { key: "bench", name: "Press banca con barra", sets: 4, min: 6, max: 8, measure: "reps", increment: 2.5, alternatives: ["Press banca con mancuernas"] };
 
 const set = (setIndex: number, kg: number | null, reps: number | null, done = true): SetLog =>
   createEntity<SetLog>({ date: "2026-11-23", exerciseKey: bench.key, setIndex, kg, reps, done, performedAs: null });
@@ -59,5 +60,11 @@ describe("editar la rutina", () => {
 
   it("un ejercicio nuevo tiene clave propia", () => {
     expect(newExercise().key).not.toBe(newExercise().key);
+  });
+});
+
+describe("rutina de ejemplo", () => {
+  it("conserva las claves de los ejercicios del gráfico de fuerza", () => {
+    for (const key of ["mon-bench", "wed-db-press", "tue-barbell-row"]) expect(findExercise(key, WEEK_PLAN)).toBeDefined();
   });
 });

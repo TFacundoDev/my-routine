@@ -29,18 +29,18 @@ export const CATEGORIES: Array<{ value: ActivityCategory; label: string }> = [
 
 /** Actividades sugeridas: no se cargan solas, solo si el usuario las pide. */
 export const DEFAULT_ACTIVITIES: ActivityDraft[] = [
-  { key: "tech-video", category: "listening", title: "Video o podcast de programación", minutes: 20, how: "Mirá un video técnico en inglés con subtítulos en inglés. Anotá con el + las palabras que no conocías.", why: "entender reuniones y tutoriales del trabajo" },
+  { key: "tech-video", category: "listening", title: "Video o podcast de un tema que te guste", minutes: 20, how: "Mirá un video o escuchá un podcast en inglés, con subtítulos en inglés. Anotá con el + las palabras que no conocías.", why: "entender el inglés real, sobre cosas que te interesan" },
   { key: "series", category: "listening", title: "Serie con subtítulos en inglés", minutes: 25, how: "Un capítulo de algo que te guste, sin subtítulos en español.", why: "acostumbrar el oído a la velocidad real" },
   { key: "dictation", category: "listening", title: "Dictado", minutes: 15, how: "Escuchá una frase corta, pausá y escribila tal cual. Después compará.", why: "distinguir palabras que se pegan al hablar" },
-  { key: "docs-aloud", category: "listening", title: "Documentación en voz alta", minutes: 15, how: "Leé en voz alta una página de la documentación de Docker o AWS.", why: "vocabulario técnico y pronunciación" },
+  { key: "docs-aloud", category: "listening", title: "Leer en voz alta", minutes: 15, how: "Leé en voz alta un artículo o una página en inglés de algo que te interese.", why: "vocabulario y pronunciación" },
   { key: "shadowing", category: "speaking", title: "Shadowing", minutes: 15, how: "Elegí un audio de 1 minuto y repetilo en voz alta justo detrás, imitando el ritmo.", why: "soltar la boca y sonar más natural" },
-  { key: "pitch-project", category: "speaking", title: "Contá un proyecto tuyo", minutes: 15, how: "Explicá Juntada o AcáNomas en 2 minutos. Grabate y escuchate una vez.", why: "practicar la entrevista que se viene" },
-  { key: "ai-chat", category: "speaking", title: "Charla por voz con Claude", minutes: 20, how: "Pedí un tema o una entrevista de práctica y hablen solo en inglés.", why: "conversar sin miedo a equivocarte" },
+  { key: "pitch-project", category: "speaking", title: "Contá algo tuyo", minutes: 15, how: "Explicá en 2 minutos a qué te dedicás, un proyecto o cómo fue tu día. Grabate y escuchate una vez.", why: "hablar con fluidez de vos mismo" },
+  { key: "ai-chat", category: "speaking", title: "Charla por voz con una IA", minutes: 20, how: "Elegí un tema o pedí una entrevista de práctica y hablen solo en inglés.", why: "conversar sin miedo a equivocarte" },
   { key: "exchange", category: "speaking", title: "Intercambio con una persona", minutes: 30, how: "Una llamada por Tandem o HelloTalk. Una o dos veces por semana alcanza.", why: "hablar con alguien real, que es lo que más mejora" },
   { key: "think-aloud", category: "speaking", title: "Pensar en voz alta", minutes: 10, how: "Mientras caminás o cocinás, narrá en inglés lo que hacés.", why: "formar frases rápido, sin traducir" },
   { key: "complete-words", category: "vocabulary", title: "Completar mis palabras", minutes: 10, how: "En Pendientes: traducí cada palabra y escribí una oración tuya.", why: "que las palabras se queden" },
   { key: "practice-words", category: "vocabulary", title: "Practicar mis palabras", minutes: 10, how: "Tocá Practicar y repasá las tarjetas.", why: "no olvidar lo que ya anotaste" },
-  { key: "interview-phrases", category: "vocabulary", title: "Frases para entrevistas", minutes: 10, how: "Aprendé 3 frases para contar tu experiencia y tus proyectos.", why: "tener respuestas listas" },
+  { key: "interview-phrases", category: "vocabulary", title: "Frases útiles", minutes: 10, how: "Aprendé 3 frases que te sirvan: para presentarte, para el trabajo o para viajar.", why: "tener respuestas listas" },
 ];
 
 export interface EnglishDay {
