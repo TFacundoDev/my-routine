@@ -3,6 +3,7 @@ export { CheckButton } from "./CheckButton";
 export { ChipGroup } from "./ChipGroup";
 export { ConfirmProvider, useConfirm, type ConfirmOptions } from "./Confirm";
 export { Disclosure } from "./Disclosure";
+export { AddForm, EditableRow } from "./EditableList";
 export { Fab } from "./Fab";
 export { FieldGroup } from "./FieldGroup";
 export { MasterDetail, MasterItem } from "./MasterDetail";

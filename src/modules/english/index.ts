@@ -2,3 +2,4 @@
 export { useEnglishDay, useEnglishMinutesBetween, useNewWordsBetween } from "./application/use-english";
 export { EnglishScreen } from "./ui/EnglishScreen";
 export { categoryLabel } from "./domain/activities";
+export { EnglishSettings } from "./ui/EnglishSettings";

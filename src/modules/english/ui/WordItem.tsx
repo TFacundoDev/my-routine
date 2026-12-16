@@ -15,10 +15,9 @@ interface WordItemProps {
   open: boolean;
   onToggle: () => void;
   onSave: (word: Word) => void;
-  onDiscard: () => void;
 }
 
-export function WordItem({ word, open, onToggle, onSave, onDiscard }: WordItemProps) {
+export function WordItem({ word, open, onToggle, onSave }: WordItemProps) {
   const status = wordStatus(word);
   const missing = missingLabel(word);
   const badge = BADGES[status];
@@ -31,9 +30,7 @@ export function WordItem({ word, open, onToggle, onSave, onDiscard }: WordItemPr
         <span className="flex items-center justify-between gap-2.5">
           <span className="flex min-w-0 flex-col gap-0.5">
             <span className="text-base font-semibold">{word.word}</span>
-            <span className={cn("truncate text-[13px]", missing ? "font-medium text-gym-ink" : "text-muted")}>
-              {missing ?? word.translation}
-            </span>
+            <span className={cn("truncate text-[13px]", missing ? "font-medium text-gym-ink" : "text-muted")}>{missing ?? word.translation}</span>
           </span>
           <span className={cn("whitespace-nowrap rounded-lg px-2 py-1 text-xs font-semibold", badge.className)}>{badge.label}</span>
         </span>
@@ -59,9 +56,6 @@ export function WordItem({ word, open, onToggle, onSave, onDiscard }: WordItemPr
           </a>
           <Button onClick={() => onSave({ ...word, learned: !word.learned })}>{word.learned ? "Volver a repasar" : "Ya la sé"}</Button>
         </div>
-        <Button variant="link" className="self-start text-muted" onClick={onDiscard}>
-          Descartar palabra
-        </Button>
       </div>
     </Disclosure>
   );
