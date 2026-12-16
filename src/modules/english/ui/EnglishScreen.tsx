@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { useIsDesktop } from "@/shared/hooks/use-media-query";
 import { Button, Fab, Sheet, TabPanel, Tabs, useToast } from "@/shared/ui";
@@ -47,6 +48,9 @@ export function EnglishScreen() {
   return (
     <div className="flex flex-col gap-3 pt-2 pb-44 lg:pb-12">
       <EnglishToday />
+      <Link href="/ajustes" className="self-end text-[13px] font-semibold text-accent">
+        Editar actividades y palabras
+      </Link>
       {isDesktop ? (
         <div className="grid grid-cols-2 items-start gap-6">
           <section aria-labelledby="practice-title" className="flex flex-col gap-2">

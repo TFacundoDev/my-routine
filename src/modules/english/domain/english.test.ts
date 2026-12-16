@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createEntity } from "@/shared/domain/entity";
-import { englishDay } from "./activities";
+import { DEFAULT_ACTIVITIES, englishDay } from "./activities";
 import { minutesOn, missingLabel, practiceQueue, wordStatus, type EnglishSession, type Word } from "./english";
 
 const word = (patch: Partial<Word>): Word =>
@@ -32,23 +32,36 @@ describe("estado de las palabras", () => {
 
 describe("inglés del día", () => {
   const s = (activityKey: string, minutes: number) => ({ activityKey, minutes });
+  const activities = DEFAULT_ACTIVITIES.map((a) => ({ ...a, deletedAt: null }));
 
   it("con los minutos no alcanza: hace falta una actividad de cada tipo", () => {
-    const day = englishDay([s("series", 25), s("tech-video", 20), s("dictation", 15)], 60);
+    const day = englishDay([s("series", 25), s("tech-video", 20), s("dictation", 15)], 60, activities);
     expect(day.minutes).toBe(60);
     expect(day.missing).toEqual(["speaking", "vocabulary"]);
     expect(day.complete).toBe(false);
   });
 
   it("se cumple con los tres tipos y la meta de minutos", () => {
-    const day = englishDay([s("series", 25), s("ai-chat", 20), s("practice-words", 10), s("think-aloud", 10)], 60);
+    const day = englishDay([s("series", 25), s("ai-chat", 20), s("practice-words", 10), s("think-aloud", 10)], 60, activities);
     expect(day.missing).toEqual([]);
     expect(day.complete).toBe(true);
   });
 
   it("lista lo que hiciste con sus minutos, sumando si una actividad se anotó dos veces", () => {
-    const day = englishDay([s("series", 25), s("ai-chat", 20), s("series", 10)], 60);
+    const day = englishDay([s("series", 25), s("ai-chat", 20), s("series", 10)], 60, activities);
     expect(day.done.map((a) => `${a.key} ${a.minutes}`)).toEqual(["series 35", "ai-chat 20"]);
     expect(day.done.every((a) => a.title.length > 0)).toBe(true);
+  });
+
+  it("si quitás todas las actividades de un tipo, ese tipo deja de faltar", () => {
+    const sinHablar = activities.map((a) => (a.category === "speaking" ? { ...a, deletedAt: "2026-12-16T00:00:00.000Z" } : a));
+    const day = englishDay([s("series", 40), s("practice-words", 20)], 60, sinHablar);
+    expect(day.missing).toEqual([]);
+    expect(day.complete).toBe(true);
+  });
+
+  it("lo hecho con una actividad quitada conserva su nombre", () => {
+    const quitada = activities.map((a) => (a.key === "series" ? { ...a, deletedAt: "2026-12-16T00:00:00.000Z" } : a));
+    expect(englishDay([s("series", 25)], 60, quitada).done[0]?.title).toBe("Serie con subtítulos en inglés");
   });
 });

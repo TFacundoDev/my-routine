@@ -15,10 +15,9 @@ interface WordItemProps {
   open: boolean;
   onToggle: () => void;
   onSave: (word: Word) => void;
-  onDiscard: () => void;
 }
 
-export function WordItem({ word, open, onToggle, onSave, onDiscard }: WordItemProps) {
+export function WordItem({ word, open, onToggle, onSave }: WordItemProps) {
   const status = wordStatus(word);
   const missing = missingLabel(word);
   const badge = BADGES[status];
@@ -59,9 +58,6 @@ export function WordItem({ word, open, onToggle, onSave, onDiscard }: WordItemPr
           </a>
           <Button onClick={() => onSave({ ...word, learned: !word.learned })}>{word.learned ? "Volver a repasar" : "Ya la sé"}</Button>
         </div>
-        <Button variant="link" className="self-start text-muted" onClick={onDiscard}>
-          Descartar palabra
-        </Button>
       </div>
     </Disclosure>
   );

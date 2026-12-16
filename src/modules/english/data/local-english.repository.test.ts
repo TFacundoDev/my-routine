@@ -17,3 +17,25 @@ describe("inglés (local)", () => {
     expect(await repo.sessionsBetween("2026-12-01", "2026-12-01")).toHaveLength(1);
   });
 });
+
+describe("actividades de inglés (local)", () => {
+  beforeEach(() => setDbForTesting(new AppDatabase(`test-${crypto.randomUUID()}`)));
+
+  it("arranca con las de fábrica y editar el nombre no cambia su clave", async () => {
+    const repo = new LocalEnglishRepository();
+    const [first] = await repo.activities();
+    await repo.saveActivity({ ...first!, title: "Mi podcast favorito" });
+    const edited = (await repo.activities()).find((a) => a.id === first!.id)!;
+    expect(edited.title).toBe("Mi podcast favorito");
+    expect(edited.key).toBe(first!.key);
+  });
+
+  it("una actividad quitada sigue en la lista marcada como borrada y se puede recuperar", async () => {
+    const repo = new LocalEnglishRepository();
+    const created = await repo.addActivity({ title: "Cantar en inglés", category: "speaking", minutes: 10, how: "", why: "" });
+    await repo.deleteActivity(created.id);
+    expect((await repo.activities()).find((a) => a.id === created.id)?.deletedAt).not.toBeNull();
+    await repo.restoreActivity(created.id);
+    expect((await repo.activities()).find((a) => a.id === created.id)?.deletedAt).toBeNull();
+  });
+});

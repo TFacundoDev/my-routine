@@ -1,15 +1,25 @@
+import { z } from "zod";
+import { baseEntitySchema } from "@/shared/domain/entity";
 import type { EnglishSession } from "./english";
 
-export type ActivityCategory = "listening" | "speaking" | "vocabulary";
+export const activityCategorySchema = z.enum(["listening", "speaking", "vocabulary"]);
+export type ActivityCategory = z.infer<typeof activityCategorySchema>;
 
-export interface Activity {
-  key: string;
-  category: ActivityCategory;
-  title: string;
-  minutes: number;
-  how: string;
-  why: string;
-}
+/** Actividad de práctica. Se puede crear, editar o quitar desde Ajustes → Inglés. */
+export const activitySchema = baseEntitySchema.extend({
+  /** Identifica la actividad en lo anotado cada día; no cambia aunque se edite el nombre. */
+  key: z.string().min(1),
+  category: activityCategorySchema,
+  title: z.string().min(1),
+  minutes: z.number().int().positive(),
+  how: z.string(),
+  why: z.string(),
+  position: z.number().int(),
+});
+export type Activity = z.infer<typeof activitySchema>;
+
+/** Lo que define una actividad, sin los datos de guardado. */
+export type ActivityDraft = Pick<Activity, "key" | "category" | "title" | "minutes" | "how" | "why">;
 
 export const CATEGORIES: Array<{ value: ActivityCategory; label: string }> = [
   { value: "listening", label: "Escuchar" },
@@ -17,7 +27,8 @@ export const CATEGORIES: Array<{ value: ActivityCategory; label: string }> = [
   { value: "vocabulary", label: "Vocabulario" },
 ];
 
-export const ACTIVITIES: Activity[] = [
+/** Actividades con las que arranca la app (después se editan en Ajustes). */
+export const DEFAULT_ACTIVITIES: ActivityDraft[] = [
   { key: "tech-video", category: "listening", title: "Video o podcast de programación", minutes: 20, how: "Mirá un video técnico en inglés con subtítulos en inglés. Anotá con el + las palabras que no conocías.", why: "entender reuniones y tutoriales del trabajo" },
   { key: "series", category: "listening", title: "Serie con subtítulos en inglés", minutes: 25, how: "Un capítulo de algo que te guste, sin subtítulos en español.", why: "acostumbrar el oído a la velocidad real" },
   { key: "dictation", category: "listening", title: "Dictado", minutes: 15, how: "Escuchá una frase corta, pausá y escribila tal cual. Después compará.", why: "distinguir palabras que se pegan al hablar" },
@@ -45,13 +56,22 @@ export interface EnglishDay {
   done: Array<{ key: string; title: string; minutes: number; category: ActivityCategory | null }>;
 }
 
-export function englishDay(sessions: Pick<EnglishSession, "activityKey" | "minutes">[], goal: number): EnglishDay {
+/**
+ * Cómo va el inglés del día. `activities` incluye las quitadas, para mostrar el nombre de lo que ya se hizo;
+ * solo los tipos que tienen alguna actividad vigente cuentan como pendientes.
+ */
+export function englishDay(
+  sessions: Pick<EnglishSession, "activityKey" | "minutes">[],
+  goal: number,
+  activities: ReadonlyArray<Pick<Activity, "key" | "category" | "title" | "deletedAt">>,
+): EnglishDay {
   const minutes = sessions.reduce((sum, s) => sum + s.minutes, 0);
-  const done = new Set(sessions.map((s) => ACTIVITIES.find((a) => a.key === s.activityKey)?.category));
-  const missing = CATEGORIES.map((c) => c.value).filter((c) => !done.has(c));
+  const done = new Set(sessions.map((s) => activities.find((a) => a.key === s.activityKey)?.category));
+  const available = new Set(activities.filter((a) => a.deletedAt === null).map((a) => a.category));
+  const missing = CATEGORIES.map((c) => c.value).filter((c) => available.has(c) && !done.has(c));
   const byKey = new Map<string, EnglishDay["done"][number]>();
   for (const s of sessions) {
-    const activity = ACTIVITIES.find((a) => a.key === s.activityKey);
+    const activity = activities.find((a) => a.key === s.activityKey);
     const entry = byKey.get(s.activityKey) ?? { key: s.activityKey, title: activity?.title ?? s.activityKey, minutes: 0, category: activity?.category ?? null };
     byKey.set(s.activityKey, { ...entry, minutes: entry.minutes + s.minutes });
   }
