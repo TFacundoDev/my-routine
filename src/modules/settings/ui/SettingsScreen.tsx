@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { useIsDesktop } from "@/shared/hooks/use-media-query";
 import { Disclosure, Icon, MasterDetail, MasterItem, PageHeader } from "@/shared/ui";
 import { AppearanceSection } from "./sections/AppearanceSection";
@@ -22,10 +22,19 @@ interface SettingsScreenProps {
   extraSections?: SettingsSectionDef[];
 }
 
+/** Sección pedida en la dirección (ej. /ajustes#account). La pantalla se muestra solo en el navegador. */
+const sectionFromHash = () => (typeof window === "undefined" ? null : window.location.hash.slice(1) || null);
+
 export function SettingsScreen({ extraSections = [] }: SettingsScreenProps) {
-  const [open, setOpen] = useState<string | null>(null);
+  const [initialSection] = useState(sectionFromHash);
+  const [open, setOpen] = useState<string | null>(initialSection);
   const isDesktop = useIsDesktop();
-  const [selected, setSelected] = useState("schedule");
+  const [selected, setSelected] = useState(initialSection ?? "schedule");
+
+  // Un enlace como /ajustes#account abre directamente esa sección y la muestra.
+  useEffect(() => {
+    if (initialSection) document.getElementById(`settings-${initialSection}`)?.scrollIntoView({ block: "start" });
+  }, [initialSection]);
 
   const sections: SettingsSectionDef[] = [
     { id: "schedule", title: "Mi horario", description: "Etapas y bloques de cada día", content: <ScheduleSection /> },
@@ -68,19 +77,20 @@ export function SettingsScreen({ extraSections = [] }: SettingsScreenProps) {
         </MasterDetail>
       ) : (
         sections.map((s) => (
-          <Disclosure
-            key={s.id}
-            open={open === s.id}
-            onToggle={() => setOpen((current) => (current === s.id ? null : s.id))}
-            header={
-              <span className="flex flex-col gap-0.5">
-                <span className="text-base font-semibold">{s.title}</span>
-                <span className="text-[13px] text-muted">{s.description}</span>
-              </span>
-            }
-          >
-            {s.content}
-          </Disclosure>
+          <div key={s.id} id={`settings-${s.id}`} className="scroll-mt-4">
+            <Disclosure
+              open={open === s.id}
+              onToggle={() => setOpen((current) => (current === s.id ? null : s.id))}
+              header={
+                <span className="flex flex-col gap-0.5">
+                  <span className="text-base font-semibold">{s.title}</span>
+                  <span className="text-[13px] text-muted">{s.description}</span>
+                </span>
+              }
+            >
+              {s.content}
+            </Disclosure>
+          </div>
         ))
       )}
     </div>
