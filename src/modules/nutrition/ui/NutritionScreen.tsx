@@ -5,16 +5,18 @@ import { useSettings } from "@/modules/settings";
 import { cn } from "@/shared/lib/cn";
 import { minutesOfDay, todayKey } from "@/shared/lib/dates";
 import { useIsDesktop } from "@/shared/hooks/use-media-query";
+import { useNow } from "@/shared/hooks/use-now";
 import { Icon, MasterDetail, MasterItem, PageHeader, ProgressBar } from "@/shared/ui";
 import { useMealChoices } from "../application/use-meals";
 import { choiceName, choiceProtein, currentMeal, findMeal, hasChoice, MEALS, proteinForDay, type Meal } from "../domain/meals";
 import { MealOptions, MealPicker } from "./MealPicker";
 
 export function NutritionScreen() {
-  const date = todayKey();
+  const now = useNow();
+  const date = todayKey(now);
   const { data: choices = [] } = useMealChoices(date);
   const { data: settings } = useSettings();
-  const nowMeal = currentMeal(minutesOfDay(new Date()));
+  const nowMeal = currentMeal(minutesOfDay(now));
   const [openMeal, setOpenMeal] = useState<Meal | null>(null);
   const isDesktop = useIsDesktop();
   // En la compu siempre hay una comida elegida: la que tocaste o la que corresponde ahora.

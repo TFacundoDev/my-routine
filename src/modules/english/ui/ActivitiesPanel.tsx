@@ -1,8 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import { useToday } from "@/shared/hooks/use-today";
 import { useSettings } from "@/modules/settings";
-import { todayKey } from "@/shared/lib/dates";
 import { cn } from "@/shared/lib/cn";
 import { CheckButton, ChipGroup, Disclosure, useToast } from "@/shared/ui";
 import { useEnglishDay, useToggleEnglish } from "../application/use-english";
@@ -10,7 +10,7 @@ import { ACTIVITIES, CATEGORIES, type ActivityCategory } from "../domain/activit
 
 /** Actividades para practicar, filtradas por tipo. El tipo ya hecho hoy lleva una marca. */
 export function ActivitiesPanel() {
-  const date = todayKey();
+  const date = useToday();
   const toast = useToast();
   const { data: settings } = useSettings();
   const goal = settings?.goals.englishMinutes ?? 60;
