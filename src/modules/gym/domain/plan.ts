@@ -132,12 +132,18 @@ export function findExercise(key: string, days: DayPlan[]): ExerciseDef | undefi
   return undefined;
 }
 
-/** Ejercicios de referencia para el gráfico de fuerza en Progreso. */
-export const KEY_LIFTS = [
-  { key: "mon-bench", label: "Press banca" },
-  { key: "wed-db-press", label: "Press militar" },
-  { key: "tue-barbell-row", label: "Remo con barra" },
-] as const;
+/**
+ * Ejercicios para el gráfico de fuerza en Progreso: el primero de cada día de tu rutina
+ * (suele ser el principal), sin repetir y hasta tres.
+ */
+export function keyLifts(days: ReadonlyArray<Pick<DayPlan, "exercises">>): Array<{ key: string; label: string }> {
+  const lifts: Array<{ key: string; label: string }> = [];
+  for (const day of days) {
+    const first = day.exercises[0];
+    if (first && !lifts.some((l) => l.key === first.key)) lifts.push({ key: first.key, label: first.name });
+  }
+  return lifts.slice(0, 3);
+}
 
 export function describeScheme(e: ExerciseDef): string {
   const range = e.min === e.max ? `${e.min}` : `${e.min} a ${e.max}`;
