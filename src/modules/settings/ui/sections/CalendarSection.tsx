@@ -1,6 +1,7 @@
 "use client";
 
-import { daysBetween, todayKey } from "@/shared/lib/dates";
+import { daysBetween } from "@/shared/lib/dates";
+import { useToday } from "@/shared/hooks/use-today";
 import { cn } from "@/shared/lib/cn";
 import { FieldGroup, Icon, useConfirm } from "@/shared/ui";
 import { useSettings, useUpdateSettings } from "../../application/use-settings";
@@ -15,9 +16,9 @@ export function CalendarSection() {
   const confirm = useConfirm();
   const { data: settings } = useSettings();
   const update = useUpdateSettings();
+  const today = useToday();
   if (!settings) return null;
 
-  const today = todayKey();
   const { milestones } = settings.calendar;
   const writeMilestones = (next: Milestone[]) => update.mutate((s) => ({ ...s, calendar: { ...s.calendar, milestones: next } }));
   const indexed = milestones.map((m, index) => ({ ...m, index })).sort((a, b) => a.date.localeCompare(b.date) || (a.time ? padTime(a.time) : "99").localeCompare(b.time ? padTime(b.time) : "99"));

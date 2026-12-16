@@ -1,9 +1,9 @@
 "use client";
 
 import { useState } from "react";
+import { useToday } from "@/shared/hooks/use-today";
 import { useSettings } from "@/modules/settings";
 import { useCountdown } from "@/shared/hooks/use-countdown";
-import { todayKey } from "@/shared/lib/dates";
 import { useIsDesktop } from "@/shared/hooks/use-media-query";
 import { cn } from "@/shared/lib/cn";
 import { Button, CheckButton, ChipGroup, Icon, MasterDetail, MasterItem, PageHeader } from "@/shared/ui";
@@ -27,7 +27,7 @@ import { SetRow } from "./SetRow";
 import { TrainingTips } from "./TrainingTips";
 
 export function GymScreen() {
-  const date = todayKey();
+  const date = useToday();
   const { data: sets = [], isPending } = useDaySets(date);
   const [weekdayChoice, setWeekdayChoice] = useState<number | null>(null);
   const days = useRoutine();

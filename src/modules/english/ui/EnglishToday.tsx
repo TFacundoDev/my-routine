@@ -1,7 +1,7 @@
 "use client";
 
 import { useSettings } from "@/modules/settings";
-import { todayKey } from "@/shared/lib/dates";
+import { useToday } from "@/shared/hooks/use-today";
 import { ProgressBar } from "@/shared/ui";
 import { useEnglishDay } from "../application/use-english";
 import { CATEGORIES } from "../domain/activities";
@@ -10,7 +10,7 @@ import { CATEGORIES } from "../domain/activities";
 export function EnglishToday() {
   const { data: settings } = useSettings();
   const goal = settings?.goals.englishMinutes ?? 60;
-  const day = useEnglishDay(todayKey(), goal);
+  const day = useEnglishDay(useToday(), goal);
   const minutes = day?.minutes ?? 0;
   const missing = CATEGORIES.filter((c) => (day?.missing ?? CATEGORIES.map((x) => x.value)).includes(c.value));
   const note =

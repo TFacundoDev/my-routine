@@ -1,8 +1,9 @@
 "use client";
 
 import Link from "next/link";
+import { useToday } from "@/shared/hooks/use-today";
 import { useMemo, useState } from "react";
-import { addDays, formatWeekRange, startOfWeek, todayKey, weekdayShort } from "@/shared/lib/dates";
+import { addDays, formatWeekRange, startOfWeek, weekdayShort } from "@/shared/lib/dates";
 import { cn } from "@/shared/lib/cn";
 import { Icon, PageHeader } from "@/shared/ui";
 import { useBodyWeights, useSaveBodyWeight, useStrengthHistory, useWeek } from "../application/use-week";
@@ -13,7 +14,8 @@ import { MiniBars } from "./MiniBars";
 const RESULT_LABELS = { complete: "Completo", partial: "Parcial", free: "Libre" } as const;
 
 export function ProgressScreen() {
-  const currentWeek = startOfWeek(todayKey());
+  const today = useToday();
+  const currentWeek = startOfWeek(today);
   const [weekStart, setWeekStart] = useState(currentWeek);
   const week = useWeek(weekStart);
   const trendWeeks = useMemo(() => [-3, -2, -1, 0].map((n) => addDays(weekStart, n * 7)), [weekStart]);
@@ -21,7 +23,6 @@ export function ProgressScreen() {
   const { data: weights } = useBodyWeights(trendWeeks);
   const saveWeight = useSaveBodyWeight();
   const isCurrent = weekStart === currentWeek;
-  const today = todayKey();
   const weekWeight = weights?.at(-1) ?? null;
 
   return (
