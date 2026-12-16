@@ -9,6 +9,8 @@ const envSchema = z.object({
       supabaseUrl: z.url(),
       supabaseKey: z.string().min(1),
       apiUrl: z.url(),
+      /** "¿Olvidaste tu contraseña?": se muestra solo con el correo de Supabase configurado (SMTP propio). */
+      passwordReset: z.boolean(),
     })
     .or(z.object({ enabled: z.literal(false) })),
 });
@@ -24,6 +26,7 @@ export const env = envSchema.parse({
         supabaseUrl: process.env.NEXT_PUBLIC_SUPABASE_URL,
         supabaseKey: process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
         apiUrl: process.env.NEXT_PUBLIC_API_URL,
+        passwordReset: process.env.NEXT_PUBLIC_PASSWORD_RESET === "on",
       }
     : { enabled: false },
 });

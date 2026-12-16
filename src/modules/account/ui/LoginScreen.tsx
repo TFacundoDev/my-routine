@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { env } from "@/shared/config/env";
 import { cn } from "@/shared/lib/cn";
 import { Button } from "@/shared/ui";
 import { describeAuthError } from "../application/use-session";
@@ -8,6 +9,9 @@ import { getSupabase } from "../infrastructure/supabase-client";
 
 /** signIn / signUp: entrar o crear cuenta. forgot: pedir el código. reset: escribir el código y la contraseña nueva. */
 type Mode = "signIn" | "signUp" | "forgot" | "reset";
+
+/** Se activa con NEXT_PUBLIC_PASSWORD_RESET=on, una vez configurado el correo (SMTP) en Supabase. */
+const passwordResetEnabled = env.sync.enabled && env.sync.passwordReset;
 
 const inputClass = "h-13 w-full rounded-xl border border-line bg-surface px-3.5 text-base";
 
@@ -241,7 +245,7 @@ export function LoginScreen() {
                 <Button type="submit" variant="primary" size="lg" disabled={busy || !email || password.length < 6}>
                   {busy ? "Un momento…" : mode === "signIn" ? "Entrar" : "Crear cuenta"}
                 </Button>
-                {mode === "signIn" && (
+                {mode === "signIn" && passwordResetEnabled && (
                   <Button
                     variant="link"
                     className="self-center text-muted"
