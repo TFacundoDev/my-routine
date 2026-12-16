@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { AppDatabase, setDbForTesting, type StoredRecord } from "../infrastructure/db";
 import { NATURAL_KEYS } from "./natural-keys";
 import type { PullResult, PushResult, SyncApi, SyncChange } from "./sync-api";
+import { SEED_KEYS } from "../infrastructure/meta";
 import { clearLocalData, SyncEngine } from "./sync-engine";
 
 /** Servidor de mentira con las mismas reglas que la API: gana el último modificado y las claves naturales. */
@@ -108,6 +109,32 @@ describe("sincronización", () => {
     await a.engine.syncNow();
     await b.engine.syncNow();
     expect((await b.db.dayLogs.toArray()).map((d) => d.id)).toEqual(["a"]);
+  });
+
+  it("al entrar a una cuenta con datos, no se vuelven a crear los datos de fábrica", async () => {
+    await server.push([{ type: "words", record: word("w1", "throughput", "2026-11-01T10:00:00.000Z") }]);
+    const b = device(server);
+    await b.engine.prepare();
+    for (const key of Object.values(SEED_KEYS)) expect((await b.db.meta.get(key))?.value).toBe(true);
+  });
+
+  it("con una cuenta vacía, los datos de fábrica se crean normalmente", async () => {
+    const a = device(server);
+    await a.engine.prepare();
+    for (const key of Object.values(SEED_KEYS)) expect(await a.db.meta.get(key)).toBeUndefined();
+  });
+
+  it("lo hecho en aprendizaje el mismo día en dos dispositivos queda una sola vez", async () => {
+    const a = device(server);
+    const b = device(server);
+    await a.engine.prepare();
+    await b.engine.prepare();
+    const log = (id: string, at: string): StoredRecord => ({ id, date: "2026-12-16", target: "project", refId: "p1", createdAt: at, updatedAt: at, deletedAt: null });
+    await a.db.studyLogs.put(log("a", "2026-12-16T10:00:00.000Z"));
+    await b.db.studyLogs.put(log("b", "2026-12-16T11:00:00.000Z"));
+    await a.engine.syncNow();
+    await b.engine.syncNow();
+    expect((await b.db.studyLogs.toArray()).map((d) => d.id)).toEqual(["a"]);
   });
 
   it("sin conexión, los cambios quedan pendientes y se suben después", async () => {

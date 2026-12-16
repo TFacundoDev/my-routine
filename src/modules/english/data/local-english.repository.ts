@@ -1,12 +1,12 @@
 import { createEntity, softDelete, touch } from "@/shared/domain/entity";
 import { getDb } from "@/shared/infrastructure/db";
 import { LocalTable } from "@/shared/infrastructure/local-table";
-import { readMeta, writeMeta } from "@/shared/infrastructure/meta";
+import { readMeta, SEED_KEYS, writeMeta } from "@/shared/infrastructure/meta";
 import { activitySchema, DEFAULT_ACTIVITIES, type Activity, type ActivityDraft } from "../domain/activities";
 import { englishSessionSchema, wordSchema, type EnglishSession, type Word } from "../domain/english";
 import type { EnglishRepository } from "./english.repository";
 
-const ACTIVITIES_SEEDED_KEY = "englishActivitiesSeeded";
+const ACTIVITIES_SEEDED_KEY = SEED_KEYS.englishActivities;
 
 export class LocalEnglishRepository implements EnglishRepository {
   private readonly sessions = new LocalTable<EnglishSession>("englishSessions", englishSessionSchema);

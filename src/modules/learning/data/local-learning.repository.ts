@@ -1,7 +1,7 @@
 import { createEntity, softDelete, touch } from "@/shared/domain/entity";
 import { getDb, type TableName } from "@/shared/infrastructure/db";
 import { LocalTable } from "@/shared/infrastructure/local-table";
-import { readMeta, writeMeta } from "@/shared/infrastructure/meta";
+import { readMeta, SEED_KEYS, writeMeta } from "@/shared/infrastructure/meta";
 import {
   inboxItemSchema,
   projectSchema,
@@ -18,7 +18,7 @@ import {
 } from "../domain/learning";
 import type { LearningRepository, LearningSnapshot, RestorableKind } from "./learning.repository";
 
-const SEEDED_KEY = "learningSeeded";
+const SEEDED_KEY = SEED_KEYS.learning;
 const TABLE_BY_KIND: Record<RestorableKind, TableName> = { topic: "topics", item: "topicItems", inbox: "inboxItems", project: "projects" };
 
 export class LocalLearningRepository implements LearningRepository {
