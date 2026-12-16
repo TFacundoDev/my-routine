@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { baseEntitySchema } from "@/shared/domain/entity";
-import { timeToMinutes } from "@/shared/lib/dates";
+import { isWeekend, timeToMinutes, weekdayIndex, type DateKey } from "@/shared/lib/dates";
 
 /**
  * La acción de un bloque: qué hace en Hoy (abrir el gym, inglés, elegir comida, anotar km…).
@@ -175,6 +175,13 @@ export function currentStage(settings: Pick<Settings, "stages" | "activeStageId"
 /** Horario de una etapa para un día de lunes (0) a sábado (5). */
 export function stageBlocks(stage: Stage, weekday: number): Block[] {
   return stage.perDay ? (stage.week[weekday] ?? []) : weekday < 5 ? stage.blocks : [];
+}
+
+/** Bloques que tocan en una fecha: los de la etapa activa o, si es fin de semana sin bloques, los del finde. */
+export function blocksForDate(date: DateKey, settings: Pick<Settings, "schedules" | "stages" | "activeStageId">): Block[] {
+  const weekday = weekdayIndex(date);
+  const blocks = weekday <= 5 ? stageBlocks(currentStage(settings), weekday) : [];
+  return !isWeekend(date) || blocks.length > 0 ? blocks : settings.schedules.weekend;
 }
 
 /** Última versión del arreglo de etapas. Las configuraciones nuevas ya nacen con ella. */

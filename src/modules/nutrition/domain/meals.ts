@@ -204,3 +204,14 @@ export function currentMeal(minuteOfDay: number): Meal {
   for (const m of MEALS) if (minuteOfDay >= m.fromMinute) current = m.meal;
   return current;
 }
+
+/**
+ * La comida que toca ahora según el horario del usuario: la de un bloque de comida que está en curso.
+ * Devuelve `null` si ahora no hay ninguna y `undefined` si el horario no tiene bloques de comida
+ * (en ese caso se usa la hora típica de cada comida).
+ */
+export function mealInSchedule(blocks: ReadonlyArray<{ start: number; end: number; meal?: Meal | undefined }>, minuteOfDay: number): Meal | null | undefined {
+  const meals = blocks.filter((b) => b.meal);
+  if (meals.length === 0) return undefined;
+  return meals.find((b) => minuteOfDay >= b.start && minuteOfDay < b.end)?.meal ?? null;
+}

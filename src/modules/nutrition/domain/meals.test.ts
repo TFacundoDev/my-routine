@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { choiceName, currentMeal, findMeal, mealFromTitle, MEALS, proteinForDay, visibleOptions } from "./meals";
+import { choiceName, currentMeal, mealInSchedule, findMeal, mealFromTitle, MEALS, proteinForDay, visibleOptions } from "./meals";
 
 describe("comidas", () => {
   it("tiene las cinco comidas del día", () => {
@@ -44,5 +44,23 @@ describe("lo que comiste", () => {
     expect(mealFromTitle("Desayuno")).toBe("breakfast");
     expect(mealFromTitle("Cena y postre")).toBe("dinner");
     expect(mealFromTitle("Bootcamp")).toBeNull();
+  });
+});
+
+describe("comida de ahora según tu horario", () => {
+  const blocks = [
+    { start: 8 * 60 + 30, end: 9 * 60, meal: "breakfast" as const },
+    { start: 10 * 60, end: 12 * 60 },
+    { start: 12 * 60 + 30, end: 14 * 60, meal: "lunch" as const },
+  ];
+  it("es la del bloque de comida en curso", () => {
+    expect(mealInSchedule(blocks, 8 * 60 + 45)).toBe("breakfast");
+    expect(mealInSchedule(blocks, 13 * 60)).toBe("lunch");
+  });
+  it("no hay ninguna entre comidas", () => {
+    expect(mealInSchedule(blocks, 10 * 60 + 35)).toBeNull();
+  });
+  it("si tu horario no tiene comidas, no decide", () => {
+    expect(mealInSchedule([{ start: 600, end: 700 }], 650)).toBeUndefined();
   });
 });
