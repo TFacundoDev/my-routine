@@ -107,6 +107,7 @@ export function RoutineEditor({ day, onChange, onUseExample, onDone }: RoutineEd
                 title: "¿Usar la rutina de ejemplo?",
                 message: "Reemplaza los días y ejercicios que armaste. Tu historial de pesos no se borra.",
                 confirmLabel: "Usar ejemplo",
+                tone: "neutral",
               }))
             )
               return;

@@ -60,6 +60,7 @@ function Account() {
                   ? `Tenés ${pending} cambios sin subir: si cerrás sesión ahora se pierden. Conectate y sincronizá antes.`
                   : "Se borran los datos de este dispositivo. Todo lo sincronizado queda en tu cuenta.",
               confirmLabel: "Cerrar sesión",
+              tone: "neutral",
             });
             if (!ok) return;
             await signOut();
