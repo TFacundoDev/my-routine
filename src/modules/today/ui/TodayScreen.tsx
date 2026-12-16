@@ -287,8 +287,6 @@ export function TodayScreen() {
             done={!skipped.has(block.id) && isBlockDone(block, manualDone, autoDone)}
             skipped={skipped.has(block.id)}
             current={block.id === current}
-            progress={progressFor(block.kind)}
-            link={LINKS[block.kind] ?? null}
             onToggle={() => toggle(block)}
             onOpen={() => setDetailFor(block)}
             onOptions={() => setOptionsFor(block)}
@@ -384,6 +382,8 @@ export function TodayScreen() {
             done={isDone}
             skipped={block ? skipped.has(block.id) : false}
             current={block?.id === current}
+            progress={block ? progressFor(block.kind) : null}
+            tone={linkTarget?.tone ?? "accent"}
             km={block?.kind === "run" && block && manualDone.has(block.id) ? formatKm(log.runKm ?? settings.goals.runKm) : null}
             link={linkTarget ? { href: linkTarget.href, label: block?.kind === "gym" ? "Ir a Gym" : "Ir a Inglés" } : null}
             onClose={() => setDetailFor(null)}
