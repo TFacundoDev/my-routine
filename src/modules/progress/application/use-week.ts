@@ -5,7 +5,7 @@ import { useEnglishMinutesBetween, useNewWordsBetween } from "@/modules/english"
 import { useGymDaysBetween, useStrengthHistory } from "@/modules/gym";
 import { useLearnedBetween } from "@/modules/learning";
 import { useProteinAverage } from "@/modules/nutrition";
-import { useDayResults, useRunKmBetween, type DayResult } from "@/modules/today";
+import { useDayResults, useRunKmBetween, type DayStatus } from "@/modules/today";
 import { addDays, weekDays } from "@/shared/lib/dates";
 import { getBodyWeightRepository } from "../data";
 import type { WeekStats } from "../domain/progress";
@@ -15,7 +15,7 @@ export const progressKeys = {
 };
 
 export interface WeekData {
-  days: Array<{ date: string; result: DayResult }>;
+  days: Array<{ date: string } & DayStatus>;
   stats: WeekStats;
 }
 
@@ -42,7 +42,7 @@ export function useWeek(weekStart: string): WeekData | undefined {
     return undefined;
   }
 
-  const days = weekDays(weekStart).map((date) => ({ date, result: results[date] ?? ("empty" as DayResult) }));
+  const days = weekDays(weekStart).map((date) => ({ date, ...(results[date] ?? { result: "empty" as const, done: 0, total: 0 }) }));
   return {
     days,
     stats: {

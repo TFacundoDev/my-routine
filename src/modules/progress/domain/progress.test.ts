@@ -5,7 +5,8 @@ const empty: WeekStats = { completeDays: 0, partialDays: 0, gymDays: 0, englishM
 
 describe("resumen semanal", () => {
   it("una semana sin datos no reprocha", () => {
-    expect(weekHighlight(empty)).toBe("Semana tranquila. Cada semana arranca de cero.");
+    expect(weekHighlight(empty)).toBe("Semana tranquila por ahora. Cada semana arranca de cero.");
+    expect(weekHighlight(empty, false)).toBe("Fue una semana tranquila.");
   });
 
   it("destaca lo que sí se hizo", () => {
@@ -36,5 +37,12 @@ describe("peso corporal", () => {
     expect(weightStatus([null, null, 71, 72]).tone).toBe("warn");
     expect(weightStatus([null, null, null, 71]).title).toBe("Registraste 71 kg");
     expect(weightStatus([71, null, null, null]).title).toBe("Anotá tu peso de esta semana");
+  });
+
+  it("lee el cambio según tu objetivo", () => {
+    expect(weightStatus([null, null, 80, 79.5], "lose").tone).toBe("good");
+    expect(weightStatus([null, null, 80, 79.5], "gain").tone).toBe("warn");
+    expect(weightStatus([null, null, 80, 80.2], "maintain").tone).toBe("good");
+    expect(weightStatus([null, null, 80, 81], "maintain").title).toBe("Subiste 1 kg");
   });
 });
