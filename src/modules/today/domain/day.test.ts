@@ -85,8 +85,9 @@ describe("plan del día", () => {
 
 describe("resultado del día", () => {
   it("nunca marca un día como fallado", () => {
-    expect(dayResult({ done: 0, total: 9 })).toBe("free");
-    expect(dayResult(null)).toBe("free");
+    expect(dayResult({ done: 0, total: 9 })).toBe("empty");
+    expect(dayResult(null)).toBe("empty");
+    expect(dayResult({ done: 0, total: 0 })).toBe("free");
   });
 
   it("distingue completo y parcial", () => {

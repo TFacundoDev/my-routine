@@ -1,14 +1,14 @@
 "use client";
 
 import { useState } from "react";
-import { useSettings } from "@/modules/settings";
+import { blocksForDate, resolveEnds, useSettings } from "@/modules/settings";
 import { cn } from "@/shared/lib/cn";
-import { minutesOfDay, todayKey } from "@/shared/lib/dates";
+import { minutesOfDay, timeToMinutes, todayKey } from "@/shared/lib/dates";
 import { useIsDesktop } from "@/shared/hooks/use-media-query";
 import { useNow } from "@/shared/hooks/use-now";
 import { Icon, MasterDetail, MasterItem, PageHeader, ProgressBar } from "@/shared/ui";
 import { useMealChoices } from "../application/use-meals";
-import { choiceName, choiceProtein, currentMeal, findMeal, hasChoice, MEALS, proteinForDay, type Meal } from "../domain/meals";
+import { choiceName, choiceProtein, currentMeal, findMeal, mealInSchedule, hasChoice, MEALS, proteinForDay, type Meal } from "../domain/meals";
 import { MealOptions, MealPicker } from "./MealPicker";
 
 export function NutritionScreen() {
@@ -16,11 +16,11 @@ export function NutritionScreen() {
   const date = todayKey(now);
   const { data: choices = [] } = useMealChoices(date);
   const { data: settings } = useSettings();
-  const nowMeal = currentMeal(minutesOfDay(now));
+  const nowMeal = mealNow(settings ? blocksForDate(date, settings) : [], minutesOfDay(now));
   const [openMeal, setOpenMeal] = useState<Meal | null>(null);
   const isDesktop = useIsDesktop();
   // En la compu siempre hay una comida elegida: la que tocaste o la que corresponde ahora.
-  const desktopMeal = openMeal ?? nowMeal;
+  const desktopMeal = openMeal ?? nowMeal ?? "breakfast";
 
   const goal = settings?.goals.proteinGrams ?? 140;
   const protein = proteinForDay(choices);
@@ -130,4 +130,13 @@ export function NutritionScreen() {
       {!isDesktop && <MealPicker date={date} meal={openMeal} onClose={() => setOpenMeal(null)} />}
     </div>
   );
+}
+
+/** La comida de ahora según tu horario; si tu horario no tiene comidas, según la hora típica. */
+function mealNow(blocks: ReadonlyArray<{ time: string; end?: string | undefined; meal?: Meal | undefined }>, minute: number): Meal | null {
+  const sorted = [...blocks].sort((a, b) => (timeToMinutes(a.time) ?? 0) - (timeToMinutes(b.time) ?? 0));
+  const ends = resolveEnds(sorted);
+  const timed = sorted.map((b, i) => ({ start: timeToMinutes(b.time) ?? 0, end: timeToMinutes(ends[i] ?? b.time) ?? 0, meal: b.meal }));
+  const fromSchedule = mealInSchedule(timed, minute);
+  return fromSchedule === undefined ? currentMeal(minute) : fromSchedule;
 }

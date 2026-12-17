@@ -13,12 +13,15 @@ export function EnglishToday() {
   const day = useEnglishDay(useToday(), goal);
   const minutes = day?.minutes ?? 0;
   const missing = CATEGORIES.filter((c) => (day?.missing ?? CATEGORIES.map((x) => x.value)).includes(c.value));
+  const left = Math.max(goal - minutes, 0);
   const note =
-    missing.length === 0
-      ? minutes >= goal
+    missing.length > 0
+      ? `Falta: ${missing.map((c) => c.label.toLowerCase()).join(", ")}.`
+      : left === 0
         ? "Listo por hoy."
-        : `Ya hiciste los tres tipos. Faltan ${goal - minutes} min.`
-      : `Falta: ${missing.map((c) => c.label.toLowerCase()).join(", ")}.`;
+        : minutes === 0
+          ? `Meta de hoy: ${goal} min.`
+          : `Faltan ${left} min.`;
 
   return (
     <section aria-label="Inglés de hoy" className="flex flex-col gap-2 rounded-2xl bg-surface p-4 lg:p-5">

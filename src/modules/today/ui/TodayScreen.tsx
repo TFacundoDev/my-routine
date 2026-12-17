@@ -203,7 +203,11 @@ export function TodayScreen() {
         eyebrow={`${formatDayShort(date)} · ${formatClock(now)}`}
         title="Hoy"
         aside={
-          <span className="pb-1 font-display text-[22px] font-bold lg:hidden" aria-label={`${doneCount} de ${total} hechos`}>
+          <span
+            className={cn("flex items-center gap-1 pb-1 font-display text-[22px] font-bold lg:hidden", allDone && "text-ok")}
+            aria-label={`${doneCount} de ${total} hechos`}
+          >
+            {allDone && <Icon name="check" size={20} strokeWidth={3} />}
             {doneCount}/{total}
           </span>
         }
@@ -218,7 +222,7 @@ export function TodayScreen() {
           {doneCount} <span className="text-[15px] font-medium text-muted">de {total} hechos</span>
         </span>
       </div>
-      <ProgressBar value={doneCount} max={total} label="Avance del día" />
+      <ProgressBar value={doneCount} max={total} label="Avance del día" className="h-2.5" />
       {(() => {
         const now = counted.find((b) => b.id === current);
         return now && !isBlockDone(now, manualDone, autoDone) ? (
@@ -317,6 +321,7 @@ export function TodayScreen() {
             done={!skipped.has(block.id) && isBlockDone(block, manualDone, autoDone)}
             skipped={skipped.has(block.id)}
             current={block.id === current}
+            past={(timeToMinutes(block.end) ?? 0) <= nowMinutes && (timeToMinutes(block.end) ?? 0) > (timeToMinutes(block.time) ?? 0)}
             minutesLeft={block.id === current ? Math.max(0, (timeToMinutes(block.end) ?? nowMinutes) - nowMinutes) : null}
             onToggle={() => toggle(block)}
             onOpen={() => setDetailFor(block)}

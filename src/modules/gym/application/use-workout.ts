@@ -4,7 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createEntity, touch } from "@/shared/domain/entity";
 import { addDays, isWeekend, weekdayIndex } from "@/shared/lib/dates";
 import { getRoutineRepository, getWorkoutRepository } from "../data";
-import { findExercise, KEY_LIFTS, planForWeekday, type DayPlan, type ExerciseDef } from "../domain/plan";
+import { findExercise, keyLifts, planForWeekday, type DayPlan, type ExerciseDef } from "../domain/plan";
 import { isExerciseComplete, type SetLog } from "../domain/workout";
 
 export const gymKeys = {
@@ -179,8 +179,9 @@ export function useStrengthHistory(weekStarts: string[]): StrengthSeries[] | und
   const from = weekStarts[0] ?? "";
   const to = addDays(weekStarts.at(-1) ?? from, 6);
   const { data } = useSetsBetween(from, to);
-  if (!data) return undefined;
-  return KEY_LIFTS.map((lift) => ({
+  const routine = useRoutine();
+  if (!data || !routine) return undefined;
+  return keyLifts(routine).map((lift) => ({
     key: lift.key,
     label: lift.label,
     values: weekStarts.map((start) => {

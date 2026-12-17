@@ -42,7 +42,7 @@ export function useWeek(weekStart: string): WeekData | undefined {
     return undefined;
   }
 
-  const days = weekDays(weekStart).map((date) => ({ date, result: results[date] ?? ("free" as DayResult) }));
+  const days = weekDays(weekStart).map((date) => ({ date, result: results[date] ?? ("empty" as DayResult) }));
   return {
     days,
     stats: {

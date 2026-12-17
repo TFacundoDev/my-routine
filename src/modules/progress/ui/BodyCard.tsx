@@ -39,14 +39,21 @@ export function BodyCard() {
         )}
       </div>
 
-      {!profile || editing ? (
+      {!profile && !editing ? (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-bg p-3">
+          <span className="text-[13px]">Completá tu altura, edad y objetivo una sola vez.</span>
+          <Button variant="primary" onClick={() => setEditing(true)}>
+            Completar mis datos
+          </Button>
+        </div>
+      ) : !profile || editing ? (
         <ProfileForm
           initial={profile}
           onSave={(next) => {
             update.mutate((s) => ({ ...s, profile: next }));
             setEditing(false);
           }}
-          onCancel={profile ? () => setEditing(false) : undefined}
+          onCancel={() => setEditing(false)}
         />
       ) : kg === null ? (
         <p className="rounded-xl bg-bg p-3 text-sm">Anotá tu peso en la tarjeta de Peso corporal para calcularlo.</p>
