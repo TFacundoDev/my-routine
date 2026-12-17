@@ -8,6 +8,7 @@ import { cn } from "@/shared/lib/cn";
 import { CheckButton, ChipGroup, Disclosure, useToast } from "@/shared/ui";
 import { useActivities, useEnglishDay, useToggleEnglish } from "../application/use-english";
 import { CATEGORIES, type ActivityCategory } from "../domain/activities";
+import { WordGame } from "./WordGame";
 
 /** Actividades para practicar, filtradas por tipo. El tipo ya hecho hoy lleva una marca. */
 export function ActivitiesPanel() {
@@ -24,6 +25,7 @@ export function ActivitiesPanel() {
 
   return (
     <div className="flex flex-col gap-2">
+      <WordGame />
       <ChipGroup
         label="Tipo de práctica"
         value={category}

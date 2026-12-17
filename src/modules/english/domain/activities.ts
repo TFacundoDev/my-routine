@@ -38,8 +38,8 @@ export const DEFAULT_ACTIVITIES: ActivityDraft[] = [
   { key: "ai-chat", category: "speaking", title: "Charla por voz con una IA", minutes: 20, how: "Elegí un tema o pedí una entrevista de práctica y hablen solo en inglés.", why: "conversar sin miedo a equivocarte" },
   { key: "exchange", category: "speaking", title: "Intercambio con una persona", minutes: 30, how: "Una llamada por Tandem o HelloTalk. Una o dos veces por semana alcanza.", why: "hablar con alguien real, que es lo que más mejora" },
   { key: "think-aloud", category: "speaking", title: "Pensar en voz alta", minutes: 10, how: "Mientras caminás o cocinás, narrá en inglés lo que hacés.", why: "formar frases rápido, sin traducir" },
-  { key: "complete-words", category: "vocabulary", title: "Completar mis palabras", minutes: 10, how: "En Pendientes: traducí cada palabra y escribí una oración tuya.", why: "que las palabras se queden" },
-  { key: "practice-words", category: "vocabulary", title: "Practicar mis palabras", minutes: 10, how: "Tocá Practicar y repasá las tarjetas.", why: "no olvidar lo que ya anotaste" },
+  { key: "complete-words", category: "vocabulary", title: "Completar mis palabras", minutes: 10, how: "En Mis palabras → Incompletas: traducí cada palabra y escribí una oración tuya.", why: "que las palabras se queden" },
+  { key: "practice-words", category: "vocabulary", title: "Practicar mis palabras", minutes: 10, how: "Jugá al juego de palabras, arriba en Practicar.", why: "no olvidar lo que ya anotaste" },
   { key: "interview-phrases", category: "vocabulary", title: "Frases útiles", minutes: 10, how: "Aprendé 3 frases que te sirvan: para presentarte, para el trabajo o para viajar.", why: "tener respuestas listas" },
 ];
 

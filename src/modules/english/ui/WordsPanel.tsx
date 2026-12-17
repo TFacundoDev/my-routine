@@ -1,46 +1,46 @@
 "use client";
 
 import { useState } from "react";
-import { Button, ChipGroup } from "@/shared/ui";
+import { Button, ChipGroup, useConfirm, useToast } from "@/shared/ui";
 import { useWordMutations, useWords } from "../application/use-english";
-import { practiceQueue, wordStatus, type Word, type WordStatus } from "../domain/english";
-import { PracticeCard } from "./PracticeCard";
+import { wordStatus, type Word, type WordStatus } from "../domain/english";
 import { WordItem } from "./WordItem";
+import { WordSheet } from "./WordSheet";
 
-const FILTERS: Array<{ value: WordStatus; label: string }> = [
-  { value: "pending", label: "Pendientes" },
-  { value: "review", label: "Repasar" },
-  { value: "learned", label: "Aprendidas" },
+/** Tres listas: las que te falta completar, las que estás practicando (son las del juego) y las aprendidas. */
+export type WordFilter = WordStatus;
+
+const FILTERS: Array<{ value: WordFilter; label: string; empty: string }> = [
+  { value: "pending", label: "Incompletas", empty: "Nada para completar. Anotá una palabra arriba." },
+  { value: "review", label: "Practicando", empty: "Cuando completes la traducción y tu oración, la palabra pasa acá y entra al juego." },
+  { value: "learned", label: "Aprendidas", empty: "Todavía no aprendiste ninguna." },
 ];
 
 interface WordsPanelProps {
-  filter: WordStatus;
-  onFilterChange: (filter: WordStatus) => void;
+  filter: WordFilter;
+  onFilterChange: (filter: WordFilter) => void;
   onAdd: (text: string) => void;
 }
 
-/** Vocabulario propio: completar, repasar y practicar con tarjetas. */
+/** Vocabulario propio: anotar, completar y editar. El juego está en Practicar. */
 export function WordsPanel({ filter, onFilterChange, onAdd }: WordsPanelProps) {
   const { data: words = [] } = useWords();
-  const { save } = useWordMutations();
-  const [openWord, setOpenWord] = useState<string | null>(null);
+  const { save, remove, restore } = useWordMutations();
+  const toast = useToast();
+  const confirm = useConfirm();
+  const [editing, setEditing] = useState<Word | null>(null);
   const [draft, setDraft] = useState("");
-  // La lista se congela al empezar: marcar "La sabía" no debe reordenar las tarjetas.
-  const [practiceWords, setPracticeWords] = useState<Word[] | null>(null);
 
-  const counts = { pending: 0, review: 0, learned: 0 } satisfies Record<WordStatus, number>;
+  const counts: Record<WordFilter, number> = { pending: 0, review: 0, learned: 0 };
   for (const w of words) counts[wordStatus(w)]++;
   const filtered = words.filter((w) => wordStatus(w) === filter);
-  const queue = practiceQueue(words);
 
-  if (practiceWords) {
-    return (
-      <div className="w-full">
-        <PracticeCard queue={practiceWords} onKnew={(w) => save.mutate({ ...w, learned: true })} onClose={() => setPracticeWords(null)} />
-      </div>
-    );
-  }
-
+  const deleteWord = async (w: Word) => {
+    if (!(await confirm({ title: `¿Borrar «${w.word}»?`, message: "Se borra de tus palabras.", confirmLabel: "Borrar" }))) return;
+    remove.mutate(w.id);
+    setEditing(null);
+    toast.showUndo(`«${w.word}» borrada`, () => restore.mutate(w.id));
+  };
   return (
     <div className="flex flex-col gap-2">
       <form
@@ -65,35 +65,31 @@ export function WordsPanel({ filter, onFilterChange, onAdd }: WordsPanelProps) {
         </Button>
       </form>
 
-      <div className="flex items-center justify-between gap-3 rounded-2xl bg-surface px-3.5 py-3">
-        <span className="flex flex-col gap-0.5">
-          <span className="text-sm font-semibold">Repaso con tarjetas</span>
-          <span className="text-[13px] text-muted">
-            {queue.length === 0 ? "Traducí una palabra para empezar" : `${queue.length} ${queue.length === 1 ? "palabra lista" : "palabras listas"}`}
-          </span>
-        </span>
-        <Button variant="accent" disabled={queue.length === 0} onClick={() => setPracticeWords(queue)}>
-          Practicar
-        </Button>
-      </div>
-
       <ChipGroup
         label="Filtrar palabras"
+        compact
         className="mt-1"
         value={filter}
-        onChange={(f) => {
-          onFilterChange(f);
-          setOpenWord(null);
-        }}
+        onChange={onFilterChange}
         options={FILTERS.map((f) => ({ value: f.value, label: `${f.label} ${counts[f.value]}` }))}
       />
       {filtered.length === 0 ? (
-        <p className="px-0.5 py-3 text-sm text-muted">{filter === "pending" ? "Nada pendiente." : filter === "review" ? "Nada para repasar." : "Todavía no aprendiste ninguna."}</p>
+        <p className="px-0.5 py-3 text-sm text-muted">{FILTERS.find((f) => f.value === filter)?.empty}</p>
       ) : (
-        filtered.map((w) => (
-          <WordItem key={w.id} word={w} open={openWord === w.id} onToggle={() => setOpenWord((id) => (id === w.id ? null : w.id))} onSave={(next) => save.mutate(next)} />
-        ))
+        filtered.map((w) => <WordItem key={w.id} word={w} onOpen={() => setEditing(w)} />)
       )}
+      <WordSheet
+        word={editing}
+        onClose={() => setEditing(null)}
+        onSave={(next) => {
+          save.mutate(next);
+          setEditing(null);
+          const before = editing ? wordStatus(editing) : null;
+          const after = wordStatus(next);
+          if (before !== after) toast.show({ message: `«${next.word}» pasó a ${FILTERS.find((f) => f.value === after)?.label}` });
+        }}
+        onDelete={deleteWord}
+      />
     </div>
   );
 }

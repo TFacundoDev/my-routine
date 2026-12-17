@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { createEntity } from "@/shared/domain/entity";
 import { DEFAULT_ACTIVITIES, englishDay } from "./activities";
-import { minutesOn, missingLabel, practiceQueue, wordStatus, type EnglishSession, type Word } from "./english";
+import { answerCard, minutesOn, missingLabel, practiceQueue, roundSummary, startRound, wordStatus, type EnglishSession, type Word } from "./english";
 
 const word = (patch: Partial<Word>): Word => createEntity<Word>({ word: "deploy", translation: "", sentence: "", learned: false, ...patch });
 
@@ -9,7 +9,8 @@ describe("estado de las palabras", () => {
   it("queda pendiente si le falta traducción u oración", () => {
     expect(wordStatus(word({}))).toBe("pending");
     expect(wordStatus(word({ translation: "desplegar" }))).toBe("pending");
-    expect(missingLabel(word({ translation: "desplegar" }))).toBe("Sin oración");
+    expect(missingLabel(word({ translation: "desplegar" }))).toBe("Falta tu oración");
+    expect(missingLabel(word({}))).toBe("Falta la traducción y tu oración");
   });
 
   it("pasa a repasar cuando está completa y a aprendida cuando la marcás", () => {
@@ -18,9 +19,22 @@ describe("estado de las palabras", () => {
     expect(wordStatus({ ...complete, learned: true })).toBe("learned");
   });
 
-  it("practica solo palabras traducidas y no aprendidas", () => {
-    const queue = practiceQueue([word({}), word({ translation: "x" }), word({ translation: "y", learned: true })]);
+  it("el juego usa solo las palabras que estás practicando (completas y no aprendidas)", () => {
+    const queue = practiceQueue([word({}), word({ translation: "x" }), word({ translation: "y", sentence: "z" }), word({ translation: "y", sentence: "z", learned: true })]);
     expect(queue).toHaveLength(1);
+  });
+
+  it("en el juego, lo que no te salió vuelve una vez al final de la ronda", () => {
+    const a = word({ word: "a", translation: "x", sentence: "y" });
+    const b = word({ word: "b", translation: "x", sentence: "y" });
+    let round = startRound([a, b]);
+    round = answerCard(round, "missed");
+    expect(round.cards.map((c) => c.word)).toEqual(["a", "b", "a"]);
+    round = answerCard(round, "keep");
+    round = answerCard(round, "missed");
+    expect(round.cards).toHaveLength(3);
+    expect(round.index).toBe(3);
+    expect(roundSummary(round)).toEqual({ missed: 1, keep: 1, known: 0 });
   });
 
   it("suma los minutos del día", () => {

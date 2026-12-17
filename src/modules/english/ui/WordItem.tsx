@@ -1,62 +1,30 @@
 "use client";
 
-import { Button, Disclosure, TextAreaField, TextField } from "@/shared/ui";
 import { cn } from "@/shared/lib/cn";
-import { dictionaryUrl, missingLabel, wordStatus, type Word, type WordStatus } from "../domain/english";
-
-const BADGES: Record<WordStatus, { label: string; className: string }> = {
-  pending: { label: "Falta completar", className: "bg-warn-soft text-warn-ink" },
-  review: { label: "Para repasar", className: "bg-accent-soft text-accent-ink" },
-  learned: { label: "Aprendida", className: "bg-ok-soft text-ok-ink" },
-};
+import { Icon } from "@/shared/ui";
+import { missingLabel, type Word } from "../domain/english";
 
 interface WordItemProps {
   word: Word;
-  open: boolean;
-  onToggle: () => void;
-  onSave: (word: Word) => void;
+  onOpen: () => void;
 }
 
-export function WordItem({ word, open, onToggle, onSave }: WordItemProps) {
-  const status = wordStatus(word);
+/** Fila de una palabra: la palabra y su traducción. Si le falta algo, se avisa en chiquito. Tocarla abre la edición. */
+export function WordItem({ word, onOpen }: WordItemProps) {
   const missing = missingLabel(word);
-  const badge = BADGES[status];
-
   return (
-    <Disclosure
-      open={open}
-      onToggle={onToggle}
-      header={
-        <span className="flex items-center justify-between gap-2.5">
-          <span className="flex min-w-0 flex-col gap-0.5">
-            <span className="text-base font-semibold">{word.word}</span>
-            <span className={cn("truncate text-[13px]", missing ? "font-medium text-gym-ink" : "text-muted")}>{missing ?? word.translation}</span>
-          </span>
-          <span className={cn("whitespace-nowrap rounded-lg px-2 py-1 text-xs font-semibold", badge.className)}>{badge.label}</span>
-        </span>
-      }
+    <button
+      type="button"
+      aria-haspopup="dialog"
+      onClick={onOpen}
+      className="flex min-h-14 w-full cursor-pointer items-center justify-between gap-3 rounded-2xl bg-surface px-3.5 py-2.5 text-left hover:bg-surface-muted"
     >
-      <div className="flex flex-col gap-2">
-        <TextField
-          label="Traducción"
-          placeholder="¿Qué significa?"
-          defaultValue={word.translation}
-          onBlur={(e) => e.target.value !== word.translation && onSave({ ...word, translation: e.target.value.trim() })}
-        />
-        <TextAreaField
-          label="Tu oración en inglés"
-          rows={2}
-          placeholder="Armá una oración tuya con la palabra"
-          defaultValue={word.sentence}
-          onBlur={(e) => e.target.value !== word.sentence && onSave({ ...word, sentence: e.target.value.trim() })}
-        />
-        <div className="flex items-center justify-between gap-2">
-          <a href={dictionaryUrl(word.word)} target="_blank" rel="noopener noreferrer" className="flex min-h-11 items-center text-sm font-semibold text-accent">
-            Buscar en el diccionario
-          </a>
-          <Button onClick={() => onSave({ ...word, learned: !word.learned })}>{word.learned ? "Volver a repasar" : "Ya la sé"}</Button>
-        </div>
-      </div>
-    </Disclosure>
+      <span className="flex min-w-0 flex-col gap-0.5">
+        <span className="text-base font-semibold">{word.word}</span>
+        {word.translation.trim() && <span className="truncate text-sm">{word.translation}</span>}
+        {missing && <span className={cn("text-[13px] text-muted")}>{missing}</span>}
+      </span>
+      <Icon name="edit" size={18} className="flex-none text-muted" />
+    </button>
   );
 }

@@ -4,10 +4,10 @@ import { useState } from "react";
 import { useIsDesktop } from "@/shared/hooks/use-media-query";
 import { Button, Fab, Sheet, TabPanel, Tabs, useToast } from "@/shared/ui";
 import { useWordMutations, useWords } from "../application/use-english";
-import { wordStatus, type WordStatus } from "../domain/english";
+import { wordStatus } from "../domain/english";
 import { ActivitiesPanel } from "./ActivitiesPanel";
 import { EnglishToday } from "./EnglishToday";
-import { WordsPanel } from "./WordsPanel";
+import { WordsPanel, type WordFilter } from "./WordsPanel";
 
 type Section = "practice" | "words";
 
@@ -21,7 +21,7 @@ export function EnglishScreen() {
   const { data: words = [] } = useWords();
   const { add, remove } = useWordMutations();
   const [section, setSection] = useState<Section>("practice");
-  const [filter, setFilter] = useState<WordStatus>("pending");
+  const [filter, setFilter] = useState<WordFilter>("pending");
   const [sheetOpen, setSheetOpen] = useState(false);
   const [draft, setDraft] = useState("");
 
@@ -35,7 +35,7 @@ export function EnglishScreen() {
       onSuccess: (created) => {
         setFilter("pending");
         toast.show({
-          message: `«${created.word}» va a Pendientes`,
+          message: `«${created.word}» anotada. Tocala para completarla.`,
           action: wordsVisible ? { label: "Deshacer", onClick: () => remove.mutate(created.id) } : { label: "Ver", onClick: () => setSection("words") },
         });
       },
@@ -100,7 +100,7 @@ export function EnglishScreen() {
             autoCapitalize="none"
             className="h-13 rounded-xl border border-line bg-surface px-3.5 text-base"
           />
-          <p className="text-[13px] text-muted">Va a Pendientes en Mis palabras.</p>
+          <p className="text-[13px] text-muted">Después la completás en Mis palabras.</p>
           <Button type="submit" variant="primary" size="lg">
             Anotar
           </Button>

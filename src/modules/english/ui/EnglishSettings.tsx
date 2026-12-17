@@ -1,19 +1,18 @@
 "use client";
 
 import { useState } from "react";
-import { AddForm, Button, ChipGroup, Disclosure, EditableRow, TextAreaField, TextField, useConfirm, useToast } from "@/shared/ui";
-import { useActivities, useActivityMutations, useWordMutations, useWords } from "../application/use-english";
+import { AddForm, Button, ChipGroup, Disclosure, TextAreaField, TextField, useConfirm, useToast } from "@/shared/ui";
+import { useActivities, useActivityMutations } from "../application/use-english";
 import { CATEGORIES, type Activity, type ActivityCategory } from "../domain/activities";
 
 /**
- * Ajustes → Inglés: editar las actividades de práctica y corregir o borrar palabras.
- * En Aprender solo se practica: marcar actividades, anotar, completar y repasar palabras.
+ * Ajustes → Inglés: editar las actividades de práctica.
+ * Las palabras se anotan, editan y borran en Aprender → Mis palabras.
  */
 export function EnglishSettings() {
   return (
     <div className="flex flex-col gap-5">
       <ActivitiesEditor />
-      <WordsEditor />
     </div>
   );
 }
@@ -116,39 +115,6 @@ function ActivitiesEditor() {
         placeholder={`Nueva actividad de ${CATEGORIES.find((c) => c.value === category)?.label.toLowerCase()}`}
         onAdd={(title) => add.mutate({ title, category, minutes: 15, how: "", why: "" }, { onSuccess: (created) => setOpen(created.id) })}
       />
-    </section>
-  );
-}
-
-function WordsEditor() {
-  const toast = useToast();
-  const confirm = useConfirm();
-  const { data: words } = useWords();
-  const { save, remove, restore } = useWordMutations();
-  if (!words) return null;
-
-  return (
-    <section aria-labelledby="english-words" className="flex flex-col gap-2">
-      <div className="flex flex-col gap-0.5">
-        <h3 id="english-words" className="text-[15px] font-semibold">
-          Mis palabras
-        </h3>
-        <p className="text-[13px] text-muted">Corregí cómo se escribe una palabra o borrala. La traducción y la oración se completan en Aprender.</p>
-      </div>
-      {words.length === 0 && <p className="text-sm text-muted">Todavía no anotaste palabras.</p>}
-      {words.map((w) => (
-        <EditableRow
-          key={w.id}
-          label="Palabra"
-          value={w.word}
-          onRename={(word) => save.mutate({ ...w, word })}
-          onRemove={async () => {
-            if (!(await confirm({ title: `¿Borrar «${w.word}»?`, message: "Se borra de tus palabras.", confirmLabel: "Borrar" }))) return;
-            remove.mutate(w.id);
-            toast.showUndo(`«${w.word}» borrada`, () => restore.mutate(w.id));
-          }}
-        />
-      ))}
     </section>
   );
 }
