@@ -1,0 +1,155 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
+import { cn } from "@/shared/lib/cn";
+import { Button, Icon, ProgressBar } from "@/shared/ui";
+import { answerCard, roundSummary, startRound, type PracticeAnswer, type Word } from "../domain/english";
+
+interface PracticeGameProps {
+  /** Palabras de la ronda (las que estás practicando). */
+  words: Word[];
+  /** Se guarda cada respuesta: "Ya la sé" la pasa a aprendidas. */
+  onAnswer: (word: Word, answer: PracticeAnswer) => void;
+  /** Otra ronda con las palabras que quedan para practicar (null si no queda ninguna). */
+  onPlayAgain: (() => void) | null;
+  onClose: () => void;
+}
+
+const ANSWERS: Array<{ value: PracticeAnswer; label: string; hint: string; className: string }> = [
+  { value: "missed", label: "No me salió", hint: "Vuelve al final", className: "border-line bg-surface text-ink" },
+  { value: "keep", label: "Practicar más", hint: "Sigue en práctica", className: "border-line bg-surface text-ink" },
+  { value: "known", label: "¡Ya la sé!", hint: "Pasa a aprendidas", className: "border-ok bg-ok text-white" },
+];
+
+/**
+ * Juego de tarjetas a pantalla completa: aparece la palabra, pensás qué significa,
+ * das vuelta la tarjeta y elegís cómo te fue.
+ */
+export function PracticeGame({ words, onAnswer, onPlayAgain, onClose }: PracticeGameProps) {
+  const [round, setRound] = useState(() => startRound(words));
+  const [revealed, setRevealed] = useState(false);
+  const card = round.cards[round.index];
+
+  // Mientras se juega, la pantalla de atrás no se mueve y Escape cierra.
+  useEffect(() => {
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.body.style.overflow = previous;
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [onClose]);
+
+  const answer = (value: PracticeAnswer) => {
+    if (!card) return;
+    onAnswer(card, value);
+    setRound((r) => answerCard(r, value));
+    setRevealed(false);
+  };
+
+  return createPortal(
+    <div role="dialog" aria-modal="true" aria-label="Juego de palabras" className="fixed inset-0 z-50 flex flex-col bg-bg">
+      <div className="mx-auto flex w-full max-w-md flex-1 flex-col gap-4 px-5 pt-[max(env(safe-area-inset-top),16px)] pb-[max(env(safe-area-inset-bottom),20px)]">
+        <div className="flex items-center gap-3">
+          <button
+            type="button"
+            aria-label="Salir del juego"
+            onClick={onClose}
+            className="-ml-2 flex size-11 cursor-pointer items-center justify-center rounded-xl text-muted hover:bg-surface-muted"
+          >
+            <Icon name="close" />
+          </button>
+          <ProgressBar value={Math.min(round.index, round.cards.length)} max={round.cards.length} tone="accent" label="Avance de la ronda" className="h-2 flex-1" />
+          <span className="w-12 text-right text-[13px] font-semibold text-muted">{card ? `${round.index + 1}/${round.cards.length}` : ""}</span>
+        </div>
+
+        {card ? (
+          <>
+            <button
+              type="button"
+              onClick={() => setRevealed(true)}
+              disabled={revealed}
+              aria-label={revealed ? undefined : `${card.word}. Tocá para ver la respuesta`}
+              className="flex flex-1 cursor-pointer flex-col items-center justify-center gap-4 rounded-3xl bg-surface p-6 text-center shadow-md disabled:cursor-default"
+            >
+              <span className="font-display text-[40px] leading-tight font-bold break-words">{card.word}</span>
+              {revealed ? (
+                <span className="flex flex-col gap-3">
+                  <span className="text-xl font-semibold text-accent">{card.translation}</span>
+                  <span className="text-[15px] text-muted italic">“{card.sentence}”</span>
+                </span>
+              ) : (
+                <span className="text-sm text-muted">¿Qué significa? Decí una oración en voz alta y tocá para ver la respuesta.</span>
+              )}
+            </button>
+
+            {revealed ? (
+              <div className="grid grid-cols-3 gap-2">
+                {ANSWERS.map((a) => (
+                  <button
+                    key={a.value}
+                    type="button"
+                    onClick={() => answer(a.value)}
+                    className={cn("flex min-h-18 cursor-pointer flex-col items-center justify-center gap-0.5 rounded-2xl border-2 px-1.5 text-center", a.className)}
+                  >
+                    <span className="text-[15px] leading-tight font-bold">{a.label}</span>
+                    <span className="text-[11px] opacity-80">{a.hint}</span>
+                  </button>
+                ))}
+              </div>
+            ) : (
+              <Button variant="primary" size="lg" onClick={() => setRevealed(true)}>
+                Ver respuesta
+              </Button>
+            )}
+          </>
+        ) : (
+          <RoundEnd round={round} onPlayAgain={onPlayAgain} onClose={onClose} />
+        )}
+      </div>
+    </div>,
+    document.body,
+  );
+}
+
+function RoundEnd({ round, onPlayAgain, onClose }: { round: ReturnType<typeof startRound>; onPlayAgain: (() => void) | null; onClose: () => void }) {
+  const summary = roundSummary(round);
+  const rows: Array<[string, number, string]> = [
+    ["Ya las sabías", summary.known, "text-ok-ink"],
+    ["Para practicar más", summary.keep, "text-ink"],
+    ["No te salieron", summary.missed, "text-ink"],
+  ];
+  return (
+    <div className="flex flex-1 flex-col justify-center gap-5">
+      <div className="flex flex-col gap-1 text-center">
+        <p className="font-display text-3xl font-bold">¡Ronda terminada!</p>
+        <p className="text-sm text-muted">
+          Repasaste {Object.keys(round.results).length} {Object.keys(round.results).length === 1 ? "palabra" : "palabras"}.
+        </p>
+      </div>
+      <ul className="flex flex-col gap-2 rounded-2xl bg-surface p-4">
+        {rows.map(([label, count, color]) => (
+          <li key={label} className="flex items-baseline justify-between">
+            <span className="text-[15px]">{label}</span>
+            <span className={cn("font-display text-2xl font-bold", color)}>{count}</span>
+          </li>
+        ))}
+      </ul>
+      <div className="flex flex-col gap-2">
+        {onPlayAgain ? (
+          <Button variant="primary" size="lg" onClick={onPlayAgain}>
+            Jugar otra ronda
+          </Button>
+        ) : (
+          <p className="text-center text-sm text-muted">No quedan más palabras para practicar. ¡Bien ahí!</p>
+        )}
+        <Button variant={onPlayAgain ? "secondary" : "primary"} size="lg" onClick={onClose}>
+          Terminar
+        </Button>
+      </div>
+    </div>
+  );
+}

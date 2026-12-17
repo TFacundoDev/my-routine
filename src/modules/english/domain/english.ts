@@ -26,14 +26,59 @@ export function wordStatus(word: Pick<Word, "translation" | "sentence" | "learne
 }
 
 export function missingLabel(word: Pick<Word, "translation" | "sentence">): string | null {
-  if (!word.translation.trim()) return "Sin traducir";
-  if (!word.sentence.trim()) return "Sin oración";
+  if (!word.translation.trim() && !word.sentence.trim()) return "Falta la traducción y tu oración";
+  if (!word.translation.trim()) return "Falta la traducción";
+  if (!word.sentence.trim()) return "Falta tu oración";
   return null;
 }
 
-/** Palabras para practicar: no aprendidas y con traducción. */
+/**
+ * Palabras para el juego: solo las que estás practicando (completas y no aprendidas).
+ * Primero las que hace más tiempo no tocás.
+ */
 export function practiceQueue(words: Word[], limit = 10): Word[] {
-  return words.filter((w) => !w.learned && w.translation.trim()).slice(0, limit);
+  return words
+    .filter((w) => wordStatus(w) === "review")
+    .sort((a, b) => a.updatedAt.localeCompare(b.updatedAt))
+    .slice(0, limit);
+}
+
+/** Lo que respondés en cada tarjeta del juego. */
+export type PracticeAnswer = "missed" | "keep" | "known";
+
+export interface PracticeRound {
+  cards: Word[];
+  index: number;
+  /** Última respuesta de cada palabra (por id). */
+  results: Record<string, PracticeAnswer>;
+  /** Palabras que ya se volvieron a poner al final (cada una vuelve una sola vez). */
+  repeated: string[];
+}
+
+export function startRound(words: Word[]): PracticeRound {
+  return { cards: words, index: 0, results: {}, repeated: [] };
+}
+
+/**
+ * Responder la tarjeta actual. "No me salió" la vuelve a poner al final de la ronda (una vez);
+ * "Sigo practicando" la deja como está; "Ya la sé" la pasa a aprendidas (eso lo guarda quien llama).
+ */
+export function answerCard(round: PracticeRound, answer: PracticeAnswer): PracticeRound {
+  const card = round.cards[round.index];
+  if (!card) return round;
+  const next: PracticeRound = { ...round, index: round.index + 1, results: { ...round.results, [card.id]: answer } };
+  if (answer === "missed" && !round.repeated.includes(card.id)) {
+    next.cards = [...round.cards, card];
+    next.repeated = [...round.repeated, card.id];
+  }
+  return next;
+}
+
+/** Resumen al terminar: cuántas palabras quedaron en cada respuesta (vale la última de cada una). */
+export function roundSummary(round: PracticeRound): Record<PracticeAnswer, number> {
+  const summary: Record<PracticeAnswer, number> = { missed: 0, keep: 0, known: 0 };
+  for (const answer of Object.values(round.results)) summary[answer]++;
+  return summary;
 }
 
 export function minutesOn(sessions: EnglishSession[]): number {
