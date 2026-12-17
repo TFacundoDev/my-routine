@@ -42,14 +42,21 @@ export function useUpdateDay(date: string) {
   });
 }
 
+/** Cómo terminó un día: su resultado y cuántos bloques se hicieron de los que contaban. */
+export interface DayStatus {
+  result: DayResult;
+  done: number;
+  total: number;
+}
+
 /** Resultado de cada día del rango (para Progreso). */
-export function useDayResults(from: string, to: string): Record<string, DayResult> | undefined {
+export function useDayResults(from: string, to: string): Record<string, DayStatus> | undefined {
   const { data } = useQuery({
     queryKey: todayKeys.range(from, to),
     queryFn: () => getDayLogRepository().between(from, to),
   });
   if (!data) return undefined;
-  return Object.fromEntries(data.map((log) => [log.date, dayResult(log.summary)]));
+  return Object.fromEntries(data.map((log) => [log.date, { result: dayResult(log.summary), done: log.summary?.done ?? 0, total: log.summary?.total ?? 0 }]));
 }
 
 /** Kilómetros corridos en el rango, según los días con el bloque de correr hecho. */

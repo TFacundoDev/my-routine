@@ -2,16 +2,13 @@
 
 import Link from "next/link";
 import { useToday } from "@/shared/hooks/use-today";
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { addDays, formatWeekRange, startOfWeek, weekdayShort } from "@/shared/lib/dates";
 import { cn } from "@/shared/lib/cn";
 import { Icon, PageHeader } from "@/shared/ui";
-import { useBodyWeights, useSaveBodyWeight, useStrengthHistory, useWeek } from "../application/use-week";
-import { describeStrength, formatNumber, weekHighlight, weightStatus, type WeekStats } from "../domain/progress";
+import { useStrengthHistory, useWeek, type WeekData } from "../application/use-week";
+import { describeStrength, formatNumber, weekHighlight, type WeekStats } from "../domain/progress";
 import { BodyCard } from "./BodyCard";
-import { MiniBars } from "./MiniBars";
-
-const RESULT_LABELS = { complete: "Completo", partial: "Parcial", empty: "Sin anotar", free: "Libre" } as const;
 
 export function ProgressScreen() {
   const today = useToday();
@@ -20,171 +17,124 @@ export function ProgressScreen() {
   const week = useWeek(weekStart);
   const trendWeeks = useMemo(() => [-3, -2, -1, 0].map((n) => addDays(weekStart, n * 7)), [weekStart]);
   const strength = useStrengthHistory(trendWeeks);
-  const { data: weights } = useBodyWeights(trendWeeks);
-  const saveWeight = useSaveBodyWeight();
   const isCurrent = weekStart === currentWeek;
-  const weekWeight = weights?.at(-1) ?? null;
 
   return (
-    <div className="flex flex-col gap-3 pb-28 lg:pb-12">
-      <PageHeader eyebrow="Resumen semanal" title="Progreso" />
+    <div className="flex flex-col gap-2 pb-28 lg:pb-12">
+      <PageHeader title="Progreso" />
 
-      {!week ? (
-        <p className="text-sm text-muted">Cargando…</p>
-      ) : (
-        <>
-          {/* La semana: arriba el selector, a la izquierda los días y a la derecha el resumen. */}
-          <section aria-label="Tu semana" className="flex flex-col gap-3 rounded-2xl bg-inverse p-4 text-inverse-ink lg:p-5">
-            <div className="flex items-center justify-between">
-              <button
-                type="button"
-                aria-label="Semana anterior"
-                onClick={() => setWeekStart((w) => addDays(w, -7))}
-                className="-ml-2 flex size-10 cursor-pointer items-center justify-center rounded-xl hover:bg-white/10"
-              >
-                <Icon name="chevronLeft" />
-              </button>
-              <span className="text-[15px] font-semibold">{isCurrent ? "Esta semana" : formatWeekRange(weekStart)}</span>
-              <button
-                type="button"
-                aria-label="Semana siguiente"
-                disabled={isCurrent}
-                onClick={() => setWeekStart((w) => addDays(w, 7))}
-                className="-mr-2 flex size-10 cursor-pointer items-center justify-center rounded-xl hover:bg-white/10 disabled:cursor-default disabled:opacity-30 disabled:hover:bg-transparent"
-              >
-                <Icon name="chevronRight" />
-              </button>
-            </div>
-            <div className="flex flex-col gap-3.5 xl:flex-row xl:items-center xl:gap-10">
-              <ol className="grid grid-cols-7 gap-1.5 xl:w-[460px] xl:flex-none" aria-label="Días de la semana">
-                {week.days.map((d) => {
-                  const isToday = d.date === today;
-                  const isFuture = d.date > today;
-                  return (
-                    <li key={d.date} className="flex flex-col items-center gap-1.5" aria-current={isToday ? "date" : undefined}>
-                      <span className={cn("text-xs", isToday ? "font-bold opacity-100" : "opacity-70")}>{isToday ? "Hoy" : weekdayShort(d.date)}</span>
-                      {/* El día de hoy lleva un aro blanco; los días que todavía no llegaron, solo el contorno. */}
-                      <span className={cn("flex size-9 items-center justify-center rounded-full", isToday && "ring-2 ring-inverse-ink")}>
-                        <span
-                          aria-label={`${isToday ? "Hoy" : weekdayShort(d.date)}: ${isFuture ? "todavía no llegó" : RESULT_LABELS[d.result]}`}
-                          className={cn(
-                            "size-7 rounded-full",
-                            isFuture && "border-2 border-dashed border-inverse-muted",
-                            !isFuture && d.result === "complete" && "bg-[#4ade80]",
-                            !isFuture && d.result === "partial" && "border-[3px] border-[#4ade80]",
-                            !isFuture && d.result === "empty" && "border-2 border-inverse-muted",
-                            !isFuture && d.result === "free" && "bg-inverse-muted",
-                          )}
-                        />
-                      </span>
-                    </li>
-                  );
-                })}
-              </ol>
-              <div className="flex flex-col gap-2">
-                <p className="text-[15px] lg:text-base">{weekHighlight(week.stats)}</p>
-                <div className="flex flex-wrap gap-x-3.5 gap-y-1 text-xs opacity-80">
-                  <span className="flex items-center gap-1.5">
-                    <span className="size-2.5 rounded-full bg-[#4ade80]" />
-                    Completo
+      {/* La semana elegida manda en toda la pantalla: por eso el selector va arriba de todo. */}
+      <div className="flex items-center justify-between gap-2 rounded-2xl bg-surface px-1.5 py-1">
+        <button
+          type="button"
+          aria-label="Semana anterior"
+          onClick={() => setWeekStart((w) => addDays(w, -7))}
+          className="flex size-11 cursor-pointer items-center justify-center rounded-xl hover:bg-surface-muted"
+        >
+          <Icon name="chevronLeft" />
+        </button>
+        <span className="flex flex-col items-center leading-tight">
+          <span className="text-[15px] font-semibold">{isCurrent ? "Esta semana" : weekStart === addDays(currentWeek, -7) ? "La semana pasada" : "Otra semana"}</span>
+          <span className="text-xs text-muted">{formatWeekRange(weekStart)}</span>
+        </span>
+        <button
+          type="button"
+          aria-label="Semana siguiente"
+          disabled={isCurrent}
+          onClick={() => setWeekStart((w) => addDays(w, 7))}
+          className="flex size-11 cursor-pointer items-center justify-center rounded-xl hover:bg-surface-muted disabled:cursor-default disabled:opacity-30 disabled:hover:bg-transparent"
+        >
+          <Icon name="chevronRight" />
+        </button>
+      </div>
+
+      <Group title="Tu semana">{!week ? <p className="text-sm text-muted">Cargando…</p> : <WeekCard week={week} today={today} current={isCurrent} />}</Group>
+
+      <div className="flex flex-col gap-2 lg:grid lg:grid-cols-2 lg:items-start lg:gap-6">
+        <Group title="Gym">
+          <section aria-label="Fuerza" className="flex flex-col gap-3 rounded-2xl bg-surface p-4">
+            <p className="text-[13px] text-muted">Tus kilos máximos en el ejercicio principal de cada día, en las últimas 4 semanas.</p>
+            {strength?.length === 0 && (
+              <p className="text-sm">
+                Cuando armes tu rutina, acá vas a ver cómo suben tus kilos.{" "}
+                <Link href="/gym" className="font-semibold text-accent">
+                  Ir a Gym
+                </Link>
+              </p>
+            )}
+            {strength?.map((s) => {
+              const last = s.values.filter((v) => v !== null).at(-1);
+              const trend = describeStrength(s.values);
+              return (
+                <div key={s.key} className="flex items-center justify-between gap-3 border-t border-line-soft pt-3 first-of-type:border-t-0 first-of-type:pt-0">
+                  <span className="flex min-w-0 flex-col">
+                    <span className="text-[15px] font-semibold">{s.label}</span>
+                    <span className={cn("text-[13px]", trend.tone === "up" ? "font-semibold text-ok-ink" : "text-muted")}>{trend.text}</span>
                   </span>
-                  <span className="flex items-center gap-1.5">
-                    <span className="size-2.5 rounded-full border-2 border-[#4ade80]" />
-                    Parcial
-                  </span>
-                  <span className="flex items-center gap-1.5">
-                    <span className="size-2.5 rounded-full border-2 border-inverse-muted" />
-                    Sin anotar
-                  </span>
-                  <span className="flex items-center gap-1.5">
-                    <span className="size-2.5 rounded-full bg-inverse-muted" />
-                    Libre
+                  <span className="flex-none font-display text-2xl font-bold">
+                    {last === undefined || last === null ? <span className="text-muted">–</span> : `${formatNumber(last)} kg`}
                   </span>
                 </div>
-              </div>
-            </div>
+              );
+            })}
           </section>
+        </Group>
 
-          <WeekNumbers stats={week.stats} />
-        </>
-      )}
-
-      {/* En la compu: fuerza y peso lado a lado; lo que necesitás por día debajo, a lo ancho. */}
-      <div className="flex flex-col gap-3 lg:grid lg:grid-cols-2 lg:items-stretch lg:gap-6">
-        <section className="flex flex-col gap-3 rounded-2xl bg-surface p-4" aria-labelledby="strength-title">
-          <div className="flex flex-col gap-0.5">
-            <h2 id="strength-title" className="font-display text-lg font-bold">
-              Fuerza
-            </h2>
-            <p className="text-[13px] text-muted">Tu máximo de cada semana en el ejercicio principal de cada día.</p>
-          </div>
-          {strength?.length === 0 && (
-            <p className="text-sm text-muted">
-              Cuando armes tu rutina, acá vas a ver cómo suben tus kilos.{" "}
-              <Link href="/gym" className="font-semibold text-accent">
-                Ir a Gym
-              </Link>
-            </p>
-          )}
-          {strength?.map((s) => {
-            const last = s.values.filter((v) => v !== null).at(-1);
-            const trend = describeStrength(s.values);
-            return (
-              <div key={s.key} className="grid grid-cols-[minmax(0,1fr)_72px_64px] items-center gap-2.5">
-                <span className="flex min-w-0 flex-col">
-                  <span className="text-sm font-semibold">{s.label}</span>
-                  <span className={cn("text-xs", trend.tone === "up" ? "font-semibold text-ok-ink" : "text-muted")}>{trend.text}</span>
-                </span>
-                <MiniBars values={s.values} label={`${s.label}: ${trend.text}`} />
-                <span className="text-right text-[15px] font-bold">{last === undefined || last === null ? "–" : `${formatNumber(last)} kg`}</span>
-              </div>
-            );
-          })}
-        </section>
-
-        <section className="flex flex-col gap-3 rounded-2xl bg-surface p-4" aria-labelledby="weight-title">
-          <div className="flex flex-col gap-0.5">
-            <h2 id="weight-title" className="font-display text-lg font-bold">
-              Peso corporal
-            </h2>
-            <p className="text-[13px] text-muted">Una vez por semana, mismo día y en ayunas.</p>
-          </div>
-          <div className="flex items-center justify-between gap-2.5">
-            <label htmlFor="body-weight" className="text-[15px] font-semibold">
-              Tu peso {isCurrent ? "esta semana" : "esa semana"}
-            </label>
-            <span className="flex items-center gap-2">
-              {weights && <MiniBars values={weights} label="Tu peso en las últimas 4 semanas" className="w-16" />}
-              <input
-                key={`${weekStart}-${weekWeight}`}
-                id="body-weight"
-                inputMode="decimal"
-                placeholder="kg"
-                defaultValue={weekWeight === null ? "" : formatNumber(weekWeight)}
-                onBlur={(e) => {
-                  const kg = Number(e.target.value.replace(",", "."));
-                  if (e.target.value.trim() && kg >= 30 && kg <= 250 && kg !== weekWeight) saveWeight.mutate({ weekStart, kg });
-                }}
-                className="h-12 w-24 rounded-xl border border-line bg-surface px-3 text-right font-display text-xl font-bold"
-              />
-            </span>
-          </div>
-          {weights && <WeightStatus status={weightStatus(weights)} />}
-        </section>
+        <Group title="Tu cuerpo">
+          <BodyCard weekStart={weekStart} isCurrent={isCurrent} />
+        </Group>
       </div>
-      <BodyCard />
     </div>
   );
 }
 
-function WeightStatus({ status }: { status: ReturnType<typeof weightStatus> }) {
+/** Título chico que agrupa las tarjetas de un mismo tema. */
+function Group({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <div
-      className={cn("flex flex-col gap-0.5 rounded-xl p-3", status.tone === "good" ? "bg-ok-soft text-ok-ink" : status.tone === "warn" ? "bg-warn-soft text-warn-ink" : "bg-bg")}
-    >
-      <p className="text-[15px] font-semibold">{status.title}</p>
-      <p className={cn("text-[13px]", status.tone === "neutral" && "text-muted")}>{status.text}</p>
+    <div className="mt-3 flex flex-col gap-2">
+      <h2 className="px-1 text-[13px] font-bold tracking-wider text-muted uppercase">{title}</h2>
+      {children}
     </div>
+  );
+}
+
+/**
+ * Cada día como una columnita que se llena según lo que hiciste, con el número abajo.
+ * Se entiende sin leyenda: más lleno, más hiciste. Los días libres llevan un guion y los que vienen quedan vacíos.
+ */
+function WeekCard({ week, today, current }: { week: WeekData; today: string; current: boolean }) {
+  return (
+    <section aria-label="Días de la semana" className="flex flex-col gap-4 rounded-2xl bg-surface p-4">
+      <ol className="grid grid-cols-7 gap-1.5 lg:max-w-md">
+        {week.days.map((d) => {
+          const isToday = d.date === today;
+          const isFuture = d.date > today;
+          const pct = d.total > 0 ? Math.round((d.done / d.total) * 100) : 0;
+          const name = isToday ? "Hoy" : weekdayShort(d.date);
+          const label = isFuture ? `${name}: todavía no llegó` : d.result === "free" ? `${name}: libre` : `${name}: ${d.done} de ${d.total} hechos`;
+          return (
+            <li key={d.date} aria-label={label} aria-current={isToday ? "date" : undefined} className="flex flex-col items-center gap-1.5">
+              <span className={cn("text-xs", isToday ? "font-bold text-accent" : "text-muted")}>{name}</span>
+              <span
+                aria-hidden="true"
+                className={cn(
+                  "relative flex h-16 w-full max-w-9 items-end overflow-hidden rounded-lg",
+                  isFuture ? "border-2 border-dashed border-line" : "bg-line-soft",
+                  isToday && "ring-2 ring-accent ring-offset-2 ring-offset-surface",
+                )}
+              >
+                {!isFuture && pct > 0 && <span className={cn("w-full rounded-lg", pct >= 100 ? "bg-ok" : "bg-ok/55")} style={{ height: `${pct}%` }} />}
+              </span>
+              <span aria-hidden="true" className={cn("text-xs font-semibold", d.result === "complete" ? "text-ok-ink" : "text-muted")}>
+                {isFuture ? "" : d.result === "free" ? "–" : d.total > 0 ? `${d.done}/${d.total}` : "0"}
+              </span>
+            </li>
+          );
+        })}
+      </ol>
+      <p className="text-[15px]">{weekHighlight(week.stats, current)}</p>
+      <WeekNumbers stats={week.stats} />
+    </section>
   );
 }
 
@@ -201,8 +151,8 @@ function WeekNumbers({ stats }: { stats: WeekStats }) {
   return (
     <section className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-6" aria-label="Números de la semana">
       {items.map(([value, label]) => (
-        <div key={label} className="flex flex-col gap-0.5 rounded-2xl bg-surface p-3.5">
-          <span className="font-display text-[26px] font-bold">{value}</span>
+        <div key={label} className="flex flex-col gap-0.5 rounded-xl bg-bg p-3">
+          <span className="font-display text-[22px] font-bold">{value}</span>
           <span className="text-[13px] text-muted">{label}</span>
         </div>
       ))}
