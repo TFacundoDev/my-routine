@@ -15,7 +15,7 @@ export default function SettingsPage() {
       extraSections={[
         ...(env.sync.enabled ? [{ id: "account", title: "Cuenta", description: "Sincronización y sesión", content: <AccountSection /> }] : []),
         { id: "learning", title: "Aprendizaje", description: "Temas, conceptos y proyectos", content: <LearningSettings /> },
-        { id: "english", title: "Inglés", description: "Actividades de práctica y palabras", content: <EnglishSettings /> },
+        { id: "english", title: "Inglés", description: "Actividades de práctica", content: <EnglishSettings /> },
         { id: "foods", title: "Comidas", description: "Lo que comés y lo que no", content: <FoodPreferences /> },
       ]}
     />
