@@ -198,7 +198,7 @@ export function TodayScreen() {
   const allDone = total > 0 && doneCount === total;
 
   return (
-    <div className="flex flex-col gap-2 pb-28 lg:pb-12">
+    <div className="flex flex-col gap-2 pb-44 lg:pb-28">
       <PageHeader
         eyebrow={`${formatDayShort(date)} · ${formatClock(now)}`}
         title="Hoy"
