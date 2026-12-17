@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useState } from "react";
 import { useIsDesktop } from "@/shared/hooks/use-media-query";
 import { Button, Fab, Icon, MasterDetail, MasterItem, ProgressBar, Sheet, useConfirm, useToast } from "@/shared/ui";
@@ -98,13 +97,8 @@ export function LearningScreen() {
 
   return (
     <div className="flex flex-col gap-2 pb-44 lg:pb-28">
-      <p className="flex flex-wrap items-baseline justify-between gap-x-3 pt-2 text-[13px] font-medium text-muted">
-        <span>
-          {learned} {learned === 1 ? "concepto aprendido" : "conceptos aprendidos"} · {doing.length} en curso
-        </span>
-        <Link href="/ajustes" className="font-semibold text-accent">
-          Editar temas y proyectos
-        </Link>
+      <p className="pt-2 text-[13px] font-medium text-muted">
+        {learned} {learned === 1 ? "concepto aprendido" : "conceptos aprendidos"} · {doing.length} en curso
       </p>
 
       {isDesktop ? (
