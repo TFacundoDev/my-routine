@@ -36,4 +36,15 @@ describe("aprendizaje del día (local)", () => {
     expect(await repo.studyDay("2026-12-16")).toHaveLength(0);
     expect((await repo.load()).items.find((i) => i.id === item.id)?.status).toBe(item.status);
   });
+
+  it("dos ideas anotadas seguidas en un proyecto no se pisan", async () => {
+    const repo = new LocalLearningRepository();
+    const project = await repo.addProject("Mi Rutina");
+    await Promise.all([
+      repo.updateProjectTasks(project.id, (tasks) => [...tasks, { id: "a", text: "Agregar modo oscuro", done: false }]),
+      repo.updateProjectTasks(project.id, (tasks) => [...tasks, { id: "b", text: "Arreglar el login", done: false }]),
+    ]);
+    const saved = (await repo.load()).projects.find((p) => p.id === project.id);
+    expect(saved?.tasks.map((t) => t.text)).toEqual(["Agregar modo oscuro", "Arreglar el login"]);
+  });
 });

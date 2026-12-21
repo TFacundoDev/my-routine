@@ -2,7 +2,18 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { getLearningRepository } from "../data";
-import { describeStudyLog, sortItems, type ItemStatus, type LearningNote, type Project, type StudyLog, type Topic, type TopicCategory, type TopicItem } from "../domain/learning";
+import {
+  describeStudyLog,
+  sortItems,
+  type ItemStatus,
+  type LearningNote,
+  type Project,
+  type ProjectTask,
+  type StudyLog,
+  type Topic,
+  type TopicCategory,
+  type TopicItem,
+} from "../domain/learning";
 import type { LearningSnapshot, RestorableKind } from "../data/learning.repository";
 
 export const learningKeys = {
@@ -125,6 +136,15 @@ export function useLearningActions() {
     deleteInbox: useMutation({ mutationFn: (id: string) => repo().deleteInbox(id), ...opts }),
     addProject: useMutation({ mutationFn: (name: string) => repo().addProject(name), ...opts }),
     saveProject: useMutation({ mutationFn: (project: Project) => repo().saveProject(project), ...opts }),
+    updateProjectTasks: useMutation({
+      mutationFn: ({ id, updater }: { id: string; updater: (tasks: ProjectTask[]) => ProjectTask[] }) => repo().updateProjectTasks(id, updater),
+      // Se ve al instante; se guarda sobre la versión más reciente.
+      onMutate: ({ id, updater }) =>
+        client.setQueryData<LearningSnapshot>(learningKeys.all, (old) =>
+          old ? { ...old, projects: old.projects.map((p) => (p.id === id ? { ...p, tasks: updater(p.tasks) } : p)) } : old,
+        ),
+      ...opts,
+    }),
     deleteProject: useMutation({ mutationFn: (id: string) => repo().deleteProject(id), ...opts }),
     restore: useMutation({
       mutationFn: ({ kind, id }: { kind: RestorableKind; id: string }) => repo().restore(kind, id),
