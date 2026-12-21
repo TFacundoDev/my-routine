@@ -33,6 +33,8 @@ export const TABLES = [
   "projects",
   "studyLogs",
   "englishActivities",
+  "topicCategories",
+  "learningNotes",
 ] as const;
 
 export type TableName = (typeof TABLES)[number];
@@ -52,6 +54,8 @@ export class AppDatabase extends Dexie {
   routines!: Table<StoredRecord, string>;
   projects!: Table<StoredRecord, string>;
   studyLogs!: Table<StoredRecord, string>;
+  topicCategories!: Table<StoredRecord, string>;
+  learningNotes!: Table<StoredRecord, string>;
   englishActivities!: Table<StoredRecord, string>;
   meta!: Table<MetaRecord, string>;
 
@@ -77,6 +81,8 @@ export class AppDatabase extends Dexie {
     this.version(3).stores({ projects: "id, position", studyLogs: "id, date" });
     // v4: actividades de inglés editables.
     this.version(4).stores({ englishActivities: "id, position" });
+    // v5: categorías de temas y notas libres de lo aprendido cada día.
+    this.version(5).stores({ topicCategories: "id, position", learningNotes: "id, date" });
   }
 
   table_(name: TableName): Table<StoredRecord, string> {

@@ -6,9 +6,10 @@ import { useSettings } from "@/modules/settings";
 import { useCountdown } from "@/shared/hooks/use-countdown";
 import { useIsDesktop } from "@/shared/hooks/use-media-query";
 import { cn } from "@/shared/lib/cn";
+import { weekdayIndex } from "@/shared/lib/dates";
 import { Button, CheckButton, ChipGroup, Icon, MasterDetail, MasterItem, PageHeader } from "@/shared/ui";
 import { defaultWeekday, resolvePlanForDate, useDaySets, useLastSessions, useExampleRoutine, useRoutine, useSaveSet, useSetSwap, useSwaps } from "../application/use-workout";
-import { describeScheme, trainingDay } from "../domain/plan";
+import { describeScheme, nextPlanAfter, trainingDay, type DayPlan } from "../domain/plan";
 import { isExerciseComplete } from "../domain/workout";
 import { ExerciseCard } from "./ExerciseCard";
 import { RoutineSetup } from "./RoutineSetup";
@@ -21,7 +22,10 @@ export function GymScreen() {
   const [weekdayChoice, setWeekdayChoice] = useState<number | null>(null);
   const routine = useRoutine();
   const days = routine ?? [];
-  const weekday = weekdayChoice ?? resolvePlanForDate(date, sets, days)?.weekday ?? defaultWeekday(date);
+  // El día que te toca hoy; si hoy no toca entrenar, el próximo de tu rutina.
+  const todayPlan = resolvePlanForDate(date, sets, days);
+  const nextPlan = todayPlan ? undefined : nextPlanAfter(weekdayIndex(date), days);
+  const weekday = weekdayChoice ?? todayPlan?.weekday ?? nextPlan?.weekday ?? defaultWeekday(date);
   // Sin rutina todavía, un día vacío para que la pantalla tenga algo que mostrar mientras se arma.
   const plan = days.find((p) => p.weekday === weekday) ?? days[0] ?? trainingDay(weekday);
 
@@ -98,7 +102,18 @@ export function GymScreen() {
             setWeekdayChoice(w);
             setOpen(null);
           }}
-          options={days.map((p) => ({ value: p.weekday, label: p.label }))}
+          options={days.map((p) => ({ value: p.weekday, label: p.weekday === todayPlan?.weekday ? "Hoy" : p.label }))}
+        />
+      )}
+      {days.length > 0 && (
+        <TodayFocus
+          viewing={plan}
+          today={todayPlan}
+          next={nextPlan}
+          onBackToToday={() => {
+            setWeekdayChoice(null);
+            setOpen(null);
+          }}
         />
       )}
       {isPending ? (
@@ -192,5 +207,46 @@ export function GymScreen() {
         </div>
       )}
     </div>
+  );
+}
+
+/**
+ * Aviso de qué día de la rutina te toca: el de hoy resaltado; si mirás otro, cómo volver;
+ * si hoy no se entrena, cuál es el próximo.
+ */
+function TodayFocus({ viewing, today, next, onBackToToday }: { viewing: DayPlan; today: DayPlan | null; next: DayPlan | undefined; onBackToToday: () => void }) {
+  if (today && viewing.weekday === today.weekday) {
+    return (
+      <p className="flex items-center gap-2 rounded-xl bg-accent-soft px-3 py-2.5 text-sm text-accent-ink">
+        <span className="size-2 flex-none rounded-full bg-accent" />
+        <span>
+          <span className="font-semibold">Hoy te toca este día</span> · {today.focus}
+        </span>
+      </p>
+    );
+  }
+  if (today) {
+    return (
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-bg px-3 py-2 text-sm">
+        <span className="text-muted">
+          Estás viendo {viewing.name}. Hoy te toca <span className="font-semibold text-ink">{today.name}</span>.
+        </span>
+        <Button variant="link" onClick={onBackToToday}>
+          Volver a hoy
+        </Button>
+      </div>
+    );
+  }
+  return (
+    <p className="rounded-xl bg-bg px-3 py-2.5 text-sm text-muted">
+      Hoy no te toca entrenar.
+      {next && (
+        <>
+          {" "}
+          El próximo es <span className="font-semibold text-ink">{next.name}</span>
+          {next.weekday === viewing.weekday ? ", que es el que ves abajo." : "."}
+        </>
+      )}
+    </p>
   );
 }

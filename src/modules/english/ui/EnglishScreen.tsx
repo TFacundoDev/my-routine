@@ -2,11 +2,12 @@
 
 import { useState } from "react";
 import { useIsDesktop } from "@/shared/hooks/use-media-query";
-import { Button, Fab, Sheet, TabPanel, Tabs, useToast } from "@/shared/ui";
+import { Button, Fab, Icon, Sheet, TabPanel, Tabs, useToast, type IconName } from "@/shared/ui";
 import { useWordMutations, useWords } from "../application/use-english";
 import { wordStatus } from "../domain/english";
 import { ActivitiesPanel } from "./ActivitiesPanel";
 import { EnglishToday } from "./EnglishToday";
+import { usePlayableWords, WordGame } from "./WordGame";
 import { WordsPanel, type WordFilter } from "./WordsPanel";
 
 type Section = "practice" | "words";
@@ -22,7 +23,9 @@ export function EnglishScreen() {
   const { add, remove } = useWordMutations();
   const [section, setSection] = useState<Section>("practice");
   const [filter, setFilter] = useState<WordFilter>("pending");
-  const [sheetOpen, setSheetOpen] = useState(false);
+  const [menu, setMenu] = useState<"choose" | "word" | null>(null);
+  const [playing, setPlaying] = useState(false);
+  const playable = usePlayableWords();
   const [draft, setDraft] = useState("");
 
   const pending = words.filter((w) => wordStatus(w) === "pending").length;
@@ -80,32 +83,74 @@ export function EnglishScreen() {
         </>
       )}
 
-      {/* En el celular, desde Practicar se anota rápido con el botón flotante; en Mis palabras está el campo arriba. */}
-      {!wordsVisible && <Fab label="Anotar una palabra" onClick={() => setSheetOpen(true)} />}
-      <Sheet open={sheetOpen} onClose={() => setSheetOpen(false)} title="Anotar una palabra">
-        <form
-          className="flex flex-col gap-3"
-          onSubmit={(e) => {
-            e.preventDefault();
-            addWord(draft);
-            setDraft("");
-            setSheetOpen(false);
-          }}
-        >
-          <input
-            aria-label="Palabra"
-            value={draft}
-            onChange={(e) => setDraft(e.target.value)}
-            placeholder="Ej. bottleneck"
-            autoCapitalize="none"
-            className="h-13 rounded-xl border border-line bg-surface px-3.5 text-base"
-          />
-          <p className="text-[13px] text-muted">Después la completás en Mis palabras.</p>
-          <Button type="submit" variant="primary" size="lg">
-            Anotar
-          </Button>
-        </form>
+      {/* Un solo botón: anotar una palabra o jugar. */}
+      <Fab label="Anotar o jugar" onClick={() => setMenu("choose")} />
+      <Sheet open={menu !== null} onClose={() => setMenu(null)} title={menu === "word" ? "Anotar una palabra" : "¿Qué querés hacer?"}>
+        {menu === "choose" && (
+          <div className="flex flex-col gap-3">
+            <MenuOption icon="edit" title="Anotar una palabra" text="Va a Mis palabras para completarla después." onClick={() => setMenu("word")} />
+            <div className="flex flex-col gap-1.5">
+              <h3 className="text-[13px] font-bold tracking-wider text-muted uppercase">Jugar</h3>
+              <MenuOption
+                icon="learn"
+                title="Flashcards"
+                text={playable === 0 ? "Completá la traducción y la oración de una palabra para jugar." : `${playable} ${playable === 1 ? "palabra" : "palabras"} para practicar`}
+                disabled={playable === 0}
+                onClick={() => {
+                  setMenu(null);
+                  setPlaying(true);
+                }}
+              />
+            </div>
+          </div>
+        )}
+        {menu === "word" && (
+          <form
+            className="flex flex-col gap-3"
+            onSubmit={(e) => {
+              e.preventDefault();
+              addWord(draft);
+              setDraft("");
+              setMenu(null);
+            }}
+          >
+            <input
+              aria-label="Palabra"
+              autoFocus
+              value={draft}
+              onChange={(e) => setDraft(e.target.value)}
+              placeholder="Ej. bottleneck"
+              autoCapitalize="none"
+              className="h-13 rounded-xl border border-line bg-surface px-3.5 text-base"
+            />
+            <p className="text-[13px] text-muted">Después la completás en Mis palabras.</p>
+            <Button type="submit" variant="primary" size="lg" disabled={!draft.trim()}>
+              Anotar
+            </Button>
+          </form>
+        )}
       </Sheet>
+      <WordGame open={playing} onClose={() => setPlaying(false)} />
     </div>
+  );
+}
+
+function MenuOption({ icon, title, text, disabled = false, onClick }: { icon: IconName; title: string; text: string; disabled?: boolean; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      disabled={disabled}
+      onClick={onClick}
+      className="flex min-h-16 cursor-pointer items-center gap-3 rounded-2xl border border-line bg-surface px-3.5 py-3 text-left hover:bg-surface-muted disabled:cursor-default disabled:opacity-55 disabled:hover:bg-surface"
+    >
+      <span className="flex size-10 flex-none items-center justify-center rounded-xl bg-accent-soft text-accent-ink">
+        <Icon name={icon} size={22} />
+      </span>
+      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <span className="text-[15px] font-semibold">{title}</span>
+        <span className="text-[13px] text-muted">{text}</span>
+      </span>
+      {!disabled && <Icon name="chevronRight" size={18} className="flex-none text-muted" />}
+    </button>
   );
 }

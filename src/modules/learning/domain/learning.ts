@@ -4,9 +4,26 @@ import { baseEntitySchema } from "@/shared/domain/entity";
 export const topicSchema = baseEntitySchema.extend({
   name: z.string().min(1),
   notes: z.string(),
+  /** Orden dentro de su categoría. */
   position: z.number().int(),
+  /** Categoría a la que pertenece; null = sin categoría todavía. */
+  categoryId: z.uuid().nullable().default(null),
 });
 export type Topic = z.infer<typeof topicSchema>;
+
+/** Agrupa temas, ej. Backend → Docker, SQL. */
+export const topicCategorySchema = baseEntitySchema.extend({
+  name: z.string().min(1),
+  position: z.number().int(),
+});
+export type TopicCategory = z.infer<typeof topicCategorySchema>;
+
+/** Algo que aprendiste o hiciste un día, escrito libre, sin ser un concepto de un tema. */
+export const learningNoteSchema = baseEntitySchema.extend({
+  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  text: z.string().min(1),
+});
+export type LearningNote = z.infer<typeof learningNoteSchema>;
 
 /** 0 = por aprender, 1 = aprendiendo, 2 = aprendido. */
 export const itemStatusSchema = z.union([z.literal(0), z.literal(1), z.literal(2)]);
@@ -16,6 +33,8 @@ export const topicItemSchema = baseEntitySchema.extend({
   topicId: z.uuid(),
   title: z.string().min(1),
   status: itemStatusSchema,
+  /** Orden dentro del tema; null = todavía no se ordenó (va al final, por fecha). */
+  position: z.number().int().nullable().default(null),
 });
 export type TopicItem = z.infer<typeof topicItemSchema>;
 
@@ -70,3 +89,58 @@ export function topicProgress(items: TopicItem[]): { learned: number; total: num
   return { learned: items.filter((i) => i.status === 2).length, total: items.length };
 }
 
+/** Temas de una categoría (null = sin categoría), en su orden. */
+export function topicsIn(topics: Topic[], categoryId: string | null): Topic[] {
+  return topics.filter((t) => t.categoryId === categoryId).sort((a, b) => a.position - b.position);
+}
+
+/**
+ * Temas con algún concepto en curso, primero; cada uno con esos conceptos.
+ * Sirve para el apartado "En curso" de Aprender y los atajos de Hoy.
+ */
+export function inProgress(topics: Topic[], items: TopicItem[]): Array<{ topic: Topic; items: TopicItem[] }> {
+  return topics.map((topic) => ({ topic, items: items.filter((i) => i.topicId === topic.id && i.status === 1) })).filter((g) => g.items.length > 0);
+}
+
+/**
+ * Mover un tema a una categoría y una posición (al arrastrarlo). Devuelve los temas que cambian,
+ * con las posiciones renumeradas en la categoría de destino (y en la de origen, si es otra).
+ */
+export function moveTopic(topics: Topic[], topicId: string, categoryId: string | null, index: number): Topic[] {
+  const moving = topics.find((t) => t.id === topicId);
+  if (!moving) return [];
+  const target = topicsIn(topics, categoryId).filter((t) => t.id !== topicId);
+  target.splice(Math.max(0, Math.min(index, target.length)), 0, { ...moving, categoryId });
+  const changed: Topic[] = [];
+  target.forEach((t, position) => {
+    const original = topics.find((o) => o.id === t.id);
+    if (original && (original.position !== position || original.categoryId !== categoryId)) changed.push({ ...original, categoryId, position });
+  });
+  if (moving.categoryId !== categoryId) {
+    topicsIn(topics, moving.categoryId)
+      .filter((t) => t.id !== topicId)
+      .forEach((t, position) => {
+        if (t.position !== position) changed.push({ ...t, position });
+      });
+  }
+  return changed;
+}
+
+/** Conceptos de un tema en su orden: primero los ordenados a mano, después el resto por fecha. */
+export function sortItems(items: TopicItem[]): TopicItem[] {
+  return [...items].sort((a, b) => (a.position ?? Number.MAX_SAFE_INTEGER) - (b.position ?? Number.MAX_SAFE_INTEGER) || a.createdAt.localeCompare(b.createdAt));
+}
+
+/**
+ * Mover un elemento de una lista ordenada (al arrastrarlo) y renumerar sus posiciones.
+ * Devuelve solo los que cambiaron de posición.
+ */
+export function reorder<T extends { id: string; position: number | null }>(list: T[], fromId: string, toId: string): T[] {
+  const from = list.findIndex((x) => x.id === fromId);
+  const to = list.findIndex((x) => x.id === toId);
+  if (from < 0 || to < 0 || from === to) return [];
+  const next = [...list];
+  const [moved] = next.splice(from, 1);
+  next.splice(to, 0, moved as T);
+  return next.flatMap((x, position) => (x.position === position ? [] : [{ ...x, position }]));
+}

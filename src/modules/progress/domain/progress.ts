@@ -1,3 +1,4 @@
+import { addDays, weekdayIndex, type DateKey } from "@/shared/lib/dates";
 import { z } from "zod";
 import { baseEntitySchema } from "@/shared/domain/entity";
 
@@ -89,4 +90,41 @@ export function weightStatus(weights: Array<number | null>, goal: WeightGoal = "
   if (change > 0.5) return { title: `Subiste rápido: ${signed(change)}`, text: `Más de medio kilo por semana suele ser más grasa que músculo. La meta son unos ${target} kg.`, tone: "warn" };
   if (same) return { title: "Igual que la semana pasada", text: `Para ganar músculo hace falta subir un poco, unos ${target} kg por semana: sumá algo más de comida.`, tone: "neutral" };
   return { title: `Bajaste ${signed(-change).replace("+", "")}`, text: "Si querés ganar masa, fijate que estés llegando a la proteína y haciendo todas las comidas.", tone: "warn" };
+}
+
+const MONTHS = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
+
+/** Primer día del mes de una fecha ("2026-12-21" → "2026-12-01"). */
+export function startOfMonth(date: DateKey): DateKey {
+  return `${date.slice(0, 7)}-01`;
+}
+
+/** Mismo día 1 del mes anterior o siguiente. */
+export function shiftMonth(monthStart: DateKey, delta: number): DateKey {
+  const [y, m] = monthStart.split("-").map(Number) as [number, number];
+  const index = y * 12 + (m - 1) + delta;
+  return `${Math.floor(index / 12)}-${String((index % 12) + 1).padStart(2, "0")}-01`;
+}
+
+/** "diciembre 2026" */
+export function monthLabel(monthStart: DateKey): string {
+  const [y, m] = monthStart.split("-").map(Number) as [number, number];
+  return `${MONTHS[m - 1]} ${y}`;
+}
+
+/** Último día del mes. */
+export function endOfMonth(monthStart: DateKey): DateKey {
+  return addDays(shiftMonth(monthStart, 1), -1);
+}
+
+/**
+ * Las semanas del mes para dibujar el calendario (de lunes a domingo).
+ * Los huecos antes del día 1 y después del último quedan en null.
+ */
+export function monthGrid(monthStart: DateKey): Array<Array<DateKey | null>> {
+  const last = endOfMonth(monthStart);
+  const cells: Array<DateKey | null> = Array.from({ length: weekdayIndex(monthStart) }, () => null);
+  for (let d = monthStart; d <= last; d = addDays(d, 1)) cells.push(d);
+  while (cells.length % 7 !== 0) cells.push(null);
+  return Array.from({ length: cells.length / 7 }, (_, i) => cells.slice(i * 7, i * 7 + 7));
 }

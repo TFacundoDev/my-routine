@@ -9,6 +9,7 @@ import { Icon, PageHeader } from "@/shared/ui";
 import { useStrengthHistory, useWeek, type WeekData } from "../application/use-week";
 import { describeStrength, formatNumber, weekHighlight, type WeekStats } from "../domain/progress";
 import { BodyCard } from "./BodyCard";
+import { CalendarCard } from "./CalendarCard";
 
 export function ProgressScreen() {
   const today = useToday();
@@ -78,6 +79,10 @@ export function ProgressScreen() {
               );
             })}
           </section>
+        </Group>
+
+        <Group title="Calendario">
+          <CalendarCard today={today} />
         </Group>
 
         <Group title="Tu cuerpo">
