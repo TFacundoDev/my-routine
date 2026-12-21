@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { cn } from "@/shared/lib/cn";
 import { Button, Icon, Sheet, useToast } from "@/shared/ui";
-import { useLearning, useLearningActions, useStudyDay, useToggleStudy } from "../application/use-learning";
+import { useLearning, useLearningActions, useStudyDay, useToggleStudy, type StudyBlockRef } from "../application/use-learning";
 import { inProgress, STATUS_LABELS, type LearningNote, type StudyLog } from "../domain/learning";
 import { OptionsSheet } from "./OptionsSheet";
 
@@ -13,10 +13,10 @@ import { OptionsSheet } from "./OptionsSheet";
  * Se puede escribir libre (queda como nota del día, y si querés la pasás a un tema),
  * marcar rápido lo que tenés en curso o un proyecto, o buscar cualquier concepto de tus temas.
  */
-export function StudyToday({ date }: { date: string }) {
+export function StudyToday({ date, block }: { date: string; block?: StudyBlockRef }) {
   const { data } = useLearning();
-  const day = useStudyDay(date);
-  const toggle = useToggleStudy(date);
+  const day = useStudyDay(date, block);
+  const toggle = useToggleStudy(date, block?.id);
   const actions = useLearningActions();
   const toast = useToast();
   const [text, setText] = useState("");
@@ -32,7 +32,7 @@ export function StudyToday({ date }: { date: string }) {
   const addNote = () => {
     const value = text.trim();
     if (!value) return;
-    actions.addNote.mutate({ date, text: value });
+    actions.addNote.mutate({ date, text: value, ...(block ? { blockId: block.id } : {}) });
     setText("");
   };
 
@@ -140,7 +140,7 @@ export function StudyToday({ date }: { date: string }) {
         }
       />
       <Sheet open={picking} onClose={() => setPicking(false)} title="Elegir un concepto">
-        {picking && <ConceptPicker date={date} />}
+        {picking && <ConceptPicker date={date} block={block} />}
       </Sheet>
     </div>
   );
@@ -192,10 +192,10 @@ function QuickChip({ label, hint, picked, onClick }: { label: string; hint: stri
 }
 
 /** Buscar cualquier concepto de tus temas para marcarlo como hecho hoy. */
-function ConceptPicker({ date }: { date: string }) {
+function ConceptPicker({ date, block }: { date: string; block?: StudyBlockRef }) {
   const { data } = useLearning();
-  const day = useStudyDay(date);
-  const toggle = useToggleStudy(date);
+  const day = useStudyDay(date, block);
+  const toggle = useToggleStudy(date, block?.id);
   const [topicId, setTopicId] = useState<string | null>(null);
   if (!data || !day) return null;
   const topic = data.topics.find((t) => t.id === topicId) ?? data.topics[0];

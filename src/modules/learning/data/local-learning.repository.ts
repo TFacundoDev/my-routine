@@ -151,10 +151,11 @@ export class LocalLearningRepository implements LearningRepository {
     return logs.sort((a, b) => a.createdAt.localeCompare(b.createdAt));
   }
 
-  async toggleStudy(date: string, target: StudyLog["target"], refId: string): Promise<void> {
-    const existing = (await this.logs.where("date", date)).find((l) => l.target === target && l.refId === refId);
+  async toggleStudy(date: string, target: StudyLog["target"], refId: string, blockId?: string): Promise<void> {
+    // Cada bloque tiene lo suyo: el mismo concepto en dos bloques del día son dos registros.
+    const existing = (await this.logs.where("date", date)).find((l) => l.target === target && l.refId === refId && l.blockId === blockId);
     if (existing) await this.logs.put(softDelete(existing));
-    else await this.logs.put(createEntity<StudyLog>({ date, target, refId }));
+    else await this.logs.put(createEntity<StudyLog>({ date, target, refId, ...(blockId ? { blockId } : {}) }));
   }
 
   async notesOn(date: string): Promise<LearningNote[]> {
@@ -170,8 +171,8 @@ export class LocalLearningRepository implements LearningRepository {
     return (await this.logs.all()).filter((l) => l.date >= from && l.date <= to);
   }
 
-  addNote(date: string, text: string): Promise<LearningNote> {
-    return this.notes.put(createEntity<LearningNote>({ date, text: text.trim() }));
+  addNote(date: string, text: string, blockId?: string): Promise<LearningNote> {
+    return this.notes.put(createEntity<LearningNote>({ date, text: text.trim(), ...(blockId ? { blockId } : {}) }));
   }
 
   saveNote(note: LearningNote): Promise<LearningNote> {

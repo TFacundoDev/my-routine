@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { categoryLabel, useEnglishDay } from "@/modules/english";
-import { useStudyDay } from "@/modules/learning";
+import { useStudyDoneBlocks } from "@/modules/learning";
 import { useWorkoutProgress } from "@/modules/gym";
 import { hasChoice, MealPicker, useMealChoices, type Meal } from "@/modules/nutrition";
 import { BLOCK_ACTIONS, currentStage, isValidEnd, MEAL_SLOTS, padTime, unpadTime, useBackupReminder, useDownloadBackup, useSettings, useUpdateSettings, type BlockKind, type MealSlot } from "@/modules/settings";
@@ -47,7 +47,6 @@ export function TodayScreen() {
   const updateDay = useUpdateDay(date);
   const workout = useWorkoutProgress(date);
   const english = useEnglishDay(date, settings?.goals.englishMinutes ?? 60);
-  const study = useStudyDay(date);
   const { data: mealChoices = [] } = useMealChoices(date);
   const [mealFor, setMealFor] = useState<Meal | null>(null);
   const backup = useBackupReminder();
@@ -89,6 +88,10 @@ export function TodayScreen() {
   // Lo que se puede reemplazar hoy: bloques del horario que todavía cuentan.
   const replaceable = plan.filter((b) => !b.extra && !skipped.has(b.id));
   const counted = activeBlocks(plan, skipped);
+  // Cada bloque de aprendizaje tiene lo suyo; el primero también se queda con lo anotado sin bloque.
+  const studyIds = counted.filter((b) => b.kind === "study").map((b) => b.id);
+  const firstStudyId = studyIds[0] ?? null;
+  const studyDone = useStudyDoneBlocks(date, studyIds);
 
   const progressFor = (kind: BlockKind): BlockProgress | null => {
     if (kind === "english" && english) {
@@ -107,7 +110,7 @@ export function TodayScreen() {
     return meal ? mealChoices.find((c) => c.meal === meal && hasChoice(c)) : undefined;
   };
   // Se marcan solos: inglés y gym al completarse, comidas al elegir y aprendizaje al anotar qué hiciste.
-  const autoDone = new Set(counted.filter((b) => progressFor(b.kind)?.complete || mealChoice(b) || (b.kind === "study" && study?.done)).map((b) => b.id));
+  const autoDone = new Set(counted.filter((b) => progressFor(b.kind)?.complete || mealChoice(b) || (b.kind === "study" && studyDone?.has(b.id))).map((b) => b.id));
   const manualDone = new Set(log?.doneBlockIds ?? []);
   const doneCount = counted.filter((b) => isBlockDone(b, manualDone, autoDone)).length;
   const total = counted.length;
@@ -463,6 +466,7 @@ export function TodayScreen() {
             link={linkTarget ? { href: linkTarget.href, label: block?.kind === "gym" ? "Ir a Gym" : "Ir a Inglés" } : null}
             onClose={() => setDetailFor(null)}
             canMark={block ? isDone || !completesItself(block) : false}
+            firstStudyId={firstStudyId}
             onToggle={() => {
               if (!block) return;
               setDetailFor(null);

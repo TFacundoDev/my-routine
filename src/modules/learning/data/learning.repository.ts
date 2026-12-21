@@ -37,14 +37,14 @@ export interface LearningRepository {
   /** Lo que se hizo de aprendizaje en un día. */
   studyDay(date: string): Promise<StudyLog[]>;
   /** Anota o desanota algo hecho en el día (si ya estaba, lo quita). */
-  toggleStudy(date: string, target: StudyLog["target"], refId: string): Promise<void>;
+  toggleStudy(date: string, target: StudyLog["target"], refId: string, blockId?: string): Promise<void>;
   /** Notas libres de lo aprendido en un día. */
   notesOn(date: string): Promise<LearningNote[]>;
   /** Notas de un rango de fechas (para el calendario). */
   notesBetween(from: string, to: string): Promise<LearningNote[]>;
   /** Logs de un rango de fechas (para el calendario). */
   studyBetween(from: string, to: string): Promise<StudyLog[]>;
-  addNote(date: string, text: string): Promise<LearningNote>;
+  addNote(date: string, text: string, blockId?: string): Promise<LearningNote>;
   saveNote(note: LearningNote): Promise<LearningNote>;
   deleteNote(id: string): Promise<void>;
   /** Deshace un borrado lógico de cualquier entidad del módulo. */
