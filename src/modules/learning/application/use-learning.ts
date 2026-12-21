@@ -2,12 +2,14 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { getLearningRepository } from "../data";
-import { describeStudyLog, type ItemStatus, type Project, type StudyLog, type Topic, type TopicItem } from "../domain/learning";
-import type { RestorableKind } from "../data/learning.repository";
+import { describeStudyLog, type ItemStatus, type LearningNote, type Project, type StudyLog, type Topic, type TopicCategory, type TopicItem } from "../domain/learning";
+import type { LearningSnapshot, RestorableKind } from "../data/learning.repository";
 
 export const learningKeys = {
   all: ["learning"] as const,
   day: (date: string) => ["learning", "day", date] as const,
+  notes: (date: string) => ["learning", "notes", date] as const,
+  range: (from: string, to: string) => ["learning", "range", from, to] as const,
 };
 
 export function useLearning() {
@@ -20,23 +22,46 @@ export function useLearnedBetween(from: string, to: string): number | undefined 
   return data?.items.filter((i) => i.status === 2 && i.updatedAt.slice(0, 10) >= from && i.updatedAt.slice(0, 10) <= to).length;
 }
 
-/** Lo que hiciste hoy de aprendizaje, con nombres legibles (los borrados no aparecen). */
+/** Lo que hiciste un día de aprendizaje: conceptos y proyectos marcados, y notas libres. */
 export function useStudyDay(date: string) {
   const { data } = useLearning();
   const logs = useQuery({ queryKey: learningKeys.day(date), queryFn: () => getLearningRepository().studyDay(date) });
-  if (!data || !logs.data) return undefined;
+  const notes = useQuery({ queryKey: learningKeys.notes(date), queryFn: () => getLearningRepository().notesOn(date) });
+  if (!data || !logs.data || !notes.data) return undefined;
   const entries = logs.data.flatMap((log) => {
     const described = describeStudyLog(log, data);
     return described ? [{ log, ...described }] : [];
   });
-  return { entries, done: entries.length > 0 };
+  return { entries, notes: notes.data, done: entries.length > 0 || notes.data.length > 0 };
+}
+
+/** Lo aprendido en un rango de fechas, agrupado por día (para el calendario de Progreso). */
+export function useLearningBetween(from: string, to: string): Record<string, string[]> | undefined {
+  const { data } = useLearning();
+  const range = useQuery({
+    queryKey: learningKeys.range(from, to),
+    queryFn: async () => {
+      const repo = getLearningRepository();
+      const [logs, notes] = await Promise.all([repo.studyBetween(from, to), repo.notesBetween(from, to)]);
+      return { logs, notes };
+    },
+  });
+  if (!data || !range.data) return undefined;
+  const byDay: Record<string, string[]> = {};
+  const add = (date: string, text: string) => (byDay[date] ??= []).push(text);
+  for (const log of range.data.logs) {
+    const described = describeStudyLog(log, data);
+    if (described) add(log.date, log.target === "project" ? `Avancé ${described.title}` : `${described.title} (${described.context.replace("Tema · ", "")})`);
+  }
+  for (const note of range.data.notes) add(note.date, note.text);
+  return byDay;
 }
 
 export function useToggleStudy(date: string) {
   const client = useQueryClient();
   return useMutation({
     mutationFn: ({ target, refId }: { target: StudyLog["target"]; refId: string }) => getLearningRepository().toggleStudy(date, target, refId),
-    onSuccess: () => client.invalidateQueries({ queryKey: learningKeys.day(date) }),
+    onSuccess: () => client.invalidateQueries({ queryKey: learningKeys.all }),
   });
 }
 
@@ -47,8 +72,34 @@ export function useLearningActions() {
   const opts = { onSuccess: refresh };
 
   return {
-    addTopic: useMutation({ mutationFn: (name: string) => repo().addTopic(name), ...opts }),
+    addTopic: useMutation({
+      mutationFn: ({ name, categoryId = null }: { name: string; categoryId?: string | null }) => repo().addTopic(name, categoryId),
+      ...opts,
+    }),
     saveTopic: useMutation({ mutationFn: (topic: Topic) => repo().saveTopic(topic), ...opts }),
+    saveTopics: useMutation({
+      mutationFn: (topics: Topic[]) => repo().saveTopics(topics),
+      // Al arrastrar, el nuevo orden se ve al instante, sin esperar a que se guarde.
+      onMutate: (changed) =>
+        client.setQueryData<LearningSnapshot>(learningKeys.all, (old) => (old ? { ...old, topics: old.topics.map((t) => changed.find((c) => c.id === t.id) ?? t) } : old)),
+      ...opts,
+    }),
+    addCategory: useMutation({ mutationFn: (name: string) => repo().addCategory(name), ...opts }),
+    saveCategory: useMutation({ mutationFn: (category: TopicCategory) => repo().saveCategory(category), ...opts }),
+    deleteCategory: useMutation({ mutationFn: (id: string) => repo().deleteCategory(id), ...opts }),
+    addNote: useMutation({ mutationFn: ({ date, text }: { date: string; text: string }) => repo().addNote(date, text), ...opts }),
+    saveNote: useMutation({ mutationFn: (note: LearningNote) => repo().saveNote(note), ...opts }),
+    deleteNote: useMutation({ mutationFn: (id: string) => repo().deleteNote(id), ...opts }),
+    /** Pasar una nota del día a concepto aprendido de un tema: el día queda registrado con ese concepto. */
+    noteToConcept: useMutation({
+      mutationFn: async ({ note, topicId }: { note: LearningNote; topicId: string }) => {
+        const item = await repo().addItem(topicId, note.text, 2);
+        await repo().toggleStudy(note.date, "item", item.id);
+        await repo().deleteNote(note.id);
+        return item;
+      },
+      ...opts,
+    }),
     deleteTopic: useMutation({ mutationFn: (id: string) => repo().deleteTopic(id), ...opts }),
     addItem: useMutation({
       mutationFn: ({ topicId, title, status }: { topicId: string; title: string; status?: ItemStatus }) => repo().addItem(topicId, title, status),

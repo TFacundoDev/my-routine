@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createEntity } from "@/shared/domain/entity";
-import { nextStatus, topicProgress, type TopicItem } from "./learning";
+import { inProgress, moveTopic, nextStatus, topicProgress, topicsIn, type Topic, type TopicItem } from "./learning";
 
 describe("aprendizaje", () => {
   it("el estado rota: por aprender → aprendiendo → aprendido → por aprender", () => {
@@ -10,8 +10,46 @@ describe("aprendizaje", () => {
   });
 
   it("cuenta lo aprendido de un tema", () => {
-    const item = (status: 0 | 1 | 2) =>
-      createEntity<TopicItem>({ topicId: crypto.randomUUID(), title: "x", status });
+    const item = (status: 0 | 1 | 2) => createEntity<TopicItem>({ topicId: crypto.randomUUID(), title: "x", status });
     expect(topicProgress([item(2), item(1), item(0), item(2)])).toEqual({ learned: 2, total: 4 });
+  });
+});
+
+const base = { createdAt: "2026-12-21T00:00:00.000Z", updatedAt: "2026-12-21T00:00:00.000Z", deletedAt: null };
+const topic = (id: string, position: number, categoryId: string | null = null): Topic => ({ ...base, id, name: id, notes: "", position, categoryId });
+const item = (id: string, topicId: string, status: 0 | 1 | 2): TopicItem => ({ ...base, id, topicId, title: id, status });
+
+const A = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+
+describe("temas por categoría", () => {
+  const topics = [topic("docker", 0, A), topic("sql", 1, A), topic("redis", 2, A), topic("react", 0)];
+
+  it("lista los temas de cada categoría en su orden", () => {
+    expect(topicsIn(topics, A).map((t) => t.id)).toEqual(["docker", "sql", "redis"]);
+    expect(topicsIn(topics, null).map((t) => t.id)).toEqual(["react"]);
+  });
+
+  it("arrastrar dentro de la categoría renumera solo los que cambian", () => {
+    const changed = moveTopic(topics, "redis", A, 0);
+    expect(changed.map((t) => [t.id, t.position])).toEqual([
+      ["redis", 0],
+      ["docker", 1],
+      ["sql", 2],
+    ]);
+  });
+
+  it("pasar a otra categoría lo pone al final y cierra el hueco que deja", () => {
+    const changed = moveTopic(topics, "docker", null, Number.MAX_SAFE_INTEGER);
+    expect(changed).toContainEqual(expect.objectContaining({ id: "docker", categoryId: null, position: 1 }));
+    expect(changed).toContainEqual(expect.objectContaining({ id: "sql", position: 0 }));
+    expect(changed).toContainEqual(expect.objectContaining({ id: "redis", position: 1 }));
+  });
+});
+
+describe("en curso", () => {
+  it("junta los conceptos que estás aprendiendo con su tema, y deja afuera los temas sin ninguno", () => {
+    const topics = [topic("docker", 0), topic("sql", 1)];
+    const groups = inProgress(topics, [item("volumenes", "docker", 1), item("imagenes", "docker", 2), item("indices", "sql", 0)]);
+    expect(groups.map((g) => [g.topic.id, g.items.map((i) => i.id)])).toEqual([["docker", ["volumenes"]]]);
   });
 });

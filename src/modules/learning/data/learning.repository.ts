@@ -1,18 +1,25 @@
-import type { InboxItem, ItemStatus, Project, StudyLog, Topic, TopicItem } from "../domain/learning";
+import type { InboxItem, ItemStatus, LearningNote, Project, StudyLog, Topic, TopicCategory, TopicItem } from "../domain/learning";
 
 export interface LearningSnapshot {
   topics: Topic[];
   items: TopicItem[];
   inbox: InboxItem[];
   projects: Project[];
+  categories: TopicCategory[];
 }
 
-export type RestorableKind = "topic" | "item" | "inbox" | "project";
+export type RestorableKind = "topic" | "item" | "inbox" | "project" | "category" | "note";
 
 export interface LearningRepository {
   load(): Promise<LearningSnapshot>;
-  addTopic(name: string): Promise<Topic>;
+  addTopic(name: string, categoryId?: string | null): Promise<Topic>;
   saveTopic(topic: Topic): Promise<Topic>;
+  /** Guarda varios temas juntos (al reordenar arrastrando). */
+  saveTopics(topics: Topic[]): Promise<void>;
+  addCategory(name: string): Promise<TopicCategory>;
+  saveCategory(category: TopicCategory): Promise<TopicCategory>;
+  /** Borra la categoría; sus temas quedan sin categoría. */
+  deleteCategory(id: string): Promise<string[]>;
   deleteTopic(id: string): Promise<void>;
   addItem(topicId: string, title: string, status?: ItemStatus): Promise<TopicItem>;
   saveItem(item: TopicItem): Promise<TopicItem>;
@@ -26,6 +33,15 @@ export interface LearningRepository {
   studyDay(date: string): Promise<StudyLog[]>;
   /** Anota o desanota algo hecho en el día (si ya estaba, lo quita). */
   toggleStudy(date: string, target: StudyLog["target"], refId: string): Promise<void>;
+  /** Notas libres de lo aprendido en un día. */
+  notesOn(date: string): Promise<LearningNote[]>;
+  /** Notas de un rango de fechas (para el calendario). */
+  notesBetween(from: string, to: string): Promise<LearningNote[]>;
+  /** Logs de un rango de fechas (para el calendario). */
+  studyBetween(from: string, to: string): Promise<StudyLog[]>;
+  addNote(date: string, text: string): Promise<LearningNote>;
+  saveNote(note: LearningNote): Promise<LearningNote>;
+  deleteNote(id: string): Promise<void>;
   /** Deshace un borrado lógico de cualquier entidad del módulo. */
   restore(kind: RestorableKind, id: string): Promise<void>;
 }

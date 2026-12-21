@@ -3,12 +3,16 @@ import { getDb, type TableName } from "@/shared/infrastructure/db";
 import { LocalTable } from "@/shared/infrastructure/local-table";
 import {
   inboxItemSchema,
+  learningNoteSchema,
+  topicCategorySchema,
   projectSchema,
   studyLogSchema,
   topicItemSchema,
   topicSchema,
   type InboxItem,
   type ItemStatus,
+  type LearningNote,
+  type TopicCategory,
   type Project,
   type StudyLog,
   type Topic,
@@ -16,7 +20,14 @@ import {
 } from "../domain/learning";
 import type { LearningRepository, LearningSnapshot, RestorableKind } from "./learning.repository";
 
-const TABLE_BY_KIND: Record<RestorableKind, TableName> = { topic: "topics", item: "topicItems", inbox: "inboxItems", project: "projects" };
+const TABLE_BY_KIND: Record<RestorableKind, TableName> = {
+  topic: "topics",
+  item: "topicItems",
+  inbox: "inboxItems",
+  project: "projects",
+  category: "topicCategories",
+  note: "learningNotes",
+};
 
 export class LocalLearningRepository implements LearningRepository {
   private readonly topics = new LocalTable<Topic>("topics", topicSchema);
@@ -24,10 +35,13 @@ export class LocalLearningRepository implements LearningRepository {
   private readonly inbox = new LocalTable<InboxItem>("inboxItems", inboxItemSchema);
   private readonly projects = new LocalTable<Project>("projects", projectSchema);
   private readonly logs = new LocalTable<StudyLog>("studyLogs", studyLogSchema);
+  private readonly categories = new LocalTable<TopicCategory>("topicCategories", topicCategorySchema);
+  private readonly notes = new LocalTable<LearningNote>("learningNotes", learningNoteSchema);
 
   async load(): Promise<LearningSnapshot> {
-    const [topics, items, inbox, projects] = await Promise.all([this.topics.all(), this.items.all(), this.inbox.all(), this.projects.all()]);
+    const [topics, items, inbox, projects, categories] = await Promise.all([this.topics.all(), this.items.all(), this.inbox.all(), this.projects.all(), this.categories.all()]);
     return {
+      categories: categories.sort((a, b) => a.position - b.position),
       projects: projects.sort((a, b) => a.position - b.position),
       topics: topics.sort((a, b) => a.position - b.position),
       items: items.sort((a, b) => a.createdAt.localeCompare(b.createdAt)),
@@ -35,10 +49,35 @@ export class LocalLearningRepository implements LearningRepository {
     };
   }
 
-  async addTopic(name: string): Promise<Topic> {
-    const all = await this.topics.all();
+  async addTopic(name: string, categoryId: string | null = null): Promise<Topic> {
+    const all = (await this.topics.all()).filter((t) => t.categoryId === categoryId);
     const position = all.reduce((max, t) => Math.max(max, t.position), -1) + 1;
-    return this.topics.put(createEntity<Topic>({ name: name.trim(), notes: "", position }));
+    return this.topics.put(createEntity<Topic>({ name: name.trim(), notes: "", position, categoryId }));
+  }
+
+  async saveTopics(topics: Topic[]): Promise<void> {
+    for (const topic of topics) await this.topics.put(touch(topic, {}));
+  }
+
+  async addCategory(name: string): Promise<TopicCategory> {
+    const all = await this.categories.all();
+    const position = all.reduce((max, c) => Math.max(max, c.position), -1) + 1;
+    return this.categories.put(createEntity<TopicCategory>({ name: name.trim(), position }));
+  }
+
+  saveCategory(category: TopicCategory): Promise<TopicCategory> {
+    return this.categories.put(touch(category, {}));
+  }
+
+  async deleteCategory(id: string): Promise<string[]> {
+    const category = await this.categories.get(id);
+    if (!category) return [];
+    const loose = (await this.topics.all()).filter((t) => t.categoryId === null);
+    let position = loose.reduce((max, t) => Math.max(max, t.position), -1) + 1;
+    const moved = (await this.topics.all()).filter((t) => t.categoryId === id);
+    for (const topic of moved) await this.topics.put(touch(topic, { categoryId: null, position: position++ }));
+    await this.categories.put(softDelete(category));
+    return moved.map((t) => t.id);
   }
 
   saveTopic(topic: Topic): Promise<Topic> {
@@ -96,6 +135,32 @@ export class LocalLearningRepository implements LearningRepository {
     const existing = (await this.logs.where("date", date)).find((l) => l.target === target && l.refId === refId);
     if (existing) await this.logs.put(softDelete(existing));
     else await this.logs.put(createEntity<StudyLog>({ date, target, refId }));
+  }
+
+  async notesOn(date: string): Promise<LearningNote[]> {
+    const notes = await this.notes.where("date", date);
+    return notes.sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+  }
+
+  async notesBetween(from: string, to: string): Promise<LearningNote[]> {
+    return (await this.notes.all()).filter((n) => n.date >= from && n.date <= to);
+  }
+
+  async studyBetween(from: string, to: string): Promise<StudyLog[]> {
+    return (await this.logs.all()).filter((l) => l.date >= from && l.date <= to);
+  }
+
+  addNote(date: string, text: string): Promise<LearningNote> {
+    return this.notes.put(createEntity<LearningNote>({ date, text: text.trim() }));
+  }
+
+  saveNote(note: LearningNote): Promise<LearningNote> {
+    return this.notes.put(touch(note, {}));
+  }
+
+  async deleteNote(id: string): Promise<void> {
+    const note = await this.notes.get(id);
+    if (note) await this.notes.put(softDelete(note));
   }
 
   async restore(kind: RestorableKind, id: string): Promise<void> {
