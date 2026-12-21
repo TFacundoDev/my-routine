@@ -64,6 +64,13 @@ describe("plan del día", () => {
     expect(activeBlocks(plan, new Set(["w"])).map((b) => b.id)).toEqual(["b", "e", "g"]);
   });
 
+  it("un agregado que reemplaza a un bloque del horario: cada uno sabe del otro", () => {
+    const plan = buildDayPlan(blocks, [{ id: "x", time: "8:00", end: "19:15", title: "Turno médico", replaces: "w" }]);
+    expect(plan.find((b) => b.id === "x")?.replaces).toBe(blocks.find((b) => b.id === "w")?.title);
+    expect(plan.find((b) => b.id === "w")?.replacedBy).toBe("Turno médico");
+    expect(plan.find((b) => b.id === "b")?.replacedBy).toBeNull();
+  });
+
   it("ordena los bloques puntuales por hora", () => {
     const plan = buildDayPlan(blocks, [{ id: "x", time: "11:00", title: "Turno" }]);
     expect(plan.map((b) => b.id)).toEqual(["b", "e", "w", "x", "g"]);

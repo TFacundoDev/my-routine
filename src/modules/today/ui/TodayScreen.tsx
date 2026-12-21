@@ -62,6 +62,16 @@ export function TodayScreen() {
   const [extraTitle, setExtraTitle] = useState("");
   const [extraTime, setExtraTime] = useState("11:00");
   const [extraEnd, setExtraEnd] = useState("12:00");
+  // Bloque del horario que lo agregado reemplaza solo hoy ("" = se suma, no reemplaza nada).
+  const [extraReplaces, setExtraReplaces] = useState("");
+  const openExtra = (replace?: PlannedBlock) => {
+    setExtraReplaces(replace?.id ?? "");
+    if (replace) {
+      setExtraTime(replace.time);
+      setExtraEnd(replace.end);
+    }
+    setExtraOpen(true);
+  };
 
   const schedule = settings ? scheduleForDate(date, settings) : null;
   const plan = useMemo<PlannedBlock[]>(
@@ -69,6 +79,8 @@ export function TodayScreen() {
     [settings, schedule, log],
   );
   const skipped = new Set(log?.skippedBlockIds ?? []);
+  // Lo que se puede reemplazar hoy: bloques del horario que todavía cuentan.
+  const replaceable = plan.filter((b) => !b.extra && !skipped.has(b.id));
   const counted = activeBlocks(plan, skipped);
 
   const progressFor = (kind: BlockKind): BlockProgress | null => {
@@ -185,14 +197,17 @@ export function TodayScreen() {
   const removeExtra = async (block: PlannedBlock) => {
     setOptionsFor(null);
     if (!(await confirm({ title: `¿Quitar «${block.title}» de hoy?`, confirmLabel: "Quitar" }))) return;
-    const previous = log.extraBlocks;
+    const previous = { extraBlocks: log.extraBlocks, skippedBlockIds: log.skippedBlockIds };
+    // Si reemplazaba a un bloque del horario, ese vuelve a su lugar.
+    const replaced = log.extraBlocks.find((e) => e.id === block.id)?.replaces;
     updateDay.mutate((l) => ({
       ...l,
       extraBlocks: l.extraBlocks.filter((e) => e.id !== block.id),
       doneBlockIds: l.doneBlockIds.filter((id) => id !== block.id),
+      skippedBlockIds: replaced ? l.skippedBlockIds.filter((id) => id !== replaced) : l.skippedBlockIds,
     }));
     setOptionsFor(null);
-    toast.showUndo(`«${block.title}» quitado de hoy`, () => updateDay.mutate((l) => ({ ...l, extraBlocks: previous })));
+    toast.showUndo(`«${block.title}» quitado de hoy`, () => updateDay.mutate((l) => ({ ...l, ...previous })));
   };
 
   const allDone = total > 0 && doneCount === total;
@@ -331,7 +346,7 @@ export function TodayScreen() {
 
         <button
           type="button"
-          onClick={() => setExtraOpen(true)}
+          onClick={() => openExtra()}
           className="flex min-h-13 cursor-pointer items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-line text-[15px] font-semibold text-muted"
         >
           <Icon name="plus" size={18} />
@@ -350,20 +365,43 @@ export function TodayScreen() {
       <Sheet open={optionsFor !== null} onClose={() => setOptionsFor(null)} title={optionsFor?.title ?? ""}>
         {optionsFor && (
           <div className="flex flex-col gap-2">
-            {skipped.has(optionsFor.id) ? (
+            {optionsFor.replacedBy ? (
+              <SheetAction
+                title="Quitar el reemplazo"
+                text={`Se borra «${optionsFor.replacedBy}» y «${optionsFor.title}» vuelve a hoy.`}
+                onClick={() => {
+                  const extra = plan.find((b) => b.extra && log.extraBlocks.find((e) => e.id === b.id)?.replaces === optionsFor.id);
+                  if (extra) void removeExtra(extra);
+                }}
+              />
+            ) : skipped.has(optionsFor.id) ? (
               <SheetAction title="Volver a sumarlo a hoy" text="Vuelve a contar en tu avance." onClick={() => setSkipped(optionsFor, false)} />
             ) : optionsFor.extra ? null : (
-              <SheetAction
-                title="Hoy no lo hago"
-                text="Se deja de contar solo por hoy. Mañana aparece como siempre."
-                onClick={() => setSkipped(optionsFor, true)}
-              />
+              <>
+                <SheetAction
+                  title="Hoy no lo hago"
+                  text="Se deja de contar solo por hoy. Mañana aparece como siempre."
+                  onClick={() => setSkipped(optionsFor, true)}
+                />
+                <SheetAction
+                  title="Reemplazarlo solo hoy"
+                  text="Ponés otra cosa en su horario. Mañana vuelve como siempre."
+                  onClick={() => {
+                    setOptionsFor(null);
+                    openExtra(optionsFor);
+                  }}
+                />
+              </>
             )}
             {optionsFor.kind === "run" && manualDone.has(optionsFor.id) && !skipped.has(optionsFor.id) && (
               <SheetAction title="Cambiar los km" text={`Anotaste ${formatKm(log.runKm ?? settings.goals.runKm)}.`} onClick={() => openRunSheet(optionsFor)} />
             )}
             {optionsFor.extra && (
-              <SheetAction title="Quitar de hoy" text="Lo agregaste solo para hoy: se borra de la lista." onClick={() => removeExtra(optionsFor)} />
+              <SheetAction
+                title="Quitar de hoy"
+                text={optionsFor.replaces ? `Se borra y «${optionsFor.replaces}» vuelve a su lugar.` : "Lo agregaste solo para hoy: se borra de la lista."}
+                onClick={() => removeExtra(optionsFor)}
+              />
             )}
             {!optionsFor.extra && (
               <Link href="/ajustes" className="px-1 py-2 text-[13px] text-muted underline">
@@ -476,7 +514,7 @@ export function TodayScreen() {
         )}
       </Sheet>
 
-      <Sheet open={extraOpen} onClose={() => setExtraOpen(false)} title="Agregar algo a hoy">
+      <Sheet open={extraOpen} onClose={() => setExtraOpen(false)} title={extraReplaces ? "Reemplazar solo hoy" : "Agregar algo a hoy"}>
         <form
           className="flex flex-col gap-3"
           aria-describedby="extra-hint"
@@ -486,13 +524,21 @@ export function TodayScreen() {
             const time = unpadTime(extraTime);
             const end = unpadTime(extraEnd);
             if (!title || !/^\d{1,2}:\d{2}$/.test(time) || !isValidEnd(time, end)) return;
-            updateDay.mutate((l) => ({ ...l, extraBlocks: [...l.extraBlocks, { id: newId(), time, end, title }] }));
+            const replaces = extraReplaces || undefined;
+            updateDay.mutate((l) => ({
+              ...l,
+              extraBlocks: [...l.extraBlocks, { id: newId(), time, end, title, ...(replaces ? { replaces } : {}) }],
+              // Lo reemplazado deja de contar hoy (y si estaba tildado, se destilda).
+              skippedBlockIds: replaces && !l.skippedBlockIds.includes(replaces) ? [...l.skippedBlockIds, replaces] : l.skippedBlockIds,
+              doneBlockIds: replaces ? l.doneBlockIds.filter((id) => id !== replaces) : l.doneBlockIds,
+            }));
             setExtraTitle("");
+            setExtraReplaces("");
             setExtraOpen(false);
           }}
         >
           <p id="extra-hint" className="text-[13px] text-muted">
-            Un turno, un viaje, una salida. Se suma solo a hoy y cuenta en tu avance.
+            Un turno, un viaje, una salida. Es solo para hoy: mañana tu horario vuelve a ser el de siempre.
           </p>
           <input aria-label="Qué es" value={extraTitle} onChange={(e) => setExtraTitle(e.target.value)} placeholder="Ej. Turno médico" className="h-13 rounded-xl border border-line bg-surface px-3 text-base" />
           <div className="grid grid-cols-2 gap-2">
@@ -506,8 +552,31 @@ export function TodayScreen() {
             </label>
           </div>
           {!isValidEnd(unpadTime(extraTime), unpadTime(extraEnd)) && <p className="text-[13px] text-warn-ink">La hora de fin tiene que ser después del inicio.</p>}
+          <label className="flex flex-col gap-1 text-[13px] text-muted">
+            ¿Reemplaza algo de tu horario?
+            <select
+              value={extraReplaces}
+              onChange={(e) => {
+                const block = replaceable.find((b) => b.id === e.target.value);
+                setExtraReplaces(e.target.value);
+                if (block) {
+                  setExtraTime(block.time);
+                  setExtraEnd(block.end);
+                }
+              }}
+              className="h-13 rounded-xl border border-line bg-surface px-3 text-base text-ink"
+            >
+              <option value="">No, se suma a lo de hoy</option>
+              {replaceable.map((b) => (
+                <option key={b.id} value={b.id}>
+                  {b.title} · {b.time} – {b.end}
+                </option>
+              ))}
+            </select>
+          </label>
+          {extraReplaces && <p className="-mt-1 text-[13px] text-muted">Ese bloque no cuenta hoy. Si quitás lo nuevo, vuelve a su lugar.</p>}
           <Button type="submit" variant="primary" size="lg">
-            Agregar a hoy
+            {extraReplaces ? "Reemplazar solo hoy" : "Agregar a hoy"}
           </Button>
         </form>
       </Sheet>

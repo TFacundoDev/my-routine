@@ -70,6 +70,10 @@ export interface PlannedBlock {
   /** Solo en bloques de comida: cuál comida es. */
   meal: MealSlot | null;
   extra: boolean;
+  /** Agregado que reemplaza a otro: el título del reemplazado. */
+  replaces: string | null;
+  /** Bloque del horario reemplazado hoy: el título de lo que va en su lugar. */
+  replacedBy: string | null;
 }
 
 /** Todos los bloques del horario más los agregados para hoy, ordenados por hora. */
@@ -82,6 +86,8 @@ export function buildDayPlan(blocks: Block[], extras: ExtraBlock[]): PlannedBloc
     kind: b.kind,
     meal: b.meal ?? null,
     extra: false,
+    replaces: null,
+    replacedBy: extras.find((e) => e.replaces === b.id)?.title ?? null,
   }));
   const added = extras.map((e) => ({
     id: e.id,
@@ -91,6 +97,8 @@ export function buildDayPlan(blocks: Block[], extras: ExtraBlock[]): PlannedBloc
     kind: "generic" as const,
     meal: null,
     extra: true,
+    replaces: e.replaces ? (blocks.find((b) => b.id === e.replaces)?.title ?? null) : null,
+    replacedBy: null,
   }));
   const sorted = [...base, ...added].sort((a, b) => (timeToMinutes(a.time) ?? 0) - (timeToMinutes(b.time) ?? 0));
   const ends = resolveEnds(sorted);
@@ -102,6 +110,8 @@ export function buildDayPlan(blocks: Block[], extras: ExtraBlock[]): PlannedBloc
     kind: b.kind,
     meal: b.meal,
     extra: b.extra,
+    replaces: b.replaces,
+    replacedBy: b.replacedBy,
   }));
 }
 

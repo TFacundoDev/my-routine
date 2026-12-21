@@ -9,6 +9,8 @@ export const extraBlockSchema = z.object({
     .regex(/^\d{1,2}:\d{2}$/)
     .optional(),
   title: z.string().min(1),
+  /** Id del bloque del horario que este reemplaza solo ese día (el reemplazado queda sin contar). */
+  replaces: z.string().min(1).optional(),
 });
 export type ExtraBlock = z.infer<typeof extraBlockSchema>;
 
