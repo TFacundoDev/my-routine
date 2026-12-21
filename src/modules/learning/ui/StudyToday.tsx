@@ -5,7 +5,7 @@ import { useState } from "react";
 import { cn } from "@/shared/lib/cn";
 import { Button, Icon, Sheet, useToast } from "@/shared/ui";
 import { useLearning, useLearningActions, useStudyDay, useToggleStudy, type StudyBlockRef } from "../application/use-learning";
-import { inProgress, STATUS_LABELS, type LearningNote, type StudyLog } from "../domain/learning";
+import { inProgress, sortItems, STATUS_LABELS, topicsIn, type LearningNote, type StudyLog } from "../domain/learning";
 import { OptionsSheet } from "./OptionsSheet";
 
 /**
@@ -139,8 +139,8 @@ export function StudyToday({ date, block }: { date: string; block?: StudyBlockRe
             : []
         }
       />
-      <Sheet open={picking} onClose={() => setPicking(false)} title="Elegir un concepto">
-        {picking && <ConceptPicker date={date} block={block} />}
+      <Sheet open={picking} onClose={() => setPicking(false)} title="Marcar lo que estudiaste">
+        {picking && <ConceptPicker date={date} block={block} onDone={() => setPicking(false)} />}
       </Sheet>
     </div>
   );
@@ -192,54 +192,159 @@ function QuickChip({ label, hint, picked, onClick }: { label: string; hint: stri
 }
 
 /** Buscar cualquier concepto de tus temas para marcarlo como hecho hoy. */
-function ConceptPicker({ date, block }: { date: string; block?: StudyBlockRef }) {
+/**
+ * Elegir conceptos de tus temas en pasos: categoría → tema → conceptos (podés marcar varios).
+ * Si no usás categorías arranca en los temas. El buscador encuentra conceptos de cualquier tema.
+ */
+function ConceptPicker({ date, block, onDone }: { date: string; block?: StudyBlockRef; onDone: () => void }) {
   const { data } = useLearning();
   const day = useStudyDay(date, block);
   const toggle = useToggleStudy(date, block?.id);
+  // undefined = todavía no elegiste categoría; null = "Sin categoría".
+  const [categoryId, setCategoryId] = useState<string | null | undefined>(undefined);
   const [topicId, setTopicId] = useState<string | null>(null);
+  const [query, setQuery] = useState("");
   if (!data || !day) return null;
-  const topic = data.topics.find((t) => t.id === topicId) ?? data.topics[0];
-  const concepts = topic ? data.items.filter((i) => i.topicId === topic.id) : [];
+
   const logged = new Set(day.entries.filter((e) => e.log.target === "item").map((e) => e.log.refId));
+  const pickedIn = (topic: string) => data.items.filter((i) => i.topicId === topic && logged.has(i.id)).length;
+  const conceptsOf = (topic: string) => sortItems(data.items.filter((i) => i.topicId === topic));
+  const uncategorized = topicsIn(data.topics, null);
+  const usesCategories = data.categories.length > 0;
+  const groups = [
+    ...data.categories.map((c) => ({ id: c.id as string | null, name: c.name, topics: topicsIn(data.topics, c.id) })),
+    ...(uncategorized.length > 0 ? [{ id: null, name: "Sin categoría", topics: uncategorized }] : []),
+  ].filter((g) => g.topics.length > 0);
+
+  const topic = data.topics.find((t) => t.id === topicId);
+  const group = groups.find((g) => g.id === categoryId);
+  const step: "categories" | "topics" | "concepts" = topic ? "concepts" : usesCategories && categoryId === undefined ? "categories" : "topics";
+  const topicsShown = usesCategories ? (group?.topics ?? []) : uncategorized;
+  const q = query.trim().toLowerCase();
+  const found = q ? data.items.filter((i) => i.title.toLowerCase().includes(q)).slice(0, 30) : [];
+  const total = logged.size;
+
+  const back = () => {
+    if (topic) setTopicId(null);
+    else setCategoryId(undefined);
+  };
+  const crumbs = [usesCategories && group ? group.name : null, topic?.name ?? null].filter(Boolean).join(" › ");
 
   return (
     <div className="flex flex-col gap-3">
-      {data.topics.length > 1 && (
-        <label className="flex flex-col gap-1 text-[13px] font-medium text-muted">
-          Tema
-          <select value={topic?.id ?? ""} onChange={(e) => setTopicId(e.target.value)} className="h-11 rounded-xl border border-line bg-surface px-3 text-base text-ink">
-            {data.topics.map((t) => (
-              <option key={t.id} value={t.id}>
-                {t.name}
-              </option>
+      <label className="relative block">
+        <span className="sr-only">Buscar un concepto</span>
+        <Icon name="search" size={18} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
+        <input
+          type="search"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder="Buscar un concepto"
+          className="h-11 w-full rounded-xl border border-line bg-surface pl-10 pr-3 text-base text-ink placeholder:text-muted"
+        />
+      </label>
+
+      {q ? (
+        found.length === 0 ? (
+          <p className="py-2 text-sm text-muted">No hay conceptos con «{query.trim()}».</p>
+        ) : (
+          <ul className="flex flex-col gap-1.5">
+            {found.map((c) => (
+              <ConceptRow
+                key={c.id}
+                title={c.title}
+                hint={data.topics.find((t) => t.id === c.topicId)?.name ?? ""}
+                picked={logged.has(c.id)}
+                onToggle={() => toggle.mutate({ target: "item", refId: c.id })}
+              />
             ))}
-          </select>
-        </label>
+          </ul>
+        )
+      ) : (
+        <>
+          {step !== "categories" && (usesCategories || topic) && (
+            <button type="button" onClick={back} className="flex min-h-11 cursor-pointer items-center gap-1 self-start rounded-xl pr-2 text-sm font-medium text-accent">
+              <Icon name="chevronLeft" size={18} />
+              <span className="truncate">{crumbs || "Volver"}</span>
+            </button>
+          )}
+
+          {step === "categories" && (
+            <>
+              <p className="text-[13px] font-semibold uppercase tracking-wide text-muted">Categorías</p>
+              <ul className="flex flex-col gap-1.5">
+                {groups.map((g) => {
+                  const picked = g.topics.reduce((n, t) => n + pickedIn(t.id), 0);
+                  return (
+                    <NavRow key={g.id ?? "none"} title={g.name} hint={`${g.topics.length} ${g.topics.length === 1 ? "tema" : "temas"}`} picked={picked} onClick={() => setCategoryId(g.id)} />
+                  );
+                })}
+              </ul>
+            </>
+          )}
+
+          {step === "topics" && (
+            <ul className="flex flex-col gap-1.5">
+              {topicsShown.length === 0 && <p className="text-sm text-muted">Todavía no tenés temas acá.</p>}
+              {topicsShown.map((t) => {
+                const n = data.items.filter((i) => i.topicId === t.id).length;
+                return <NavRow key={t.id} title={t.name} hint={n === 0 ? "Sin conceptos" : `${n} ${n === 1 ? "concepto" : "conceptos"}`} picked={pickedIn(t.id)} onClick={() => setTopicId(t.id)} />;
+              })}
+            </ul>
+          )}
+
+          {step === "concepts" && topic && (
+            <ul className="flex flex-col gap-1.5">
+              {conceptsOf(topic.id).length === 0 && <p className="text-sm text-muted">Este tema todavía no tiene conceptos.</p>}
+              {conceptsOf(topic.id).map((c) => (
+                <ConceptRow key={c.id} title={c.title} hint={STATUS_LABELS[c.status]} picked={logged.has(c.id)} onToggle={() => toggle.mutate({ target: "item", refId: c.id })} />
+              ))}
+            </ul>
+          )}
+        </>
       )}
-      {concepts.length === 0 && <p className="text-sm text-muted">Este tema todavía no tiene conceptos.</p>}
-      <ul className="flex max-h-80 flex-col gap-1.5 overflow-y-auto">
-        {concepts.map((c) => {
-          const picked = logged.has(c.id);
-          return (
-            <li key={c.id}>
-              <button
-                type="button"
-                aria-pressed={picked}
-                onClick={() => toggle.mutate({ target: "item", refId: c.id })}
-                className={cn("flex min-h-12 w-full cursor-pointer items-center gap-3 rounded-xl border px-3 py-2 text-left", picked ? "border-ok bg-ok-soft" : "border-line bg-surface")}
-              >
-                <span className={cn("flex size-6 flex-none items-center justify-center rounded-md border-2", picked ? "border-ok bg-ok text-white" : "border-line")}>
-                  {picked && <Icon name="check" size={14} strokeWidth={3} />}
-                </span>
-                <span className="flex min-w-0 flex-1 flex-col">
-                  <span className="text-sm font-medium">{c.title}</span>
-                  <span className="text-xs text-muted">{STATUS_LABELS[c.status]}</span>
-                </span>
-              </button>
-            </li>
-          );
-        })}
-      </ul>
+
+      <Button onClick={onDone} className="mt-1">
+        {total === 0 ? "Listo" : `Listo · ${total} ${total === 1 ? "marcado" : "marcados"}`}
+      </Button>
     </div>
+  );
+}
+
+/** Fila que lleva al siguiente paso (categoría o tema), con cuántos marcaste adentro. */
+function NavRow({ title, hint, picked, onClick }: { title: string; hint: string; picked: number; onClick: () => void }) {
+  return (
+    <li>
+      <button type="button" onClick={onClick} className="flex min-h-14 w-full cursor-pointer items-center gap-3 rounded-xl border border-line bg-surface px-3 py-2 text-left hover:bg-line-soft">
+        <span className="flex min-w-0 flex-1 flex-col">
+          <span className="truncate text-[15px] font-semibold">{title}</span>
+          <span className="text-xs text-muted">{hint}</span>
+        </span>
+        {picked > 0 && <span className="rounded-full bg-ok-soft px-2 py-0.5 text-xs font-semibold text-ok">{picked} hoy</span>}
+        <Icon name="chevronRight" size={18} className="flex-none text-muted" />
+      </button>
+    </li>
+  );
+}
+
+/** Concepto para marcar o desmarcar como estudiado en este bloque. */
+function ConceptRow({ title, hint, picked, onToggle }: { title: string; hint: string; picked: boolean; onToggle: () => void }) {
+  return (
+    <li>
+      <button
+        type="button"
+        aria-pressed={picked}
+        onClick={onToggle}
+        className={cn("flex min-h-12 w-full cursor-pointer items-center gap-3 rounded-xl border px-3 py-2 text-left", picked ? "border-ok bg-ok-soft" : "border-line bg-surface hover:bg-line-soft")}
+      >
+        <span className={cn("flex size-6 flex-none items-center justify-center rounded-md border-2", picked ? "border-ok bg-ok text-white" : "border-line")}>
+          {picked && <Icon name="check" size={14} strokeWidth={3} />}
+        </span>
+        <span className="flex min-w-0 flex-1 flex-col">
+          <span className="text-sm font-medium">{title}</span>
+          {hint && <span className="text-xs text-muted">{hint}</span>}
+        </span>
+      </button>
+    </li>
   );
 }

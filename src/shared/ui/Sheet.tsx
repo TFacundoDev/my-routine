@@ -45,9 +45,9 @@ export function Sheet({ open, onClose, title, children }: SheetProps) {
         aria-modal="true"
         aria-labelledby={titleId}
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-lg rounded-t-3xl bg-surface px-5 pb-8 pt-4 sm:rounded-3xl sm:pb-6 sm:shadow-xl"
+        className="flex max-h-[90dvh] w-full max-w-lg flex-col rounded-t-3xl bg-surface pt-4 sm:max-h-[85dvh] sm:rounded-3xl sm:shadow-xl"
       >
-        <div className="mb-3 flex items-center justify-between">
+        <div className="mb-3 flex flex-none items-center justify-between px-5">
           <h2 id={titleId} className="font-display text-xl font-bold">
             {title}
           </h2>
@@ -55,7 +55,8 @@ export function Sheet({ open, onClose, title, children }: SheetProps) {
             <Icon name="close" />
           </button>
         </div>
-        {children}
+        {/* Si el contenido es largo, scrollea por dentro y el título queda fijo. */}
+        <div className="min-h-0 flex-1 overflow-y-auto px-5 pb-8 sm:pb-6">{children}</div>
       </div>
     </div>
   );

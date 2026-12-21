@@ -156,3 +156,9 @@ body {
     font-size: max(16px, 1em);
   }
 }
+
+/* Barras de scroll finas y del color de la app (en vez de la gruesa gris del sistema). */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--line) transparent;
+}
