@@ -1,13 +1,25 @@
 "use client";
 
-import { closestCenter, DndContext, KeyboardSensor, PointerSensor, useSensor, useSensors, type DragEndEvent } from "@dnd-kit/core";
+import {
+  closestCenter,
+  DndContext,
+  KeyboardSensor,
+  PointerSensor,
+  useDroppable,
+  useSensor,
+  useSensors,
+  type CollisionDetection,
+  type DragEndEvent,
+  type DragOverEvent,
+  type DragStartEvent,
+} from "@dnd-kit/core";
 import { SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { useState, type ReactNode } from "react";
 import { cn } from "@/shared/lib/cn";
 import { Icon, ProgressBar, Sheet, useConfirm, useToast } from "@/shared/ui";
 import { useLearningActions } from "../application/use-learning";
-import { moveTopic, nextStatus, topicProgress, topicsIn, type Topic, type TopicCategory, type TopicItem } from "../domain/learning";
+import { moveTopic, nextStatus, reorder, topicProgress, topicsIn, type Topic, type TopicCategory, type TopicItem } from "../domain/learning";
 import { AddInline } from "./AddInline";
 import { InlineText } from "./InlineText";
 import { OptionsSheet } from "./OptionsSheet";
@@ -19,9 +31,27 @@ interface TopicsFolderProps {
   categories: TopicCategory[];
 }
 
+/** Ids de arrastre: las categorías y los temas comparten tablero, así se distinguen. */
+const CAT = "cat:";
+const TOPIC = "topic:";
+const ZONE = "zone:";
+const NONE = "none";
+const categoryOf = (zoneId: string) => (zoneId === NONE ? null : zoneId);
+
+/** Al arrastrar una categoría solo cuentan las categorías; al arrastrar un tema, los temas y las zonas de cada categoría. */
+const collision: CollisionDetection = (args) => {
+  const isCategory = String(args.active.id).startsWith(CAT);
+  const droppableContainers = args.droppableContainers.filter((c) => {
+    const id = String(c.id);
+    return isCategory ? id.startsWith(CAT) : id.startsWith(TOPIC) || id.startsWith(ZONE);
+  });
+  return closestCenter({ ...args, droppableContainers });
+};
+
 /**
  * Temas agrupados por categoría (los sin categoría al final). Cada tema se despliega con sus conceptos,
- * que se agregan, editan y borran ahí mismo. Los temas se ordenan arrastrando desde la manija.
+ * que se agregan, editan, borran y ordenan ahí mismo. Categorías y temas se ordenan arrastrando
+ * desde su manija, y un tema se puede soltar en otra categoría.
  */
 export function TopicsFolder({ topics, items, categories }: TopicsFolderProps) {
   const actions = useLearningActions();
@@ -30,7 +60,49 @@ export function TopicsFolder({ topics, items, categories }: TopicsFolderProps) {
   const [openTopic, setOpenTopic] = useState<string | null>(null);
   const [menuFor, setMenuFor] = useState<TopicCategory | null>(null);
   const [renaming, setRenaming] = useState<string | null>(null);
-  const loose = topicsIn(topics, null);
+  // Mientras se arrastra un tema entre categorías, se muestra cómo quedaría (todavía sin guardar).
+  const [preview, setPreview] = useState<Topic[] | null>(null);
+  const shown = preview ?? topics;
+  // Con el mouse arrastra apenas se mueve; con el dedo, desde la manija (que no hace scroll).
+  const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 4 } }), useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }));
+
+  const onDragStart = ({ active }: DragStartEvent) => {
+    if (String(active.id).startsWith(TOPIC)) setPreview(topics);
+  };
+
+  // Un tema que pasa por encima de otra categoría se muda ahí en la vista previa.
+  const onDragOver = ({ active, over }: DragOverEvent) => {
+    if (!over || !preview || !String(active.id).startsWith(TOPIC)) return;
+    const id = String(active.id).slice(TOPIC.length);
+    const overId = String(over.id);
+    const target = overId.startsWith(ZONE) ? categoryOf(overId.slice(ZONE.length)) : (preview.find((t) => `${TOPIC}${t.id}` === overId)?.categoryId ?? null);
+    const current = preview.find((t) => t.id === id);
+    if (!current || current.categoryId === target) return;
+    const index = overId.startsWith(ZONE) ? Number.MAX_SAFE_INTEGER : topicsIn(preview, target).findIndex((t) => `${TOPIC}${t.id}` === overId);
+    const moved = moveTopic(preview, id, target, index);
+    setPreview(preview.map((t) => moved.find((m) => m.id === t.id) ?? t));
+  };
+
+  const onDragEnd = ({ active, over }: DragEndEvent) => {
+    const activeId = String(active.id);
+    const draft = preview;
+    setPreview(null);
+    if (!over) return;
+    const overId = String(over.id);
+
+    if (activeId.startsWith(CAT)) {
+      const changed = reorder(categories, activeId.slice(CAT.length), overId.slice(CAT.length));
+      if (changed.length) actions.saveCategories.mutate(changed);
+      return;
+    }
+    if (!draft) return;
+    const id = activeId.slice(TOPIC.length);
+    const target = draft.find((t) => t.id === id)?.categoryId ?? null;
+    const list = topicsIn(draft, target);
+    const index = overId.startsWith(TOPIC) ? list.findIndex((t) => `${TOPIC}${t.id}` === overId) : list.length;
+    const changed = moveTopic(topics, id, target, index);
+    if (changed.length) actions.saveTopics.mutate(changed);
+  };
 
   const deleteCategory = async (category: TopicCategory) => {
     const count = topicsIn(topics, category.id).length;
@@ -43,48 +115,51 @@ export function TopicsFolder({ topics, items, categories }: TopicsFolderProps) {
     const moved = await actions.deleteCategory.mutateAsync(category.id);
     toast.showUndo(`Categoría «${category.name}» borrada`, () => {
       actions.restore.mutate({ kind: "category", id: category.id });
-      const back = topics.filter((t) => moved.includes(t.id));
-      actions.saveTopics.mutate(back);
+      actions.saveTopics.mutate(topics.filter((t) => moved.includes(t.id)));
     });
   };
 
+  const loose = topicsIn(shown, null);
+  const sectionProps = { allTopics: shown, items, categories, openTopic, setOpenTopic };
+
   return (
     <div className="flex flex-col gap-3">
-      {categories.map((category) => (
-        <CategorySection
-          key={category.id}
-          title={
-            <InlineText
-              value={category.name}
-              label="Nombre de la categoría"
-              startEditing={renaming === category.id}
-              onEditingChange={(editing) => !editing && setRenaming(null)}
-              onSave={(name) => actions.saveCategory.mutate({ ...category, name })}
-              className="text-[13px] font-bold tracking-wider text-muted uppercase"
-            />
-          }
-          onMenu={() => setMenuFor(category)}
-          categoryId={category.id}
-          topics={topicsIn(topics, category.id)}
-          allTopics={topics}
-          items={items}
-          categories={categories}
-          openTopic={openTopic}
-          setOpenTopic={setOpenTopic}
-        />
-      ))}
-      {(loose.length > 0 || categories.length === 0) && (
-        <CategorySection
-          title={<span className="py-2 text-[13px] font-bold tracking-wider text-muted uppercase">{categories.length === 0 ? "Mis temas" : "Sin categoría"}</span>}
-          categoryId={null}
-          topics={loose}
-          allTopics={topics}
-          items={items}
-          categories={categories}
-          openTopic={openTopic}
-          setOpenTopic={setOpenTopic}
-        />
-      )}
+      <DndContext sensors={sensors} collisionDetection={collision} onDragStart={onDragStart} onDragOver={onDragOver} onDragEnd={onDragEnd} onDragCancel={() => setPreview(null)}>
+        <SortableContext items={categories.map((c) => `${CAT}${c.id}`)} strategy={verticalListSortingStrategy}>
+          {categories.map((category) => (
+            <SortableCategory key={category.id} category={category}>
+              {(handle) => (
+                <CategorySection
+                  {...sectionProps}
+                  handle={handle}
+                  title={
+                    <InlineText
+                      value={category.name}
+                      label="Nombre de la categoría"
+                      startEditing={renaming === category.id}
+                      onEditingChange={(editing) => !editing && setRenaming(null)}
+                      onSave={(name) => actions.saveCategory.mutate({ ...category, name })}
+                      className="text-[13px] font-bold tracking-wider text-muted uppercase"
+                    />
+                  }
+                  onMenu={() => setMenuFor(category)}
+                  categoryId={category.id}
+                  topics={topicsIn(shown, category.id)}
+                />
+              )}
+            </SortableCategory>
+          ))}
+        </SortableContext>
+        {/* Mientras se arrastra un tema, "Sin categoría" aparece aunque esté vacía, para poder soltarlo ahí. */}
+        {(loose.length > 0 || categories.length === 0 || preview !== null) && (
+          <CategorySection
+            {...sectionProps}
+            title={<span className="py-2 text-[13px] font-bold tracking-wider text-muted uppercase">{categories.length === 0 ? "Mis temas" : "Sin categoría"}</span>}
+            categoryId={null}
+            topics={loose}
+          />
+        )}
+      </DndContext>
       <AddInline label="Nueva categoría" placeholder="Ej. Backend, Frontend, Bases de datos" onAdd={(name) => actions.addCategory.mutate(name)} />
 
       <OptionsSheet
@@ -104,8 +179,39 @@ export function TopicsFolder({ topics, items, categories }: TopicsFolderProps) {
   );
 }
 
+/** Manija para arrastrar: un botón con ⋮⋮ que no hace scroll al tocarlo. */
+interface Handle {
+  attach: (el: HTMLElement | null) => void;
+  props: Record<string, unknown>;
+  label: string;
+}
+
+function DragHandle({ attach, props, label, className }: Handle & { className?: string }) {
+  return (
+    <button
+      ref={attach}
+      type="button"
+      aria-label={label}
+      {...props}
+      className={cn("flex size-10 flex-none cursor-grab touch-none items-center justify-center rounded-lg text-muted active:cursor-grabbing", className)}
+    >
+      <Icon name="grip" size={18} />
+    </button>
+  );
+}
+
+function SortableCategory({ category, children }: { category: TopicCategory; children: (handle: Handle) => ReactNode }) {
+  const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({ id: `${CAT}${category.id}` });
+  return (
+    <div ref={setNodeRef} style={{ transform: CSS.Transform.toString(transform), transition }} className={cn("rounded-xl", isDragging && "relative z-20 bg-surface shadow-lg")}>
+      {children({ attach: setActivatorNodeRef, props: { ...attributes, ...listeners }, label: `Mover la categoría ${category.name}` })}
+    </div>
+  );
+}
+
 interface CategorySectionProps {
   title: ReactNode;
+  handle?: Handle;
   onMenu?: () => void;
   categoryId: string | null;
   topics: Topic[];
@@ -116,21 +222,15 @@ interface CategorySectionProps {
   setOpenTopic: (id: string | null) => void;
 }
 
-function CategorySection({ title, onMenu, categoryId, topics, allTopics, items, categories, openTopic, setOpenTopic }: CategorySectionProps) {
+function CategorySection({ title, handle, onMenu, categoryId, topics, allTopics, items, categories, openTopic, setOpenTopic }: CategorySectionProps) {
   const actions = useLearningActions();
-  // Con el mouse arrastra apenas se mueve; con el dedo, desde la manija (que no hace scroll).
-  const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 4 } }), useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }));
-
-  const onDragEnd = ({ active, over }: DragEndEvent) => {
-    if (!over || active.id === over.id) return;
-    const index = topics.findIndex((t) => t.id === over.id);
-    const changed = moveTopic(allTopics, String(active.id), categoryId, index);
-    if (changed.length) actions.saveTopics.mutate(changed);
-  };
+  // Zona para soltar un tema en esta categoría aunque esté vacía.
+  const { setNodeRef, isOver } = useDroppable({ id: `${ZONE}${categoryId ?? NONE}` });
 
   return (
-    <div className="flex flex-col gap-1">
-      <div className="flex items-center gap-1 px-1">
+    <div className="flex flex-col gap-1 pb-2">
+      <div className="flex items-center gap-0.5">
+        {handle && <DragHandle {...handle} className="-ml-1" />}
         {title}
         {onMenu && (
           <button
@@ -143,23 +243,25 @@ function CategorySection({ title, onMenu, categoryId, topics, allTopics, items, 
           </button>
         )}
       </div>
-      <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
-        <SortableContext items={topics.map((t) => t.id)} strategy={verticalListSortingStrategy}>
-          <ul className="flex flex-col gap-1.5">
-            {topics.map((topic) => (
-              <SortableTopic
-                key={topic.id}
-                topic={topic}
-                allTopics={allTopics}
-                items={items.filter((i) => i.topicId === topic.id)}
-                categories={categories}
-                open={openTopic === topic.id}
-                onToggle={() => setOpenTopic(openTopic === topic.id ? null : topic.id)}
-              />
-            ))}
-          </ul>
-        </SortableContext>
-      </DndContext>
+      <SortableContext items={topics.map((t) => `${TOPIC}${t.id}`)} strategy={verticalListSortingStrategy}>
+        <ul
+          ref={setNodeRef}
+          className={cn("flex min-h-12 flex-col gap-1.5 rounded-xl", isOver && "bg-accent-soft/50", topics.length === 0 && "border-2 border-dashed border-line-soft")}
+        >
+          {topics.length === 0 && <li className="flex min-h-11 items-center justify-center px-3 text-[13px] text-muted">Arrastrá un tema acá o agregá uno</li>}
+          {topics.map((topic) => (
+            <SortableTopic
+              key={topic.id}
+              topic={topic}
+              allTopics={allTopics}
+              items={items.filter((i) => i.topicId === topic.id)}
+              categories={categories}
+              open={openTopic === topic.id}
+              onToggle={() => setOpenTopic(openTopic === topic.id ? null : topic.id)}
+            />
+          ))}
+        </ul>
+      </SortableContext>
       <AddInline label="Agregar tema" placeholder="Ej. Docker, React, SQL" onAdd={(name) => actions.addTopic.mutate({ name, categoryId })} />
     </div>
   );
@@ -176,7 +278,7 @@ interface SortableTopicProps {
 
 /** Un tema: manija para arrastrar, nombre con su avance, y al abrirlo sus conceptos. */
 function SortableTopic({ topic, allTopics, items, categories, open, onToggle }: SortableTopicProps) {
-  const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({ id: topic.id });
+  const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({ id: `${TOPIC}${topic.id}` });
   const actions = useLearningActions();
   const confirm = useConfirm();
   const toast = useToast();
@@ -197,6 +299,12 @@ function SortableTopic({ topic, allTopics, items, categories, open, onToggle }: 
     toast.showUndo(`«${topic.name}» borrado`, () => actions.restore.mutate({ kind: "topic", id: topic.id }));
   };
 
+  const saveMove = (categoryId: string | null) => {
+    // Al final de la categoría elegida.
+    const changed = moveTopic(allTopics, topic.id, categoryId, Number.MAX_SAFE_INTEGER);
+    if (changed.length) actions.saveTopics.mutate(changed);
+  };
+
   return (
     <li
       ref={setNodeRef}
@@ -204,16 +312,7 @@ function SortableTopic({ topic, allTopics, items, categories, open, onToggle }: 
       className={cn("rounded-xl border border-line-soft bg-bg", isDragging && "relative z-10 shadow-lg")}
     >
       <div className="flex items-center">
-        <button
-          ref={setActivatorNodeRef}
-          type="button"
-          aria-label={`Mover ${topic.name}`}
-          {...attributes}
-          {...listeners}
-          className="flex size-11 flex-none cursor-grab touch-none items-center justify-center text-muted active:cursor-grabbing"
-        >
-          <Icon name="grip" size={18} />
-        </button>
+        <DragHandle attach={setActivatorNodeRef} props={{ ...attributes, ...listeners }} label={`Mover ${topic.name}`} className="size-11 rounded-none" />
         {renaming ? (
           <InlineText
             value={topic.name}
@@ -244,11 +343,9 @@ function SortableTopic({ topic, allTopics, items, categories, open, onToggle }: 
       </div>
 
       {open && (
-        <div className="flex flex-col pr-2 pb-2 pl-1">
+        <div className="flex flex-col pr-1 pb-2 pl-1">
           {items.length === 0 && <p className="px-2 py-1 text-[13px] text-muted">Todavía no tiene conceptos.</p>}
-          {items.map((item) => (
-            <ConceptRow key={item.id} item={item} />
-          ))}
+          <ConceptList items={items} />
           <div className="pl-2">
             <AddInline label="Agregar concepto" placeholder="Ej. volúmenes, hooks, índices" onAdd={(title) => actions.addItem.mutate({ topicId: topic.id, title })} />
           </div>
@@ -261,7 +358,7 @@ function SortableTopic({ topic, allTopics, items, categories, open, onToggle }: 
         onClose={() => setMenuOpen(false)}
         options={[
           { label: "Cambiar el nombre", onSelect: () => setRenaming(true) },
-          { label: "Mover a otra categoría", onSelect: () => setMoving(true) },
+          { label: "Mover a otra categoría", hint: "También podés arrastrarlo desde ⋮⋮.", onSelect: () => setMoving(true) },
           { label: "Mis notas del tema", hint: topic.notes ? "Tenés notas guardadas." : "Lo que entendiste, links, dudas.", onSelect: () => setNotesOpen(true) },
           { label: "Borrar tema", danger: true, onSelect: () => void deleteTopic() },
         ]}
@@ -288,16 +385,39 @@ function SortableTopic({ topic, allTopics, items, categories, open, onToggle }: 
       </Sheet>
     </li>
   );
-
-  function saveMove(categoryId: string | null) {
-    // Al final de la categoría elegida.
-    const changed = moveTopic(allTopics, topic.id, categoryId, Number.MAX_SAFE_INTEGER);
-    if (changed.length) actions.saveTopics.mutate(changed);
-  }
 }
 
-/** Concepto: el círculo cambia el estado; tocar el texto lo edita (y deja borrarlo). */
-export function ConceptRow({ item }: { item: TopicItem }) {
+/** Conceptos de un tema, ordenables arrastrando (tablero propio, independiente del de los temas). */
+function ConceptList({ items }: { items: TopicItem[] }) {
+  const actions = useLearningActions();
+  const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 4 } }), useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }));
+  const onDragEnd = ({ active, over }: DragEndEvent) => {
+    if (!over || active.id === over.id) return;
+    const changed = reorder(items, String(active.id), String(over.id));
+    if (changed.length) actions.saveItems.mutate(changed);
+  };
+  return (
+    <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
+      <SortableContext items={items.map((i) => i.id)} strategy={verticalListSortingStrategy}>
+        {items.map((item) => (
+          <SortableConcept key={item.id} item={item} />
+        ))}
+      </SortableContext>
+    </DndContext>
+  );
+}
+
+function SortableConcept({ item }: { item: TopicItem }) {
+  const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({ id: item.id });
+  return (
+    <div ref={setNodeRef} style={{ transform: CSS.Transform.toString(transform), transition }} className={cn("rounded-lg", isDragging && "relative z-10 bg-surface shadow-md")}>
+      <ConceptRow item={item} handle={{ attach: setActivatorNodeRef, props: { ...attributes, ...listeners }, label: `Mover ${item.title}` }} />
+    </div>
+  );
+}
+
+/** Concepto: el círculo cambia el estado; tocar el texto lo edita (y deja borrarlo). Con manija, se puede ordenar. */
+export function ConceptRow({ item, handle }: { item: TopicItem; handle?: Handle }) {
   const actions = useLearningActions();
   const toast = useToast();
   return (
@@ -313,6 +433,7 @@ export function ConceptRow({ item }: { item: TopicItem }) {
         }}
         className={cn("text-[15px]", item.status === 2 && "text-muted line-through", item.status === 1 && "font-semibold text-accent-ink")}
       />
+      {handle && <DragHandle {...handle} />}
     </div>
   );
 }

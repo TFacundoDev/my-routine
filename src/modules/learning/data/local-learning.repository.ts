@@ -18,6 +18,7 @@ import {
   type Topic,
   type TopicItem,
 } from "../domain/learning";
+import { sortItems } from "../domain/learning";
 import type { LearningRepository, LearningSnapshot, RestorableKind } from "./learning.repository";
 
 const TABLE_BY_KIND: Record<RestorableKind, TableName> = {
@@ -44,7 +45,7 @@ export class LocalLearningRepository implements LearningRepository {
       categories: categories.sort((a, b) => a.position - b.position),
       projects: projects.sort((a, b) => a.position - b.position),
       topics: topics.sort((a, b) => a.position - b.position),
-      items: items.sort((a, b) => a.createdAt.localeCompare(b.createdAt)),
+      items: sortItems(items),
       inbox: inbox.sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
     };
   }
@@ -69,6 +70,14 @@ export class LocalLearningRepository implements LearningRepository {
     return this.categories.put(touch(category, {}));
   }
 
+  async saveCategories(categories: TopicCategory[]): Promise<void> {
+    for (const category of categories) await this.categories.put(touch(category, {}));
+  }
+
+  async saveItems(items: TopicItem[]): Promise<void> {
+    for (const item of items) await this.items.put(touch(item, {}));
+  }
+
   async deleteCategory(id: string): Promise<string[]> {
     const category = await this.categories.get(id);
     if (!category) return [];
@@ -90,7 +99,7 @@ export class LocalLearningRepository implements LearningRepository {
   }
 
   addItem(topicId: string, title: string, status: ItemStatus = 0): Promise<TopicItem> {
-    return this.items.put(createEntity<TopicItem>({ topicId, title: title.trim(), status }));
+    return this.items.put(createEntity<TopicItem>({ topicId, title: title.trim(), status, position: null }));
   }
 
   saveItem(item: TopicItem): Promise<TopicItem> {

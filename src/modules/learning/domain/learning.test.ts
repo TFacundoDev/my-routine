@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createEntity } from "@/shared/domain/entity";
-import { inProgress, moveTopic, nextStatus, topicProgress, topicsIn, type Topic, type TopicItem } from "./learning";
+import { inProgress, moveTopic, nextStatus, reorder, sortItems, topicProgress, topicsIn, type Topic, type TopicItem } from "./learning";
 
 describe("aprendizaje", () => {
   it("el estado rota: por aprender → aprendiendo → aprendido → por aprender", () => {
@@ -10,14 +10,14 @@ describe("aprendizaje", () => {
   });
 
   it("cuenta lo aprendido de un tema", () => {
-    const item = (status: 0 | 1 | 2) => createEntity<TopicItem>({ topicId: crypto.randomUUID(), title: "x", status });
+    const item = (status: 0 | 1 | 2) => createEntity<TopicItem>({ topicId: crypto.randomUUID(), title: "x", status, position: null });
     expect(topicProgress([item(2), item(1), item(0), item(2)])).toEqual({ learned: 2, total: 4 });
   });
 });
 
 const base = { createdAt: "2026-12-21T00:00:00.000Z", updatedAt: "2026-12-21T00:00:00.000Z", deletedAt: null };
 const topic = (id: string, position: number, categoryId: string | null = null): Topic => ({ ...base, id, name: id, notes: "", position, categoryId });
-const item = (id: string, topicId: string, status: 0 | 1 | 2): TopicItem => ({ ...base, id, topicId, title: id, status });
+const item = (id: string, topicId: string, status: 0 | 1 | 2): TopicItem => ({ ...base, id, topicId, title: id, status, position: null });
 
 const A = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 
@@ -51,5 +51,27 @@ describe("en curso", () => {
     const topics = [topic("docker", 0), topic("sql", 1)];
     const groups = inProgress(topics, [item("volumenes", "docker", 1), item("imagenes", "docker", 2), item("indices", "sql", 0)]);
     expect(groups.map((g) => [g.topic.id, g.items.map((i) => i.id)])).toEqual([["docker", ["volumenes"]]]);
+  });
+});
+
+describe("ordenar arrastrando", () => {
+  it("mueve un elemento y devuelve solo los que cambiaron de posición", () => {
+    const list = [
+      { id: "a", position: 0 },
+      { id: "b", position: 1 },
+      { id: "c", position: 2 },
+    ];
+    expect(reorder(list, "c", "a")).toEqual([
+      { id: "c", position: 0 },
+      { id: "a", position: 1 },
+      { id: "b", position: 2 },
+    ]);
+    expect(reorder(list, "a", "a")).toEqual([]);
+  });
+
+  it("los conceptos ordenados a mano van primero; los nuevos, al final por fecha", () => {
+    const at = (id: string, position: number | null, createdAt: string): TopicItem => ({ ...base, id, topicId: "t", title: id, status: 0, position, createdAt });
+    const sorted = sortItems([at("nuevo", null, "2026-12-22T00:00:00.000Z"), at("segundo", 1, "2026-12-01T00:00:00.000Z"), at("primero", 0, "2026-12-05T00:00:00.000Z")]);
+    expect(sorted.map((i) => i.id)).toEqual(["primero", "segundo", "nuevo"]);
   });
 });

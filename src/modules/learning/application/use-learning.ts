@@ -2,7 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { getLearningRepository } from "../data";
-import { describeStudyLog, type ItemStatus, type LearningNote, type Project, type StudyLog, type Topic, type TopicCategory, type TopicItem } from "../domain/learning";
+import { describeStudyLog, sortItems, type ItemStatus, type LearningNote, type Project, type StudyLog, type Topic, type TopicCategory, type TopicItem } from "../domain/learning";
 import type { LearningSnapshot, RestorableKind } from "../data/learning.repository";
 
 export const learningKeys = {
@@ -85,6 +85,20 @@ export function useLearningActions() {
       ...opts,
     }),
     addCategory: useMutation({ mutationFn: (name: string) => repo().addCategory(name), ...opts }),
+    saveCategories: useMutation({
+      mutationFn: (categories: TopicCategory[]) => repo().saveCategories(categories),
+      onMutate: (changed) =>
+        client.setQueryData<LearningSnapshot>(learningKeys.all, (old) =>
+          old ? { ...old, categories: old.categories.map((c) => changed.find((x) => x.id === c.id) ?? c).sort((a, b) => a.position - b.position) } : old,
+        ),
+      ...opts,
+    }),
+    saveItems: useMutation({
+      mutationFn: (items: TopicItem[]) => repo().saveItems(items),
+      onMutate: (changed) =>
+        client.setQueryData<LearningSnapshot>(learningKeys.all, (old) => (old ? { ...old, items: sortItems(old.items.map((i) => changed.find((x) => x.id === i.id) ?? i)) } : old)),
+      ...opts,
+    }),
     saveCategory: useMutation({ mutationFn: (category: TopicCategory) => repo().saveCategory(category), ...opts }),
     deleteCategory: useMutation({ mutationFn: (id: string) => repo().deleteCategory(id), ...opts }),
     addNote: useMutation({ mutationFn: ({ date, text }: { date: string; text: string }) => repo().addNote(date, text), ...opts }),

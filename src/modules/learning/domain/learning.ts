@@ -33,6 +33,8 @@ export const topicItemSchema = baseEntitySchema.extend({
   topicId: z.uuid(),
   title: z.string().min(1),
   status: itemStatusSchema,
+  /** Orden dentro del tema; null = todavía no se ordenó (va al final, por fecha). */
+  position: z.number().int().nullable().default(null),
 });
 export type TopicItem = z.infer<typeof topicItemSchema>;
 
@@ -87,7 +89,6 @@ export function topicProgress(items: TopicItem[]): { learned: number; total: num
   return { learned: items.filter((i) => i.status === 2).length, total: items.length };
 }
 
-
 /** Temas de una categoría (null = sin categoría), en su orden. */
 export function topicsIn(topics: Topic[], categoryId: string | null): Topic[] {
   return topics.filter((t) => t.categoryId === categoryId).sort((a, b) => a.position - b.position);
@@ -98,9 +99,7 @@ export function topicsIn(topics: Topic[], categoryId: string | null): Topic[] {
  * Sirve para el apartado "En curso" de Aprender y los atajos de Hoy.
  */
 export function inProgress(topics: Topic[], items: TopicItem[]): Array<{ topic: Topic; items: TopicItem[] }> {
-  return topics
-    .map((topic) => ({ topic, items: items.filter((i) => i.topicId === topic.id && i.status === 1) }))
-    .filter((g) => g.items.length > 0);
+  return topics.map((topic) => ({ topic, items: items.filter((i) => i.topicId === topic.id && i.status === 1) })).filter((g) => g.items.length > 0);
 }
 
 /**
@@ -125,4 +124,23 @@ export function moveTopic(topics: Topic[], topicId: string, categoryId: string |
       });
   }
   return changed;
+}
+
+/** Conceptos de un tema en su orden: primero los ordenados a mano, después el resto por fecha. */
+export function sortItems(items: TopicItem[]): TopicItem[] {
+  return [...items].sort((a, b) => (a.position ?? Number.MAX_SAFE_INTEGER) - (b.position ?? Number.MAX_SAFE_INTEGER) || a.createdAt.localeCompare(b.createdAt));
+}
+
+/**
+ * Mover un elemento de una lista ordenada (al arrastrarlo) y renumerar sus posiciones.
+ * Devuelve solo los que cambiaron de posición.
+ */
+export function reorder<T extends { id: string; position: number | null }>(list: T[], fromId: string, toId: string): T[] {
+  const from = list.findIndex((x) => x.id === fromId);
+  const to = list.findIndex((x) => x.id === toId);
+  if (from < 0 || to < 0 || from === to) return [];
+  const next = [...list];
+  const [moved] = next.splice(from, 1);
+  next.splice(to, 0, moved as T);
+  return next.flatMap((x, position) => (x.position === position ? [] : [{ ...x, position }]));
 }

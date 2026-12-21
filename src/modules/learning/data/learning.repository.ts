@@ -18,6 +18,9 @@ export interface LearningRepository {
   saveTopics(topics: Topic[]): Promise<void>;
   addCategory(name: string): Promise<TopicCategory>;
   saveCategory(category: TopicCategory): Promise<TopicCategory>;
+  /** Guarda varias categorías o conceptos juntos (al reordenar arrastrando). */
+  saveCategories(categories: TopicCategory[]): Promise<void>;
+  saveItems(items: TopicItem[]): Promise<void>;
   /** Borra la categoría; sus temas quedan sin categoría. */
   deleteCategory(id: string): Promise<string[]>;
   deleteTopic(id: string): Promise<void>;
