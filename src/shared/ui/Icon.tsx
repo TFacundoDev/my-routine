@@ -26,6 +26,7 @@ const paths = {
   talk: "M4 5h16v11H9l-5 4z|M8 9h8M8 12h5",
   run: "M13 4.5a1.5 1.5 0 1 0 3 0 1.5 1.5 0 0 0-3 0|M7 21l3-6 3 2v4|M10 15l1-5 4 3 3-1|M11 10L8 11l-2 3",
   grip: "M9 6h.01M15 6h.01M9 12h.01M15 12h.01M9 18h.01M15 18h.01",
+  search: "M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14z|M20 20l-4-4",
 } as const;
 
 export type IconName = keyof typeof paths;
