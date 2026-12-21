@@ -1,4 +1,4 @@
-import type { InboxItem, ItemStatus, LearningNote, Project, StudyLog, Topic, TopicCategory, TopicItem } from "../domain/learning";
+import type { InboxItem, ItemStatus, LearningNote, Project, ProjectTask, StudyLog, Topic, TopicCategory, TopicItem } from "../domain/learning";
 
 export interface LearningSnapshot {
   topics: Topic[];
@@ -31,6 +31,8 @@ export interface LearningRepository {
   deleteInbox(id: string): Promise<void>;
   addProject(name: string): Promise<Project>;
   saveProject(project: Project): Promise<Project>;
+  /** Cambia las ideas de un proyecto sobre su versión guardada (así dos cambios seguidos no se pisan). */
+  updateProjectTasks(id: string, updater: (tasks: ProjectTask[]) => ProjectTask[]): Promise<Project | null>;
   deleteProject(id: string): Promise<void>;
   /** Lo que se hizo de aprendizaje en un día. */
   studyDay(date: string): Promise<StudyLog[]>;

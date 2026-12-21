@@ -14,6 +14,7 @@ import {
   type LearningNote,
   type TopicCategory,
   type Project,
+  type ProjectTask,
   type StudyLog,
   type Topic,
   type TopicItem,
@@ -123,11 +124,21 @@ export class LocalLearningRepository implements LearningRepository {
   async addProject(name: string): Promise<Project> {
     const all = await this.projects.all();
     const position = all.reduce((max, p) => Math.max(max, p.position), -1) + 1;
-    return this.projects.put(createEntity<Project>({ name: name.trim(), position }));
+    return this.projects.put(createEntity<Project>({ name: name.trim(), position, tasks: [] }));
   }
 
   saveProject(project: Project): Promise<Project> {
     return this.projects.put(touch(project, {}));
+  }
+
+  async updateProjectTasks(id: string, updater: (tasks: ProjectTask[]) => ProjectTask[]): Promise<Project | null> {
+    const db = getDb();
+    // En una transacción: leer y escribir juntos, para que dos cambios seguidos se apliquen uno después del otro.
+    return db.transaction("rw", db.projects, async () => {
+      const project = await this.projects.get(id);
+      if (!project) return null;
+      return this.projects.put(touch(project, { tasks: updater(project.tasks) }));
+    });
   }
 
   async deleteProject(id: string): Promise<void> {

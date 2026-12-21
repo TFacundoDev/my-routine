@@ -12,6 +12,7 @@ export { Icon, type IconName } from "./Icon";
 export { PageHeader } from "./PageHeader";
 export { ProgressBar } from "./ProgressBar";
 export { Sheet } from "./Sheet";
+export { Dialog } from "./Dialog";
 export { Switch } from "./Switch";
 export { TabPanel, Tabs } from "./Tabs";
 export { ToastProvider, useToast } from "./Toast";

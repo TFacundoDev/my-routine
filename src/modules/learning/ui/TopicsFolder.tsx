@@ -62,6 +62,15 @@ export function TopicsFolder({ topics, items, categories }: TopicsFolderProps) {
   const [renaming, setRenaming] = useState<string | null>(null);
   // Mientras se arrastra un tema entre categorías, se muestra cómo quedaría (todavía sin guardar).
   const [preview, setPreview] = useState<Topic[] | null>(null);
+  // Categorías plegadas (ids; "none" = Sin categoría). Por defecto, todas abiertas.
+  const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(new Set());
+  const toggleCollapsed = (id: string) =>
+    setCollapsed((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
   const shown = preview ?? topics;
   // Con el mouse arrastra apenas se mueve; con el dedo, desde la manija (que no hace scroll).
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 4 } }), useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }));
@@ -120,7 +129,7 @@ export function TopicsFolder({ topics, items, categories }: TopicsFolderProps) {
   };
 
   const loose = topicsIn(shown, null);
-  const sectionProps = { allTopics: shown, items, categories, openTopic, setOpenTopic };
+  const sectionProps = { allTopics: shown, items, categories, openTopic, setOpenTopic, collapsed, onToggleCollapsed: toggleCollapsed };
 
   return (
     <div className="flex flex-col gap-3">
@@ -154,7 +163,7 @@ export function TopicsFolder({ topics, items, categories }: TopicsFolderProps) {
         {(loose.length > 0 || categories.length === 0 || preview !== null) && (
           <CategorySection
             {...sectionProps}
-            title={<span className="py-2 text-[13px] font-bold tracking-wider text-muted uppercase">{categories.length === 0 ? "Mis temas" : "Sin categoría"}</span>}
+            title={<span className="flex-1 py-2 text-[13px] font-bold tracking-wider text-muted uppercase">{categories.length === 0 ? "Mis temas" : "Sin categoría"}</span>}
             categoryId={null}
             topics={loose}
           />
@@ -220,18 +229,32 @@ interface CategorySectionProps {
   categories: TopicCategory[];
   openTopic: string | null;
   setOpenTopic: (id: string | null) => void;
+  collapsed: ReadonlySet<string>;
+  onToggleCollapsed: (id: string) => void;
 }
 
-function CategorySection({ title, handle, onMenu, categoryId, topics, allTopics, items, categories, openTopic, setOpenTopic }: CategorySectionProps) {
+function CategorySection({ title, handle, onMenu, categoryId, topics, allTopics, items, categories, openTopic, setOpenTopic, collapsed, onToggleCollapsed }: CategorySectionProps) {
   const actions = useLearningActions();
-  // Zona para soltar un tema en esta categoría aunque esté vacía.
-  const { setNodeRef, isOver } = useDroppable({ id: `${ZONE}${categoryId ?? NONE}` });
+  const key = categoryId ?? NONE;
+  const isCollapsed = collapsed.has(key);
+  // Zona para soltar un tema en esta categoría aunque esté vacía o plegada.
+  const { setNodeRef, isOver } = useDroppable({ id: `${ZONE}${key}` });
 
   return (
-    <div className="flex flex-col gap-1 pb-2">
+    <div ref={setNodeRef} className={cn("flex flex-col gap-1 rounded-xl pb-2", isOver && "bg-accent-soft/50")}>
       <div className="flex items-center gap-0.5">
         {handle && <DragHandle {...handle} className="-ml-1" />}
+        <button
+          type="button"
+          aria-expanded={!isCollapsed}
+          aria-label={`${isCollapsed ? "Mostrar" : "Ocultar"} los temas de la categoría`}
+          onClick={() => onToggleCollapsed(key)}
+          className="flex size-10 flex-none cursor-pointer items-center justify-center rounded-lg text-muted hover:bg-surface-muted"
+        >
+          <Icon name={isCollapsed ? "chevronRight" : "chevronDown"} size={18} />
+        </button>
         {title}
+        <span className="flex-none text-[13px] text-muted tabular-nums">{topics.length}</span>
         {onMenu && (
           <button
             type="button"
@@ -243,26 +266,25 @@ function CategorySection({ title, handle, onMenu, categoryId, topics, allTopics,
           </button>
         )}
       </div>
-      <SortableContext items={topics.map((t) => `${TOPIC}${t.id}`)} strategy={verticalListSortingStrategy}>
-        <ul
-          ref={setNodeRef}
-          className={cn("flex min-h-12 flex-col gap-1.5 rounded-xl", isOver && "bg-accent-soft/50", topics.length === 0 && "border-2 border-dashed border-line-soft")}
-        >
-          {topics.length === 0 && <li className="flex min-h-11 items-center justify-center px-3 text-[13px] text-muted">Arrastrá un tema acá o agregá uno</li>}
-          {topics.map((topic) => (
-            <SortableTopic
-              key={topic.id}
-              topic={topic}
-              allTopics={allTopics}
-              items={items.filter((i) => i.topicId === topic.id)}
-              categories={categories}
-              open={openTopic === topic.id}
-              onToggle={() => setOpenTopic(openTopic === topic.id ? null : topic.id)}
-            />
-          ))}
-        </ul>
-      </SortableContext>
-      <AddInline label="Agregar tema" placeholder="Ej. Docker, React, SQL" onAdd={(name) => actions.addTopic.mutate({ name, categoryId })} />
+      {!isCollapsed && (
+        <SortableContext items={topics.map((t) => `${TOPIC}${t.id}`)} strategy={verticalListSortingStrategy}>
+          <ul className={cn("flex min-h-12 flex-col gap-1.5 rounded-xl", topics.length === 0 && "border-2 border-dashed border-line-soft")}>
+            {topics.length === 0 && <li className="flex min-h-11 items-center justify-center px-3 text-[13px] text-muted">Arrastrá un tema acá o agregá uno</li>}
+            {topics.map((topic) => (
+              <SortableTopic
+                key={topic.id}
+                topic={topic}
+                allTopics={allTopics}
+                items={items.filter((i) => i.topicId === topic.id)}
+                categories={categories}
+                open={openTopic === topic.id}
+                onToggle={() => setOpenTopic(openTopic === topic.id ? null : topic.id)}
+              />
+            ))}
+          </ul>
+        </SortableContext>
+      )}
+      {!isCollapsed && <AddInline label="Agregar tema" placeholder="Ej. Docker, React, SQL" onAdd={(name) => actions.addTopic.mutate({ name, categoryId })} />}
     </div>
   );
 }

@@ -44,10 +44,20 @@ export const inboxItemSchema = baseEntitySchema.extend({
 });
 export type InboxItem = z.infer<typeof inboxItemSchema>;
 
+/** Idea para un proyecto: un cambio o algo para agregar. Se tilda cuando la hiciste. */
+export const projectTaskSchema = z.object({
+  id: z.string().min(1),
+  text: z.string().min(1),
+  done: z.boolean(),
+});
+export type ProjectTask = z.infer<typeof projectTaskSchema>;
+
 /** Proyecto en el que vas avanzando (la lista se mantiene; lo de cada día, no). */
 export const projectSchema = baseEntitySchema.extend({
   name: z.string().min(1),
   position: z.number().int(),
+  /** Ideas pendientes y hechas, en el orden en que se anotaron. */
+  tasks: z.array(projectTaskSchema).default([]),
 });
 export type Project = z.infer<typeof projectSchema>;
 
