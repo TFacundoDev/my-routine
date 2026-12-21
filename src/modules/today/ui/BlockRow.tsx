@@ -62,12 +62,10 @@ export function BlockRow({ block, done, skipped, current, past = false, minutesL
             {icon && <Icon name={icon} size={14} strokeWidth={2.2} className="flex-none" />}
             {block.time} – {block.end}
             {faded && " · pendiente"}
-            {skipped && !block.replacedBy && " · hoy no"}
+            {skipped && " · hoy no"}
             {block.extra && !skipped && " · solo hoy"}
           </span>
-          {(block.replaces || block.replacedBy) && (
-            <span className="truncate text-[13px] text-muted">{block.replaces ? `En lugar de ${block.replaces}` : `Hoy lo reemplaza ${block.replacedBy}`}</span>
-          )}
+
         </button>
         <button
           type="button"

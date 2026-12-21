@@ -71,7 +71,20 @@ describe("plan del día", () => {
     expect(plan.find((b) => b.id === "b")?.replacedBy).toBeNull();
   });
 
-  it("ordena los bloques puntuales por hora", () => {
+  it("lo agregado a un día puede tener acción; una comida sin cuál dicha es almuerzo", () => {
+    const plan = buildDayPlan(blocks, [
+      { id: "x", time: "12:00", title: "Almuerzo afuera", kind: "meal" },
+      { id: "y", time: "13:00", title: "Cena", kind: "meal", meal: "dinner" },
+      { id: "z", time: "14:00", title: "Turno" },
+    ]);
+    expect(plan.filter((b) => b.extra).map((b) => [b.kind, b.meal])).toEqual([
+      ["meal", "lunch"],
+      ["meal", "dinner"],
+      ["generic", null],
+    ]);
+  });
+
+    it("ordena los bloques puntuales por hora", () => {
     const plan = buildDayPlan(blocks, [{ id: "x", time: "11:00", title: "Turno" }]);
     expect(plan.map((b) => b.id)).toEqual(["b", "e", "w", "x", "g"]);
   });

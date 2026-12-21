@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { blockKindSchema, mealSlotSchema } from "@/modules/settings";
 import { baseEntitySchema } from "@/shared/domain/entity";
 
 export const extraBlockSchema = z.object({
@@ -11,6 +12,9 @@ export const extraBlockSchema = z.object({
   title: z.string().min(1),
   /** Id del bloque del horario que este reemplaza solo ese día (el reemplazado queda sin contar). */
   replaces: z.string().min(1).optional(),
+  /** Acción del bloque (comida, gym, inglés…); sin acción es un recordatorio común. */
+  kind: blockKindSchema.optional(),
+  meal: mealSlotSchema.optional(),
 });
 export type ExtraBlock = z.infer<typeof extraBlockSchema>;
 
