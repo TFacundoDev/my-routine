@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { describeStrength, formatNumber, weekHighlight, weightStatus, type WeekStats } from "./progress";
+import { describeStrength, formatNumber, monthGrid, monthLabel, shiftMonth, weekHighlight, weightStatus, type WeekStats } from "./progress";
 
 const empty: WeekStats = { completeDays: 0, partialDays: 0, gymDays: 0, englishMinutes: 0, newWords: 0, learnedItems: 0, proteinAverage: null, runKm: 0 };
 
@@ -44,5 +44,20 @@ describe("peso corporal", () => {
     expect(weightStatus([null, null, 80, 79.5], "gain").tone).toBe("warn");
     expect(weightStatus([null, null, 80, 80.2], "maintain").tone).toBe("good");
     expect(weightStatus([null, null, 80, 81], "maintain").title).toBe("Subiste 1 kg");
+  });
+});
+
+describe("calendario", () => {
+  it("diciembre 2026 arranca martes y termina jueves: huecos al principio y al final", () => {
+    const grid = monthGrid("2026-12-01");
+    expect(grid[0]).toEqual([null, "2026-12-01", "2026-12-02", "2026-12-03", "2026-12-04", "2026-12-05", "2026-12-06"]);
+    expect(grid.at(-1)).toEqual(["2026-12-28", "2026-12-29", "2026-12-30", "2026-12-31", null, null, null]);
+    expect(grid.flat().filter(Boolean)).toHaveLength(31);
+  });
+
+  it("cambia de mes y de año", () => {
+    expect(shiftMonth("2026-12-01", 1)).toBe("2027-01-01");
+    expect(shiftMonth("2027-01-01", -1)).toBe("2026-12-01");
+    expect(monthLabel("2027-02-01")).toBe("febrero 2027");
   });
 });
