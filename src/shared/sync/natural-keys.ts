@@ -14,5 +14,5 @@ export const NATURAL_KEYS: Partial<Record<TableName, (r: StoredRecord) => string
   bodyWeights: (r) => String(r.weekStart),
   mealChoices: (r) => `${String(r.date)}|${String(r.meal)}`,
   englishActivities: (r) => String(r.key),
-  studyLogs: (r) => `${String(r.date)}|${String(r.target)}|${String(r.refId)}`,
+  studyLogs: (r) => `${String(r.date)}|${String(r.target)}|${String(r.refId)}${typeof r.blockId === "string" && r.blockId ? `|${r.blockId}` : ""}`,
 };

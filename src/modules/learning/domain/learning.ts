@@ -22,6 +22,8 @@ export type TopicCategory = z.infer<typeof topicCategorySchema>;
 export const learningNoteSchema = baseEntitySchema.extend({
   date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
   text: z.string().min(1),
+  /** Bloque de Hoy donde se anotó; sin bloque: el primero de aprendizaje del día. */
+  blockId: z.string().min(1).optional(),
 });
 export type LearningNote = z.infer<typeof learningNoteSchema>;
 
@@ -70,6 +72,8 @@ export const studyLogSchema = baseEntitySchema.extend({
   target: z.enum(["item", "project"]),
   /** Id del concepto o del proyecto. */
   refId: z.uuid(),
+  /** Bloque de Hoy donde se anotó (si el día tiene varios de aprendizaje). Sin bloque: el primero del día. */
+  blockId: z.string().min(1).optional(),
 });
 export type StudyLog = z.infer<typeof studyLogSchema>;
 
@@ -153,4 +157,12 @@ export function reorder<T extends { id: string; position: number | null }>(list:
   const [moved] = next.splice(from, 1);
   next.splice(to, 0, moved as T);
   return next.flatMap((x, position) => (x.position === position ? [] : [{ ...x, position }]));
+}
+
+/**
+ * ¿Esto se anotó en este bloque? Lo anotado sin bloque (lo de antes, o lo marcado desde Aprender)
+ * cuenta para el primer bloque de aprendizaje del día.
+ */
+export function belongsToBlock(entry: { blockId?: string | undefined }, blockId: string, isFirstStudyBlock: boolean): boolean {
+  return entry.blockId ? entry.blockId === blockId : isFirstStudyBlock;
 }

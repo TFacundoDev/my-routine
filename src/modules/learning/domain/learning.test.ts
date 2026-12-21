@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createEntity } from "@/shared/domain/entity";
-import { inProgress, moveTopic, nextStatus, reorder, sortItems, topicProgress, topicsIn, type Topic, type TopicItem } from "./learning";
+import { belongsToBlock, inProgress, moveTopic, nextStatus, reorder, sortItems, topicProgress, topicsIn, type Topic, type TopicItem } from "./learning";
 
 describe("aprendizaje", () => {
   it("el estado rota: por aprender → aprendiendo → aprendido → por aprender", () => {
@@ -73,5 +73,14 @@ describe("ordenar arrastrando", () => {
     const at = (id: string, position: number | null, createdAt: string): TopicItem => ({ ...base, id, topicId: "t", title: id, status: 0, position, createdAt });
     const sorted = sortItems([at("nuevo", null, "2026-12-22T00:00:00.000Z"), at("segundo", 1, "2026-12-01T00:00:00.000Z"), at("primero", 0, "2026-12-05T00:00:00.000Z")]);
     expect(sorted.map((i) => i.id)).toEqual(["primero", "segundo", "nuevo"]);
+  });
+});
+
+describe("aprendizaje por bloque", () => {
+  it("lo anotado en un bloque es de ese bloque; lo anotado sin bloque, del primero del día", () => {
+    expect(belongsToBlock({ blockId: "tarde" }, "tarde", false)).toBe(true);
+    expect(belongsToBlock({ blockId: "tarde" }, "manana", true)).toBe(false);
+    expect(belongsToBlock({}, "manana", true)).toBe(true);
+    expect(belongsToBlock({}, "tarde", false)).toBe(false);
   });
 });

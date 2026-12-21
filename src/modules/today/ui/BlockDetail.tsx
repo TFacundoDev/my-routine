@@ -26,13 +26,15 @@ interface BlockDetailProps {
   onClose: () => void;
   /** Se puede marcar o desmarcar a mano (inglés, gym y aprendizaje se marcan solos al completarse). */
   canMark: boolean;
+  /** Primer bloque de aprendizaje del día: se queda con lo anotado sin bloque (lo de antes). */
+  firstStudyId: string | null;
   onToggle: () => void;
   /** Cambiar lo anotado: la comida elegida o los km. */
   onEdit: (() => void) | null;
 }
 
 /** Todo lo de un bloque de Hoy: estado, horario y lo que hiciste (comida, inglés, gym, km). */
-export function BlockDetail({ block, date, done, skipped, current, progress, tone, km, link, canMark, onClose, onToggle, onEdit }: BlockDetailProps) {
+export function BlockDetail({ block, date, done, skipped, current, progress, tone, km, link, canMark, firstStudyId, onClose, onToggle, onEdit }: BlockDetailProps) {
   return (
     <Sheet open={block !== null} onClose={onClose} title={block?.title ?? ""}>
       {block && (
@@ -70,7 +72,7 @@ export function BlockDetail({ block, date, done, skipped, current, progress, ton
             </section>
           )}
 
-          {!skipped && <Content block={block} date={date} km={km} />}
+          {!skipped && <Content block={block} date={date} km={km} firstStudyId={firstStudyId} />}
 
           <div className="flex flex-col gap-2">
             {onEdit && !skipped && <Button onClick={onEdit}>{block.kind === "run" ? "Cambiar los km" : "Cambiar lo que comí"}</Button>}
@@ -92,11 +94,11 @@ export function BlockDetail({ block, date, done, skipped, current, progress, ton
   );
 }
 
-function Content({ block, date, km }: { block: PlannedBlock; date: string; km: string | null }) {
+function Content({ block, date, km, firstStudyId }: { block: PlannedBlock; date: string; km: string | null; firstStudyId: string | null }) {
   if (block.kind === "english") return <EnglishContent date={date} />;
   if (block.kind === "gym") return <GymContent date={date} />;
   if (block.kind === "meal") return <MealContent meal={block.meal} date={date} />;
-  if (block.kind === "study") return <StudyToday date={date} />;
+  if (block.kind === "study") return <StudyToday date={date} block={{ id: block.id, first: block.id === firstStudyId }} />;
   if (block.kind === "run") return km ? <Fact label="Corriste" value={km} /> : <Empty text="Todavía no anotaste los km." />;
   return null;
 }
