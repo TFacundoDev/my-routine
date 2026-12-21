@@ -1,6 +1,8 @@
 import { z } from "zod";
 
 const envSchema = z.object({
+  /** Versión con la que se armó la app ("dev" en la compu): sirve para avisar que hay una nueva. */
+  appVersion: z.string().min(1).default("dev"),
   storageDriver: z.enum(["local"]).default("local"),
   /** Cuentas y sincronización. Apagado, la app funciona como siempre: todo en el dispositivo. */
   sync: z
@@ -19,6 +21,7 @@ const syncOn = process.env.NEXT_PUBLIC_SYNC === "on";
 
 /** Configuración pública validada al iniciar. */
 export const env = envSchema.parse({
+  appVersion: process.env.NEXT_PUBLIC_APP_VERSION || undefined,
   storageDriver: process.env.NEXT_PUBLIC_STORAGE_DRIVER || undefined,
   sync: syncOn
     ? {

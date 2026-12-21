@@ -7,6 +7,7 @@ import { ThemeSync } from "@/modules/settings";
 import { requestPersistentStorage } from "@/shared/infrastructure/persistence";
 import { createQueryClient } from "@/shared/query/query-client";
 import { ConfirmProvider, ToastProvider } from "@/shared/ui";
+import { UpdateNotice } from "./_components/UpdateNotice";
 
 export function Providers({ children }: { children: ReactNode }) {
   const [queryClient] = useState(createQueryClient);
@@ -23,6 +24,7 @@ export function Providers({ children }: { children: ReactNode }) {
       <ToastProvider>
         <ConfirmProvider>
           <ThemeSync />
+          <UpdateNotice />
           <AuthGate>{children}</AuthGate>
         </ConfirmProvider>
       </ToastProvider>
