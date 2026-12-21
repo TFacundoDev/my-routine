@@ -37,15 +37,7 @@ export const routineSchema = baseEntitySchema.extend({ days: z.array(dayPlanSche
 export type Routine = z.infer<typeof routineSchema>;
 export const ROUTINE_ID = "00000000-0000-4000-8000-000000000002";
 
-const ex = (
-  key: string,
-  name: string,
-  sets: number,
-  min: number,
-  max: number,
-  alternatives: string[],
-  opts: { measure?: Measure; increment?: number } = {},
-): ExerciseDef => ({
+const ex = (key: string, name: string, sets: number, min: number, max: number, alternatives: string[], opts: { measure?: Measure; increment?: number } = {}): ExerciseDef => ({
   key,
   name,
   sets,
@@ -122,6 +114,12 @@ export const WEEK_PLAN: DayPlan[] = [
 
 export function planForWeekday(weekday: number, days: DayPlan[]): DayPlan | undefined {
   return days.find((p) => p.weekday === weekday);
+}
+
+/** El próximo día de la rutina después de un día de la semana (0 = lunes), dando la vuelta a la semana. */
+export function nextPlanAfter(weekday: number, days: DayPlan[]): DayPlan | undefined {
+  const sorted = [...days].sort((a, b) => a.weekday - b.weekday);
+  return sorted.find((p) => p.weekday > weekday) ?? sorted[0];
 }
 
 export function findExercise(key: string, days: DayPlan[]): ExerciseDef | undefined {
