@@ -35,5 +35,7 @@ export const dayLogSchema = baseEntitySchema.extend({
   runKm: z.number().min(0).nullable().default(null),
   extraBlocks: z.array(extraBlockSchema),
   summary: daySummarySchema.nullable(),
+  /** Cuándo cambió cada campo: sirve para combinar cambios de varios dispositivos sin pisarse. */
+  fieldsUpdatedAt: z.record(z.string(), z.iso.datetime()).optional(),
 });
 export type DayLog = z.infer<typeof dayLogSchema>;

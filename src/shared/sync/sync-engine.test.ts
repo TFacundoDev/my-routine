@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { AppDatabase, setDbForTesting, type StoredRecord } from "../infrastructure/db";
+import { MERGE_FIELDS, mergeFields } from "./field-merge";
 import { NATURAL_KEYS } from "./natural-keys";
 import type { PullResult, PushResult, SyncApi, SyncChange } from "./sync-api";
 import { clearLocalData, SyncEngine } from "./sync-engine";
@@ -16,6 +17,24 @@ class FakeServer implements SyncApi {
       if (this.unknownTypes.has(type)) return { type, id: record.id, status: "rejected" };
       const key = `${type}:${record.id}`;
       const current = this.rows.get(key);
+      // Igual que la API: los tipos que se combinan por campo juntan lo que llega con lo que había.
+      const fields = MERGE_FIELDS[type];
+      const keyOfMerge = NATURAL_KEYS[type as keyof typeof NATURAL_KEYS];
+      const target =
+        current ?? (keyOfMerge ? [...this.rows.values()].find((r) => r.type === type && r.record.deletedAt === null && keyOfMerge(r.record) === keyOfMerge(record)) : undefined);
+      if (fields && target && target.record.deletedAt === null && record.deletedAt === null) {
+        const merged = { ...mergeFields(record, target.record, fields), id: target.record.id, createdAt: target.record.createdAt };
+        const strip = (r: StoredRecord) => JSON.stringify({ ...r, updatedAt: null });
+        if (strip(merged) !== strip(target.record)) {
+          const at = Math.max(Date.parse(record.updatedAt), Date.parse(target.record.updatedAt)) + 1;
+          this.rows.set(`${type}:${target.record.id}`, { type, record: { ...merged, updatedAt: new Date(at).toISOString() }, version: ++this.version });
+        }
+        if (target.record.id !== record.id) {
+          this.rows.set(key, { type, record: { ...record, deletedAt: record.updatedAt }, version: ++this.version });
+          return { type, id: record.id, status: "superseded" };
+        }
+        return { type, id: record.id, status: "applied" };
+      }
       if (current && current.record.updatedAt >= record.updatedAt) return { type, id: record.id, status: current.record.updatedAt === record.updatedAt ? "unchanged" : "stale" };
       const keyOf = NATURAL_KEYS[type as keyof typeof NATURAL_KEYS];
       const rival = keyOf && [...this.rows.values()].find((r) => r.type === type && r.record.id !== record.id && keyOf(r.record) === keyOf(record));
@@ -169,5 +188,74 @@ describe("sincronización", () => {
     await clearLocalData(a.db);
     expect(await a.db.words.count()).toBe(0);
     expect(await a.db.meta.count()).toBe(0);
+  });
+
+  it("un bloque agregado en la compu no se pierde si el celular, con la versión vieja, marca algo como hecho", async () => {
+    const pc = device(server);
+    const phone = device(server);
+    await pc.engine.prepare();
+    await phone.engine.prepare();
+    const t0 = "2026-12-21T08:00:00.000Z";
+    const stamps = { doneBlockIds: t0, skippedBlockIds: t0, runKm: t0, extraBlocks: t0, summary: t0 };
+    const day = {
+      id: "d1",
+      date: "2026-12-21",
+      doneBlockIds: [],
+      skippedBlockIds: [],
+      runKm: null,
+      extraBlocks: [],
+      summary: null,
+      fieldsUpdatedAt: stamps,
+      createdAt: t0,
+      updatedAt: t0,
+      deletedAt: null,
+    };
+    await pc.db.dayLogs.put(day);
+    await pc.engine.syncNow();
+    await phone.engine.syncNow();
+
+    // Compu: agrega un bloque que reemplaza Gym, y sincroniza.
+    const extra = [{ id: "x1", time: "14:00", title: "Programar", replaces: "gym" }];
+    await pc.db.dayLogs.put({ ...day, extraBlocks: extra, updatedAt: "2026-12-21T17:00:00.000Z", fieldsUpdatedAt: { ...stamps, extraBlocks: "2026-12-21T17:00:00.000Z" } });
+    await pc.engine.syncNow();
+    // Celular, sin haber bajado eso: marca un bloque como hecho, más tarde.
+    await phone.db.dayLogs.put({ ...day, doneBlockIds: ["b1"], updatedAt: "2026-12-21T18:00:00.000Z", fieldsUpdatedAt: { ...stamps, doneBlockIds: "2026-12-21T18:00:00.000Z" } });
+    await phone.engine.syncNow();
+    await pc.engine.syncNow();
+
+    for (const d of [pc, phone]) {
+      const saved = await d.db.dayLogs.get("d1");
+      expect(saved?.extraBlocks).toEqual(extra);
+      expect(saved?.doneBlockIds).toEqual(["b1"]);
+    }
+  });
+
+  it("si llega una versión del servidor mientras acá hay cambios sin subir, se juntan y no se pierde lo de acá", async () => {
+    const pc = device(server);
+    const phone = device(server);
+    await pc.engine.prepare();
+    await phone.engine.prepare();
+    const t0 = "2026-12-21T08:00:00.000Z";
+    const stamps = { doneBlockIds: t0, extraBlocks: t0 };
+    const day = { id: "d1", date: "2026-12-21", doneBlockIds: [], extraBlocks: [], fieldsUpdatedAt: stamps, createdAt: t0, updatedAt: t0, deletedAt: null };
+    await pc.db.dayLogs.put(day);
+    await pc.engine.syncNow();
+    await phone.engine.syncNow();
+    await pc.db.dayLogs.put({
+      ...day,
+      extraBlocks: [{ id: "x1", time: "14:00", title: "Programar" }],
+      updatedAt: "2026-12-21T18:00:00.000Z",
+      fieldsUpdatedAt: { ...stamps, extraBlocks: "2026-12-21T18:00:00.000Z" },
+    });
+    await pc.engine.syncNow();
+    // El celular tiene un cambio sin subir, más viejo que el de la compu, y baja primero.
+    await phone.db.dayLogs.put({ ...day, doneBlockIds: ["b1"], updatedAt: "2026-12-21T17:00:00.000Z", fieldsUpdatedAt: { ...stamps, doneBlockIds: "2026-12-21T17:00:00.000Z" } });
+    await phone.engine.pull();
+    const local = await phone.db.dayLogs.get("d1");
+    expect(local?.doneBlockIds).toEqual(["b1"]);
+    expect(local?.extraBlocks).toHaveLength(1);
+    await phone.engine.syncNow();
+    await pc.engine.syncNow();
+    expect((await pc.db.dayLogs.get("d1"))?.doneBlockIds).toEqual(["b1"]);
   });
 });
