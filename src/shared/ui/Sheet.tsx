@@ -2,6 +2,8 @@
 
 import { useEffect, useId, useRef, type ReactNode } from "react";
 import { Icon } from "./Icon";
+import { usePresence } from "./use-presence";
+import { cn } from "@/shared/lib/cn";
 
 interface SheetProps {
   open: boolean;
@@ -34,20 +36,32 @@ export function Sheet({ open, onClose, title, children }: SheetProps) {
     return () => document.removeEventListener("keydown", onKey);
   }, [open]);
 
-  if (!open) return null;
+  const { mounted, closing } = usePresence(open);
+  if (!mounted) return null;
 
   return (
     // En celular sube desde abajo; en pantallas más grandes se abre como ventana centrada.
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-scrim sm:items-center sm:p-6" onClick={onClose}>
+    <div
+      className={cn(
+        "fixed inset-0 z-50 flex items-end justify-center bg-scrim sm:items-center sm:p-6",
+        closing ? "pointer-events-none animate-[fade-out_180ms_ease-in_forwards]" : "animate-[fade-in_200ms_ease-out]",
+      )}
+      onClick={onClose}
+    >
       <div
         ref={panelRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
         onClick={(e) => e.stopPropagation()}
-        className="flex max-h-[90dvh] w-full max-w-lg flex-col rounded-t-3xl bg-surface pt-4 sm:max-h-[85dvh] sm:rounded-3xl sm:shadow-xl"
+        className={cn(
+          "flex max-h-[90dvh] w-full max-w-lg flex-col rounded-t-3xl bg-surface pt-4 sm:max-h-[85dvh] sm:rounded-3xl sm:shadow-xl",
+          closing
+            ? "animate-[sheet-out_180ms_ease-in_forwards] sm:animate-[pop-out_160ms_ease-in_forwards]"
+            : "animate-[sheet-in_280ms_cubic-bezier(0.32,0.72,0,1)] sm:animate-[pop-in_220ms_cubic-bezier(0.32,0.72,0,1)]",
+        )}
       >
-        <div className="mb-3 flex flex-none items-center justify-between px-5">
+        <div className="mb-2 flex flex-none items-center justify-between px-5">
           <h2 id={titleId} className="font-display text-xl font-bold">
             {title}
           </h2>
@@ -56,7 +70,7 @@ export function Sheet({ open, onClose, title, children }: SheetProps) {
           </button>
         </div>
         {/* Si el contenido es largo, scrollea por dentro y el título queda fijo. */}
-        <div className="min-h-0 flex-1 overflow-y-auto px-5 pb-8 sm:pb-6">{children}</div>
+        <div className="min-h-0 flex-1 overflow-y-auto px-5 pt-1 pb-8 sm:pb-6">{children}</div>
       </div>
     </div>
   );
