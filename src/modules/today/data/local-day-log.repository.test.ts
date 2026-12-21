@@ -23,4 +23,12 @@ describe("registro del día (local)", () => {
     const [a, b] = await Promise.all([repo.getOrCreate("2026-12-01"), repo.getOrCreate("2026-12-01")]);
     expect(a.id).toBe(b.id);
   });
+
+  it("al cambiar el día, cada campo guarda cuándo cambió (para no pisarse entre dispositivos)", async () => {
+    const repo = new LocalDayLogRepository();
+    const created = await repo.getOrCreate("2026-12-21");
+    const updated = await repo.update("2026-12-21", (l) => ({ ...l, doneBlockIds: ["b1"] }));
+    expect(updated.fieldsUpdatedAt?.doneBlockIds).toBe(updated.updatedAt);
+    expect(updated.fieldsUpdatedAt?.extraBlocks).toBe(created.updatedAt);
+  });
 });

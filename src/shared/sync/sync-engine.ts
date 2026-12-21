@@ -1,5 +1,6 @@
 import { TABLES, type AppDatabase, type StoredRecord, type TableName } from "../infrastructure/db";
 import { DIRTY, installDirtyTracking, isDirty, markRemote, withoutDirty } from "./dirty-tracking";
+import { MERGE_FIELDS, mergeFields } from "./field-merge";
 import { NATURAL_KEYS } from "./natural-keys";
 import { OfflineError, UnauthorizedError, type SyncApi, type SyncChange } from "./sync-api";
 import { setSyncStatus } from "./sync-status";
@@ -177,17 +178,45 @@ export class SyncEngine {
   /** Aplica un registro del servidor. Devuelve si cambió algo en el dispositivo. */
   private async applyRemote(type: TableName, record: StoredRecord): Promise<boolean> {
     const table = this.db.table_(type);
+    const fields = MERGE_FIELDS[type];
     const local = await table.get(record.id);
-    if (local && isDirty(local) && local.updatedAt > record.updatedAt) return false;
     if (local && !isDirty(local) && local.updatedAt === record.updatedAt) return false;
+    if (local && isDirty(local)) {
+      // Hay cambios de acá sin subir: si la tabla se combina por campo, se juntan y quedan pendientes
+      // (al subirlos, la API también combina). Si no, gana el más nuevo entero.
+      if (fields && record.deletedAt === null && local.deletedAt === null) {
+        await table.put({ ...mergeFields(withoutDirty(local), record, fields), [DIRTY]: 1 });
+        return true;
+      }
+      if (local.updatedAt > record.updatedAt) return false;
+    }
 
+    let incoming = record;
+    let keepDirty = false;
     const keyOf = NATURAL_KEYS[type];
-    if (keyOf) {
+    // Un registro borrado no desplaza a nadie (si no, al bajar el duplicado que perdió se borraría el que
+    // ganó). Si su clave choca con otro vivo de acá, solo se quita el borrado: no pueden convivir.
+    if (keyOf && record.deletedAt !== null) {
+      const key = keyOf(record);
+      if ((await table.toArray()).some((r) => r.id !== record.id && keyOf(r) === key)) {
+        await table.delete(record.id);
+        return local !== undefined;
+      }
+    }
+    if (keyOf && record.deletedAt === null) {
       const key = keyOf(record);
       const losers = (await table.toArray()).filter((r) => r.id !== record.id && keyOf(r) === key);
+      // Otro registro de acá con la misma clave (ej. el mismo día creado en este dispositivo): se borra,
+      // pero si tenía cambios sin subir y la tabla se combina por campo, se pasan al que llegó.
+      if (fields && record.deletedAt === null) {
+        for (const loser of losers.filter((r) => isDirty(r) && r.deletedAt === null)) {
+          incoming = { ...mergeFields(record, withoutDirty(loser), fields), id: record.id, createdAt: record.createdAt };
+          keepDirty = true;
+        }
+      }
       if (losers.length > 0) await table.bulkDelete(losers.map((r) => r.id));
     }
-    await table.put(record);
+    await table.put(keepDirty ? { ...incoming, [DIRTY]: 1 } : incoming);
     return true;
   }
 
