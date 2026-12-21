@@ -2,11 +2,10 @@
 
 import { useState } from "react";
 import { useWordMutations } from "@/modules/english";
-import { useLearning, useLearningActions } from "@/modules/learning";
-import { Button, ChipGroup, Fab, Icon, Sheet, TextField, useToast, type IconName } from "@/shared/ui";
+import { LearningCaptureForm } from "@/modules/learning";
+import { Button, Fab, Icon, Sheet, TextField, useToast, type IconName } from "@/shared/ui";
 
 type Step = "choose" | "word" | "learning";
-type LearningTarget = "topic" | "concept";
 
 /**
  * Botón "+" de Hoy: anotar rápido una palabra de inglés o algo para aprender
@@ -28,7 +27,7 @@ export function QuickCapture() {
           </div>
         )}
         {step === "word" && <WordForm onBack={() => setStep("choose")} onDone={close} />}
-        {step === "learning" && <LearningForm onBack={() => setStep("choose")} onDone={close} />}
+        {step === "learning" && <LearningCaptureForm onBack={() => setStep("choose")} onDone={close} />}
       </Sheet>
     </>
   );
@@ -82,74 +81,6 @@ function WordForm({ onBack, onDone }: { onBack: () => void; onDone: () => void }
       <BackButton onClick={onBack} />
       <TextField label="Palabra o frase en inglés" placeholder="Ej. bottleneck" autoCapitalize="none" autoFocus value={text} onChange={(e) => setText(e.target.value)} />
       <Button type="submit" variant="primary" size="lg" disabled={!value}>
-        Anotar
-      </Button>
-    </form>
-  );
-}
-
-function LearningForm({ onBack, onDone }: { onBack: () => void; onDone: () => void }) {
-  const { data } = useLearning();
-  const actions = useLearningActions();
-  const toast = useToast();
-  const topics = data?.topics ?? [];
-  const [text, setText] = useState("");
-  const [target, setTarget] = useState<LearningTarget>("topic");
-  const [topicId, setTopicId] = useState("");
-  const value = text.trim();
-  // Sin temas todavía, solo se puede crear uno nuevo.
-  const asConcept = target === "concept" && topics.length > 0;
-  const chosenTopic = topics.find((t) => t.id === topicId) ?? topics[0];
-  const valid = value.length > 0 && (!asConcept || chosenTopic !== undefined);
-
-  return (
-    <form
-      className="flex flex-col gap-3"
-      onSubmit={(e) => {
-        e.preventDefault();
-        if (!valid) return;
-        if (asConcept && chosenTopic) {
-          void actions.addItem
-            .mutateAsync({ topicId: chosenTopic.id, title: value })
-            .then((created) => toast.showUndo(`«${value}» anotado en ${chosenTopic.name}`, () => actions.deleteItem.mutate(created.id)));
-        } else {
-          void actions.addTopic.mutateAsync(value).then((created) => toast.showUndo(`Nuevo tema: ${value}`, () => actions.deleteTopic.mutate(created.id)));
-        }
-        onDone();
-      }}
-    >
-      <BackButton onClick={onBack} />
-      {topics.length > 0 && (
-        <ChipGroup
-          label="Qué es"
-          value={target}
-          onChange={setTarget}
-          options={[
-            { value: "topic" as const, label: "Tema nuevo" },
-            { value: "concept" as const, label: "Dentro de un tema" },
-          ]}
-        />
-      )}
-      <TextField
-        label={asConcept ? "Concepto" : "Tema"}
-        placeholder={asConcept ? "Ej. volúmenes, hooks, índices…" : "Ej. Docker, React, SQL…"}
-        autoFocus
-        value={text}
-        onChange={(e) => setText(e.target.value)}
-      />
-      {asConcept && (
-        <label className="flex flex-col gap-1 text-[13px] font-medium text-muted">
-          En qué tema
-          <select value={chosenTopic?.id ?? ""} onChange={(e) => setTopicId(e.target.value)} className="h-11 rounded-xl border border-line bg-surface px-3 text-base text-ink">
-            {topics.map((t) => (
-              <option key={t.id} value={t.id}>
-                {t.name}
-              </option>
-            ))}
-          </select>
-        </label>
-      )}
-      <Button type="submit" variant="primary" size="lg" disabled={!valid}>
         Anotar
       </Button>
     </form>

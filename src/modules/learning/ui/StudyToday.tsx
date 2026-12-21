@@ -3,148 +3,243 @@
 import Link from "next/link";
 import { useState } from "react";
 import { cn } from "@/shared/lib/cn";
-import { ChipGroup, Icon } from "@/shared/ui";
-import { useLearning, useStudyDay, useToggleStudy } from "../application/use-learning";
-import { STATUS_LABELS, type StudyLog } from "../domain/learning";
-
-type Target = StudyLog["target"];
-
-const TARGETS: Array<{ value: Target; label: string }> = [
-  { value: "item", label: "Estudié un tema" },
-  { value: "project", label: "Avancé un proyecto" },
-];
+import { Button, Icon, Sheet, useToast } from "@/shared/ui";
+import { useLearning, useLearningActions, useStudyDay, useToggleStudy } from "../application/use-learning";
+import { inProgress, STATUS_LABELS, type LearningNote, type StudyLog } from "../domain/learning";
+import { OptionsSheet } from "./OptionsSheet";
 
 /**
- * Elegir qué hiciste hoy en el bloque de aprendizaje: un concepto de un tema o un proyecto.
- * Lo elegido vale solo para ese día; los temas y proyectos no cambian.
+ * Lo que hiciste hoy en el bloque de aprendizaje.
+ * Se puede escribir libre (queda como nota del día, y si querés la pasás a un tema),
+ * marcar rápido lo que tenés en curso o un proyecto, o buscar cualquier concepto de tus temas.
  */
 export function StudyToday({ date }: { date: string }) {
   const { data } = useLearning();
   const day = useStudyDay(date);
   const toggle = useToggleStudy(date);
-  const [target, setTarget] = useState<Target>("item");
-  const [topicId, setTopicId] = useState<string | null>(null);
+  const actions = useLearningActions();
+  const toast = useToast();
+  const [text, setText] = useState("");
+  const [saving, setSaving] = useState<LearningNote | null>(null);
+  const [picking, setPicking] = useState(false);
   if (!data || !day) return null;
 
   const logged = new Set(day.entries.map((e) => `${e.log.target}:${e.log.refId}`));
-  const isLogged = (t: Target, id: string) => logged.has(`${t}:${id}`);
-  const currentTopic = data.topics.find((t) => t.id === topicId) ?? data.topics[0] ?? null;
-  const concepts = currentTopic ? data.items.filter((i) => i.topicId === currentTopic.id) : [];
+  const isLogged = (target: StudyLog["target"], id: string) => logged.has(`${target}:${id}`);
+  const doing = inProgress(data.topics, data.items).flatMap((g) => g.items.map((item) => ({ item, topic: g.topic })));
+  const nothingYet = day.entries.length === 0 && day.notes.length === 0;
+
+  const addNote = () => {
+    const value = text.trim();
+    if (!value) return;
+    actions.addNote.mutate({ date, text: value });
+    setText("");
+  };
 
   return (
-    <div className="flex flex-col gap-3">
-      <section className="flex flex-col gap-2">
-        <h3 className="text-[15px] font-semibold">Lo que hiciste hoy</h3>
-        {day.entries.length === 0 ? (
-          <p className="text-sm text-muted">Todavía no anotaste nada. Elegí abajo qué estudiaste o qué proyecto avanzaste.</p>
-        ) : (
+    <div className="flex flex-col gap-4">
+      <form
+        className="flex flex-col gap-2"
+        onSubmit={(e) => {
+          e.preventDefault();
+          addNote();
+        }}
+      >
+        <label htmlFor="study-note" className="text-[15px] font-semibold">
+          ¿Qué aprendiste o hiciste hoy?
+        </label>
+        <div className="flex gap-2">
+          <input
+            id="study-note"
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            placeholder="Ej. entendí cómo funcionan los índices"
+            className="h-12 min-w-0 flex-1 rounded-xl border border-line bg-surface px-3 text-[15px]"
+          />
+          <Button type="submit" variant="primary" className="h-12" disabled={!text.trim()}>
+            Anotar
+          </Button>
+        </div>
+      </form>
+
+      {!nothingYet && (
+        <section className="flex flex-col gap-1.5" aria-label="Lo que hiciste hoy">
+          <h3 className="text-[13px] font-bold tracking-wider text-muted uppercase">Hoy</h3>
           <ul className="flex flex-col divide-y divide-line-soft rounded-xl bg-bg">
             {day.entries.map((e) => (
-              <li key={e.log.id} className="flex items-center gap-2 py-1 pr-1 pl-3">
-                <span className="flex min-w-0 flex-1 flex-col">
-                  <span className="truncate text-sm font-semibold">{e.title}</span>
-                  <span className="text-xs text-muted">{e.context}</span>
-                </span>
-                <button
-                  type="button"
-                  aria-label={`Quitar ${e.title} de hoy`}
-                  onClick={() => toggle.mutate({ target: e.log.target, refId: e.log.refId })}
-                  className="flex size-11 flex-none cursor-pointer items-center justify-center text-muted"
-                >
-                  <Icon name="close" size={16} />
-                </button>
-              </li>
+              <DoneRow
+                key={e.log.id}
+                title={e.title}
+                context={e.context}
+                onRemove={() => toggle.mutate({ target: e.log.target, refId: e.log.refId })}
+              />
+            ))}
+            {day.notes.map((note) => (
+              <DoneRow
+                key={note.id}
+                title={note.text}
+                context="Nota del día"
+                action={data.topics.length > 0 ? { label: "Guardar en un tema", onClick: () => setSaving(note) } : undefined}
+                onRemove={() => {
+                  actions.deleteNote.mutate(note.id);
+                  toast.showUndo("Nota borrada", () => actions.restore.mutate({ kind: "note", id: note.id }));
+                }}
+              />
             ))}
           </ul>
-        )}
-      </section>
-
-      <ChipGroup label="Qué hiciste" value={target} onChange={setTarget} options={TARGETS} columns={2} />
-
-      {target === "item" ? (
-        data.topics.length === 0 ? (
-          <EmptyHint text="Todavía no tenés temas." />
-        ) : (
-          <>
-            {data.topics.length > 1 && (
-              <ChipGroup
-                label="Tema"
-                value={currentTopic?.id ?? ""}
-                onChange={setTopicId}
-                options={data.topics.map((t) => ({ value: t.id, label: t.name }))}
-                columns={2}
-              />
-            )}
-            {concepts.length === 0 ? (
-              <EmptyHint text={`El tema ${currentTopic?.name ?? ""} no tiene conceptos.`} />
-            ) : (
-              <PickList
-                options={concepts.map((c) => ({ id: c.id, title: c.title, hint: STATUS_LABELS[c.status] }))}
-                isPicked={(id) => isLogged("item", id)}
-                onPick={(id) => toggle.mutate({ target: "item", refId: id })}
-              />
-            )}
-          </>
-        )
-      ) : data.projects.length === 0 ? (
-        <EmptyHint text="Todavía no tenés proyectos." />
-      ) : (
-        <PickList
-          options={data.projects.map((p) => ({ id: p.id, title: p.name, hint: null }))}
-          isPicked={(id) => isLogged("project", id)}
-          onPick={(id) => toggle.mutate({ target: "project", refId: id })}
-        />
+        </section>
       )}
+
+      {(doing.length > 0 || data.projects.length > 0) && (
+        <section className="flex flex-col gap-1.5" aria-label="Marcar rápido">
+          <h3 className="text-[13px] font-bold tracking-wider text-muted uppercase">Marcar rápido</h3>
+          <div className="flex flex-wrap gap-1.5">
+            {doing.map(({ item, topic }) => (
+              <QuickChip
+                key={item.id}
+                label={item.title}
+                hint={topic.name}
+                picked={isLogged("item", item.id)}
+                onClick={() => toggle.mutate({ target: "item", refId: item.id })}
+              />
+            ))}
+            {data.projects.map((p) => (
+              <QuickChip key={p.id} label={p.name} hint="Proyecto" picked={isLogged("project", p.id)} onClick={() => toggle.mutate({ target: "project", refId: p.id })} />
+            ))}
+          </div>
+        </section>
+      )}
+
+      {data.topics.length > 0 ? (
+        <Button variant="link" className="self-start" onClick={() => setPicking(true)}>
+          Elegir otro concepto de mis temas
+        </Button>
+      ) : (
+        <p className="text-[13px] text-muted">
+          Para marcar conceptos, creá temas en{" "}
+          <Link href="/aprender/programacion" className="font-semibold text-accent">
+            Aprender
+          </Link>
+          .
+        </p>
+      )}
+
+      <OptionsSheet
+        title={saving ? `Guardar «${saving.text}» en…` : ""}
+        open={saving !== null}
+        onClose={() => setSaving(null)}
+        options={
+          saving
+            ? data.topics.map((t) => ({
+                label: t.name,
+                hint: "Queda como concepto aprendido de ese tema.",
+                onSelect: () =>
+                  void actions.noteToConcept.mutateAsync({ note: saving, topicId: t.id }).then(() => toast.show({ message: `Guardado en ${t.name}` })),
+              }))
+            : []
+        }
+      />
+      <Sheet open={picking} onClose={() => setPicking(false)} title="Elegir un concepto">
+        {picking && <ConceptPicker date={date} />}
+      </Sheet>
     </div>
   );
 }
 
-function PickList({
-  options,
-  isPicked,
-  onPick,
-}: {
-  options: Array<{ id: string; title: string; hint: string | null }>;
-  isPicked: (id: string) => boolean;
-  onPick: (id: string) => void;
-}) {
+function DoneRow({ title, context, action, onRemove }: { title: string; context: string; action?: { label: string; onClick: () => void }; onRemove: () => void }) {
   return (
-    <ul className="flex max-h-72 flex-col gap-1.5 overflow-y-auto">
-      {options.map((o) => {
-        const picked = isPicked(o.id);
-        return (
-          <li key={o.id}>
-            <button
-              type="button"
-              aria-pressed={picked}
-              onClick={() => onPick(o.id)}
-              className={cn(
-                "flex min-h-12 w-full cursor-pointer items-center gap-3 rounded-xl border px-3 py-2 text-left",
-                picked ? "border-ok bg-ok-soft" : "border-line bg-surface",
-              )}
-            >
-              <span className={cn("flex size-6 flex-none items-center justify-center rounded-md border-2", picked ? "border-ok bg-ok text-white" : "border-line")}>
-                {picked && <Icon name="check" size={14} strokeWidth={3} />}
-              </span>
-              <span className="flex min-w-0 flex-1 flex-col">
-                <span className="text-sm font-medium">{o.title}</span>
-                {o.hint && <span className="text-xs text-muted">{o.hint}</span>}
-              </span>
-            </button>
-          </li>
-        );
-      })}
-    </ul>
+    <li className="flex items-center gap-2 py-1 pr-1 pl-3">
+      <Icon name="check" size={16} strokeWidth={2.5} className="flex-none text-ok" />
+      <span className="flex min-w-0 flex-1 flex-col py-1">
+        <span className="text-sm font-semibold break-words">{title}</span>
+        <span className="text-xs text-muted">
+          {context}
+          {action && (
+            <>
+              {" · "}
+              <button type="button" onClick={action.onClick} className="cursor-pointer font-semibold text-accent">
+                {action.label}
+              </button>
+            </>
+          )}
+        </span>
+      </span>
+      <button type="button" aria-label={`Quitar ${title} de hoy`} onClick={onRemove} className="flex size-11 flex-none cursor-pointer items-center justify-center text-muted">
+        <Icon name="close" size={16} />
+      </button>
+    </li>
   );
 }
 
-function EmptyHint({ text }: { text: string }) {
+function QuickChip({ label, hint, picked, onClick }: { label: string; hint: string; picked: boolean; onClick: () => void }) {
   return (
-    <p className="text-sm text-muted">
-      {text}{" "}
-      <Link href="/aprender/programacion" className="font-semibold text-accent">
-        Agregalos en Aprender
-      </Link>
-    </p>
+    <button
+      type="button"
+      aria-pressed={picked}
+      onClick={onClick}
+      className={cn(
+        "flex min-h-11 max-w-full cursor-pointer items-center gap-2 rounded-xl border px-3 py-1.5 text-left",
+        picked ? "border-ok bg-ok-soft" : "border-line bg-surface",
+      )}
+    >
+      {picked && <Icon name="check" size={14} strokeWidth={3} className="flex-none text-ok" />}
+      <span className="flex min-w-0 flex-col leading-tight">
+        <span className="truncate text-sm font-semibold">{label}</span>
+        <span className="truncate text-[11px] text-muted">{hint}</span>
+      </span>
+    </button>
+  );
+}
+
+/** Buscar cualquier concepto de tus temas para marcarlo como hecho hoy. */
+function ConceptPicker({ date }: { date: string }) {
+  const { data } = useLearning();
+  const day = useStudyDay(date);
+  const toggle = useToggleStudy(date);
+  const [topicId, setTopicId] = useState<string | null>(null);
+  if (!data || !day) return null;
+  const topic = data.topics.find((t) => t.id === topicId) ?? data.topics[0];
+  const concepts = topic ? data.items.filter((i) => i.topicId === topic.id) : [];
+  const logged = new Set(day.entries.filter((e) => e.log.target === "item").map((e) => e.log.refId));
+
+  return (
+    <div className="flex flex-col gap-3">
+      {data.topics.length > 1 && (
+        <label className="flex flex-col gap-1 text-[13px] font-medium text-muted">
+          Tema
+          <select value={topic?.id ?? ""} onChange={(e) => setTopicId(e.target.value)} className="h-11 rounded-xl border border-line bg-surface px-3 text-base text-ink">
+            {data.topics.map((t) => (
+              <option key={t.id} value={t.id}>
+                {t.name}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+      {concepts.length === 0 && <p className="text-sm text-muted">Este tema todavía no tiene conceptos.</p>}
+      <ul className="flex max-h-80 flex-col gap-1.5 overflow-y-auto">
+        {concepts.map((c) => {
+          const picked = logged.has(c.id);
+          return (
+            <li key={c.id}>
+              <button
+                type="button"
+                aria-pressed={picked}
+                onClick={() => toggle.mutate({ target: "item", refId: c.id })}
+                className={cn("flex min-h-12 w-full cursor-pointer items-center gap-3 rounded-xl border px-3 py-2 text-left", picked ? "border-ok bg-ok-soft" : "border-line bg-surface")}
+              >
+                <span className={cn("flex size-6 flex-none items-center justify-center rounded-md border-2", picked ? "border-ok bg-ok text-white" : "border-line")}>
+                  {picked && <Icon name="check" size={14} strokeWidth={3} />}
+                </span>
+                <span className="flex min-w-0 flex-1 flex-col">
+                  <span className="text-sm font-medium">{c.title}</span>
+                  <span className="text-xs text-muted">{STATUS_LABELS[c.status]}</span>
+                </span>
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
   );
 }

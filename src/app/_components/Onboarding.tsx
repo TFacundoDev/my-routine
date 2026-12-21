@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import { EnglishSettings } from "@/modules/english";
 import { RoutineSetup } from "@/modules/gym";
-import { LearningSettings } from "@/modules/learning";
+import { LearningSetup } from "@/modules/learning";
 import { FoodPreferences } from "@/modules/nutrition";
 import { CalendarSection, GoalsSection, ScheduleSection, useSettings, useUpdateSettings } from "@/modules/settings";
 import { Button, ProgressBar } from "@/shared/ui";
@@ -106,13 +106,14 @@ const STEPS: Step[] = [
     explain: (
       <Points
         items={[
-          "Temas: lo que querés aprender, dividido en conceptos (por ejemplo, Docker → imágenes, volúmenes…).",
+          "Temas: lo que querés aprender, dividido en conceptos (por ejemplo, Docker → imágenes, volúmenes…). Podés agruparlos en categorías.",
           "Proyectos: en lo que vas trabajando.",
+          "Todo esto después se edita en Aprender → Programación.",
           "En Hoy, el bloque de Aprendizaje te deja anotar qué estudiaste o qué proyecto avanzaste ese día.",
         ]}
       />
     ),
-    content: <LearningSettings />,
+    content: <LearningSetup />,
   },
   {
     id: "calendar",
