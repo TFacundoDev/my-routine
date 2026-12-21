@@ -13,6 +13,24 @@ export type BlockKind = z.infer<typeof blockKindSchema>;
 export const mealSlotSchema = z.enum(["breakfast", "lunch", "snack", "dinner", "dessert"]);
 export type MealSlot = z.infer<typeof mealSlotSchema>;
 
+/** Acciones que puede tener un bloque (las mismas en tu horario y en lo que agregás a un día). */
+export const BLOCK_ACTIONS: Array<{ value: BlockKind; label: string; short: string; hint: string }> = [
+  { value: "generic", label: "Ninguna", short: "", hint: "Solo un recordatorio: lo marcás como hecho a mano." },
+  { value: "gym", label: "Gym", short: "Gym", hint: "Muestra la rutina del día y se completa cuando terminás los ejercicios." },
+  { value: "english", label: "Inglés", short: "Inglés", hint: "Muestra las actividades de inglés y se completa al llegar a los minutos del día." },
+  { value: "meal", label: "Comida", short: "Comida", hint: "Te deja elegir qué comer y se completa al elegirlo." },
+  { value: "run", label: "Correr", short: "Correr", hint: "Al marcarlo te pide los km que corriste." },
+  { value: "study", label: "Aprendizaje", short: "Aprendizaje", hint: "Te deja elegir qué hiciste: un concepto de un tema o un proyecto. Se completa al anotarlo." },
+];
+
+export const MEAL_SLOTS: Array<{ value: MealSlot; label: string }> = [
+  { value: "breakfast", label: "Desayuno" },
+  { value: "lunch", label: "Almuerzo" },
+  { value: "snack", label: "Merienda" },
+  { value: "dinner", label: "Cena" },
+  { value: "dessert", label: "Postre" },
+];
+
 const timeSchema = z.string().regex(/^\d{1,2}:\d{2}$/);
 
 const blockShape = z.object({

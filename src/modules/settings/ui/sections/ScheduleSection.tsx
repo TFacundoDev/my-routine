@@ -9,12 +9,14 @@ import { newId } from "@/shared/lib/id";
 import { Button, ChipGroup, FieldGroup, Icon, Sheet, useConfirm } from "@/shared/ui";
 import { useSettings, useUpdateSettings } from "../../application/use-settings";
 import {
+  BLOCK_ACTIONS,
   CLASS_DAYS,
   currentStage,
   emptyWeek,
   inferBlockKind,
   inferMealSlot,
   isValidEnd,
+  MEAL_SLOTS,
   nextBlockTime,
   padTime,
   resolveEnds,
@@ -36,22 +38,8 @@ const TABS: Array<{ value: Tab; label: string }> = [
 ];
 
 /** Acciones que se pueden asignar a un bloque, con lo que hacen en Hoy. */
-const ACTIONS: Array<{ value: BlockKind; label: string; short: string; hint: string }> = [
-  { value: "generic", label: "Ninguna", short: "", hint: "Solo un recordatorio: lo marcás como hecho a mano." },
-  { value: "gym", label: "Gym", short: "Gym", hint: "Muestra la rutina del día y se completa cuando terminás los ejercicios." },
-  { value: "english", label: "Inglés", short: "Inglés", hint: "Muestra las actividades de inglés y se completa al llegar a los minutos del día." },
-  { value: "meal", label: "Comida", short: "Comida", hint: "Te deja elegir qué comer y se completa al elegirlo." },
-  { value: "run", label: "Correr", short: "Correr", hint: "Al marcarlo te pide los km que corriste." },
-  { value: "study", label: "Aprendizaje", short: "Aprendizaje", hint: "Te deja elegir qué hiciste: un concepto de un tema o un proyecto. Se completa al anotarlo." },
-];
-
-const MEALS: Array<{ value: MealSlot; label: string }> = [
-  { value: "breakfast", label: "Desayuno" },
-  { value: "lunch", label: "Almuerzo" },
-  { value: "snack", label: "Merienda" },
-  { value: "dinner", label: "Cena" },
-  { value: "dessert", label: "Postre" },
-];
+const ACTIONS = BLOCK_ACTIONS;
+const MEALS = MEAL_SLOTS;
 
 /** Texto corto de la acción para mostrar en la fila del bloque. */
 const actionShort = (b: Block) => (b.kind === "meal" && b.meal ? (MEALS.find((m) => m.value === b.meal)?.label ?? "Comida") : (ACTIONS.find((a) => a.value === b.kind)?.short ?? ""));
