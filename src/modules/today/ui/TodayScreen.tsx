@@ -6,12 +6,12 @@ import { categoryLabel, useEnglishDay } from "@/modules/english";
 import { useStudyDay } from "@/modules/learning";
 import { useWorkoutProgress } from "@/modules/gym";
 import { hasChoice, MealPicker, useMealChoices, type Meal } from "@/modules/nutrition";
-import { currentStage, isValidEnd, padTime, unpadTime, useBackupReminder, useDownloadBackup, useSettings, useUpdateSettings, type BlockKind } from "@/modules/settings";
+import { BLOCK_ACTIONS, currentStage, isValidEnd, MEAL_SLOTS, padTime, unpadTime, useBackupReminder, useDownloadBackup, useSettings, useUpdateSettings, type BlockKind, type MealSlot } from "@/modules/settings";
 import { useNow } from "@/shared/hooks/use-now";
 import { formatClock, formatDayShort, minutesOfDay, timeToMinutes, todayKey } from "@/shared/lib/dates";
 import { newId } from "@/shared/lib/id";
 import { cn } from "@/shared/lib/cn";
-import { Button, Icon, PageHeader, ProgressBar, Sheet, useConfirm, useToast } from "@/shared/ui";
+import { Button, ChipGroup, Icon, PageHeader, ProgressBar, Sheet, useConfirm, useToast } from "@/shared/ui";
 import { useDayLog, useUpdateDay } from "../application/use-day";
 import {
   activeBlocks,
@@ -64,12 +64,19 @@ export function TodayScreen() {
   const [extraEnd, setExtraEnd] = useState("12:00");
   // Bloque del horario que lo agregado reemplaza solo hoy ("" = se suma, no reemplaza nada).
   const [extraReplaces, setExtraReplaces] = useState("");
+  // Acción de lo agregado: igual que en tu horario (al reemplazar, arranca con la del bloque original).
+  const [extraKind, setExtraKind] = useState<BlockKind>("generic");
+  const [extraMeal, setExtraMeal] = useState<MealSlot>("lunch");
+  const takeFrom = (block: PlannedBlock) => {
+    setExtraTime(block.time);
+    setExtraEnd(block.end);
+    setExtraKind(block.kind);
+    if (block.meal) setExtraMeal(block.meal);
+  };
   const openExtra = (replace?: PlannedBlock) => {
     setExtraReplaces(replace?.id ?? "");
-    if (replace) {
-      setExtraTime(replace.time);
-      setExtraEnd(replace.end);
-    }
+    if (replace) takeFrom(replace);
+    else setExtraKind("generic");
     setExtraOpen(true);
   };
 
@@ -329,7 +336,10 @@ export function TodayScreen() {
           </section>
         )}
 
-        {plan.map((block) => (
+        {/* Lo reemplazado por otra cosa solo hoy no se muestra: vuelve si quitás lo que lo reemplaza. */}
+        {plan
+          .filter((block) => !block.replacedBy)
+          .map((block) => (
           <BlockRow
             key={block.id}
             block={block}
@@ -365,16 +375,7 @@ export function TodayScreen() {
       <Sheet open={optionsFor !== null} onClose={() => setOptionsFor(null)} title={optionsFor?.title ?? ""}>
         {optionsFor && (
           <div className="flex flex-col gap-2">
-            {optionsFor.replacedBy ? (
-              <SheetAction
-                title="Quitar el reemplazo"
-                text={`Se borra «${optionsFor.replacedBy}» y «${optionsFor.title}» vuelve a hoy.`}
-                onClick={() => {
-                  const extra = plan.find((b) => b.extra && log.extraBlocks.find((e) => e.id === b.id)?.replaces === optionsFor.id);
-                  if (extra) void removeExtra(extra);
-                }}
-              />
-            ) : skipped.has(optionsFor.id) ? (
+            {skipped.has(optionsFor.id) ? (
               <SheetAction title="Volver a sumarlo a hoy" text="Vuelve a contar en tu avance." onClick={() => setSkipped(optionsFor, false)} />
             ) : optionsFor.extra ? null : (
               <>
@@ -527,7 +528,18 @@ export function TodayScreen() {
             const replaces = extraReplaces || undefined;
             updateDay.mutate((l) => ({
               ...l,
-              extraBlocks: [...l.extraBlocks, { id: newId(), time, end, title, ...(replaces ? { replaces } : {}) }],
+              extraBlocks: [
+                ...l.extraBlocks,
+                {
+                  id: newId(),
+                  time,
+                  end,
+                  title,
+                  ...(replaces ? { replaces } : {}),
+                  ...(extraKind !== "generic" ? { kind: extraKind } : {}),
+                  ...(extraKind === "meal" ? { meal: extraMeal } : {}),
+                },
+              ],
               // Lo reemplazado deja de contar hoy (y si estaba tildado, se destilda).
               skippedBlockIds: replaces && !l.skippedBlockIds.includes(replaces) ? [...l.skippedBlockIds, replaces] : l.skippedBlockIds,
               doneBlockIds: replaces ? l.doneBlockIds.filter((id) => id !== replaces) : l.doneBlockIds,
@@ -559,10 +571,7 @@ export function TodayScreen() {
               onChange={(e) => {
                 const block = replaceable.find((b) => b.id === e.target.value);
                 setExtraReplaces(e.target.value);
-                if (block) {
-                  setExtraTime(block.time);
-                  setExtraEnd(block.end);
-                }
+                if (block) takeFrom(block);
               }}
               className="h-13 rounded-xl border border-line bg-surface px-3 text-base text-ink"
             >
@@ -575,6 +584,9 @@ export function TodayScreen() {
             </select>
           </label>
           {extraReplaces && <p className="-mt-1 text-[13px] text-muted">Ese bloque no cuenta hoy. Si quitás lo nuevo, vuelve a su lugar.</p>}
+          <ChipGroup label="Qué acción tiene" value={extraKind} onChange={setExtraKind} columns={3} options={BLOCK_ACTIONS.map((a) => ({ value: a.value, label: a.value === "generic" ? "Común" : a.label }))} />
+          <p className="-mt-1 text-[13px] text-muted">{BLOCK_ACTIONS.find((a) => a.value === extraKind)?.hint}</p>
+          {extraKind === "meal" && <ChipGroup label="Qué comida" value={extraMeal} onChange={setExtraMeal} columns={3} options={MEAL_SLOTS} />}
           <Button type="submit" variant="primary" size="lg">
             {extraReplaces ? "Reemplazar solo hoy" : "Agregar a hoy"}
           </Button>

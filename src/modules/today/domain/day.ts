@@ -94,8 +94,9 @@ export function buildDayPlan(blocks: Block[], extras: ExtraBlock[]): PlannedBloc
     time: e.time,
     end: e.end,
     title: e.title,
-    kind: "generic" as const,
-    meal: null,
+    kind: e.kind ?? "generic",
+    // Una comida sin cuál comida dicha cuenta como almuerzo.
+    meal: e.kind === "meal" ? (e.meal ?? "lunch") : null,
     extra: true,
     replaces: e.replaces ? (blocks.find((b) => b.id === e.replaces)?.title ?? null) : null,
     replacedBy: null,

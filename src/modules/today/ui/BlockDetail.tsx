@@ -51,6 +51,11 @@ export function BlockDetail({ block, date, done, skipped, current, progress, ton
             </span>
             {block.extra && <span className="rounded-full bg-bg px-2.5 py-1 font-semibold text-muted">Solo hoy</span>}
           </div>
+          {block.replaces && (
+            <p className="text-[13px] text-muted">
+              Hoy va en lugar de <span className="font-semibold text-ink">{block.replaces}</span>. Si lo quitás desde su menú «…», {block.replaces} vuelve a su lugar.
+            </p>
+          )}
 
           {progress && !skipped && (
             <section className="flex flex-col gap-1.5">
