@@ -21,7 +21,6 @@ import { Icon, ProgressBar, Sheet, useConfirm, useToast } from "@/shared/ui";
 import { useLearningActions } from "../application/use-learning";
 import { moveTopic, nextStatus, reorder, topicProgress, topicsIn, type Topic, type TopicCategory, type TopicItem } from "../domain/learning";
 import { AddInline } from "./AddInline";
-import { ConceptTag } from "./ConceptTag";
 import { InlineText } from "./InlineText";
 import { OptionsSheet } from "./OptionsSheet";
 import { StatusDot } from "./StatusDot";
@@ -50,7 +49,7 @@ const collision: CollisionDetection = (args) => {
 };
 
 /**
- * Temas agrupados por categoría (los sin categoría al final). Cada tema se despliega con sus conceptos,
+ * Modo edición de Temas: agrupados por categoría (los sin categoría al final). Cada tema se despliega con sus conceptos,
  * que se agregan, editan, borran y ordenan ahí mismo. Categorías y temas se ordenan arrastrando
  * desde su manija, y un tema se puede soltar en otra categoría.
  */
@@ -473,7 +472,6 @@ export function ConceptRow({ item, handle }: { item: TopicItem; handle?: Handle 
         }}
         className={cn("text-[15px]", item.status === 2 && "text-muted", item.status === 1 && "font-semibold")}
       />
-      <ConceptTag status={item.status} />
       {handle && <DragHandle {...handle} />}
     </div>
   );

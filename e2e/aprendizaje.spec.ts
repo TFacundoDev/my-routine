@@ -20,9 +20,9 @@ test("las categorías arrancan plegadas y el buscador llega directo al concepto"
   await expect(page.getByRole("button", { name: /^Backend/ })).toHaveAttribute("aria-expanded", "false");
   await expect(page.getByRole("button", { name: /^Docker/ })).toHaveCount(0);
   await page.getByRole("button", { name: /^Backend/ }).click();
-  await expect(page.getByRole("button", { name: /^Docker/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Docker.*1 de 4 aprendidos/ })).toBeVisible();
 
-  await page.getByPlaceholder("Buscar un tema o concepto").fill("volu");
+  await page.getByPlaceholder("Buscar").fill("volu");
   await expect(page.getByRole("button", { name: /Concepto: Volúmenes/ })).toBeVisible();
   await expect(page.getByRole("button", { name: /Concepto: Compose/ })).toHaveCount(0);
 });
@@ -51,7 +51,42 @@ test("anotar una idea desde Hoy aparece en el proyecto", async ({ page, start })
   await expect(page.getByText("Idea anotada en Mi Rutina")).toBeVisible();
 
   await page.goto("/aprendizaje/proyectos");
-  await page.getByRole("button", { name: /^Mi Rutina.*1 idea pendiente/ }).click();
   await page.getByRole("checkbox", { name: "Modo oscuro: pendiente" }).click();
-  await expect(page.getByText("Todas las ideas hechas")).toBeVisible();
+  await expect(page.getByRole("button", { name: "1 hecha" })).toBeVisible();
+});
+
+test("dentro de un tema se cambia el estado de un concepto y se agregan otros", async ({ page, start }) => {
+  await start(learning());
+  await page.goto("/aprendizaje/temas");
+  await page.getByRole("button", { name: /^Backend/ }).click();
+  await page.getByRole("button", { name: /^Docker/ }).click();
+  const topic = page.getByRole("dialog", { name: "Docker" });
+  await topic.getByRole("button", { name: /^Volúmenes: en curso/ }).click();
+  await expect(topic.getByRole("button", { name: /^Volúmenes: aprendido/ })).toBeVisible();
+  await topic.getByLabel("Nuevo concepto").fill("Swarm");
+  await topic.getByLabel("Agregar concepto").click();
+  await expect(topic.getByRole("button", { name: /^Swarm: por aprender/ })).toBeVisible();
+  await topic.getByLabel("Cerrar").click();
+  await expect(page.getByRole("button", { name: /^Docker.*2 de 5 aprendidos/ })).toBeVisible();
+});
+
+test("las manijas y los menús aparecen solo al editar", async ({ page, start }) => {
+  await start(learning());
+  await page.goto("/aprendizaje/temas");
+  const handle = page.getByRole("button", { name: "Mover la categoría Backend" });
+  await expect(page.getByRole("button", { name: /^Backend/ })).toBeVisible();
+  await expect(handle).toHaveCount(0);
+  await page.getByRole("button", { name: "Editar temas" }).click();
+  await expect(handle).toBeVisible();
+  await page.getByRole("button", { name: "Listo" }).click();
+  await expect(handle).toHaveCount(0);
+});
+
+test("en Proyectos las ideas se ven y se agregan sin abrir nada", async ({ page, start }) => {
+  await start(learning());
+  await page.goto("/aprendizaje/proyectos");
+  await page.getByLabel("Nueva idea para Mi Rutina").fill("Arreglar el login");
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("checkbox", { name: "Arreglar el login: pendiente" })).toBeVisible();
+  await expect(page.getByLabel("Nueva idea para Mi Rutina")).toHaveValue("");
 });

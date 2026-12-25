@@ -101,7 +101,7 @@ export function lastSeen(logs: Array<Pick<StudyLog, "target" | "refId" | "date">
 
 export const STATUS_LABELS: Record<ItemStatus, string> = {
   0: "por aprender",
-  1: "aprendiendo",
+  1: "en curso",
   2: "aprendido",
 };
 

@@ -31,10 +31,7 @@ export function LegacyInbox({ inbox, topics }: { inbox: InboxItem[]; topics: Top
 
   return (
     <section className="flex flex-col gap-2 rounded-2xl border-2 border-dashed border-line bg-surface p-3.5" aria-label="Conceptos por ordenar">
-      <div className="flex flex-col gap-0.5">
-        <h2 className="text-[15px] font-semibold">Para ordenar</h2>
-        <p className="text-[13px] text-muted">Quedaron de la bandeja. Pasalos a un tema o descartalos.</p>
-      </div>
+      <h2 className="text-[15px] font-semibold">Para ordenar</h2>
       <ul className="flex flex-col gap-1.5">
         {inbox.map((item) => (
           <li key={item.id} className="flex min-h-12 items-center gap-1 rounded-xl bg-bg pl-3">

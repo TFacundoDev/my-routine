@@ -60,16 +60,17 @@ export function LearningCaptureForm({ onBack, onDone, defaultTarget = "topic" }:
           Volver
         </button>
       )}
-      <ChipGroup
-        label="Qué es"
-        value={asConcept ? "concept" : asIdea ? "idea" : "topic"}
-        onChange={setTarget}
-        options={[
-          { value: "topic" as const, label: "Tema" },
-          ...(topics.length > 0 ? [{ value: "concept" as const, label: "Concepto" }] : []),
-          { value: "idea" as const, label: "Idea de proyecto" },
-        ]}
-      />
+      {!asIdea && topics.length > 0 && (
+        <ChipGroup
+          label="Qué es"
+          value={asConcept ? "concept" : "topic"}
+          onChange={setTarget}
+          options={[
+            { value: "topic" as const, label: "Tema" },
+            { value: "concept" as const, label: "Concepto" },
+          ]}
+        />
+      )}
       {asIdea &&
         (projects.length === 0 ? (
           <TextField label="Proyecto" placeholder="Ej. mi primera app" value={projectName} onChange={(e) => setProjectName(e.target.value)} />
