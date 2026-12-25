@@ -1,6 +1,7 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { newId } from "@/shared/lib/id";
 import { getLearningRepository } from "../data";
 import {
   belongsToBlock,
@@ -22,7 +23,6 @@ export const learningKeys = {
   all: ["learning"] as const,
   day: (date: string) => ["learning", "day", date] as const,
   notes: (date: string) => ["learning", "notes", date] as const,
-  range: (from: string, to: string) => ["learning", "range", from, to] as const,
 };
 
 export function useLearning() {
@@ -71,38 +71,44 @@ export function useStudyDoneBlocks(date: string, blockIds: string[]): ReadonlySe
   return done;
 }
 
-/** Lo aprendido en un rango de fechas, agrupado por día (para el calendario de Progreso). */
-export function useLearningBetween(from: string, to: string): Record<string, string[]> | undefined {
-  const { data } = useLearning();
-  const range = useQuery({
-    queryKey: learningKeys.range(from, to),
-    queryFn: async () => {
-      const repo = getLearningRepository();
-      const [logs, notes] = await Promise.all([repo.studyBetween(from, to), repo.notesBetween(from, to)]);
-      return { logs, notes };
-    },
-  });
-  if (!data || !range.data) return undefined;
-  const byDay: Record<string, string[]> = {};
-  const add = (date: string, text: string) => (byDay[date] ??= []).push(text);
-  for (const log of range.data.logs) {
-    const described = describeStudyLog(log, data);
-    if (described) add(log.date, log.target === "project" ? `Worked on ${described.title}` : `${described.title} (${described.context.replace("Topic · ", "")})`);
-  }
-  for (const note of range.data.notes) add(note.date, note.text);
-  return byDay;
-}
-
 /** Qué conceptos ya habías visto otros días, y cuándo fue la última vez. */
 export function useSeenItems(today: string): ReadonlyMap<string, string> | undefined {
   const { data } = useQuery({ queryKey: [...learningKeys.all, "seen"], queryFn: () => getLearningRepository().studyBetween("0000-01-01", "9999-12-31") });
   return data ? lastSeen(data, today) : undefined;
 }
 
+/** Marcar o desmarcar un concepto o un proyecto como hecho ese día. */
 export function useToggleStudy(date: string, blockId?: string) {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: ({ target, refId }: { target: StudyLog["target"]; refId: string }) => getLearningRepository().toggleStudy(date, target, refId, blockId),
+    mutationFn: ({ target, refId }: { target: StudyLog["target"]; refId: string }) => getLearningRepository().toggleStudy(date, target, refId, { blockId }),
+    onSuccess: () => client.invalidateQueries({ queryKey: learningKeys.all }),
+  });
+}
+
+/** Marcar una idea de un proyecto como hecha ese día (o desmarcarla). También queda tildada en Proyectos. */
+export function useToggleIdea(date: string, blockId?: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ projectId, taskId, done }: { projectId: string; taskId: string; done: boolean }) => {
+      const repo = getLearningRepository();
+      await repo.toggleStudy(date, "project", projectId, { blockId, taskId });
+      await repo.updateProjectTasks(projectId, (tasks) => tasks.map((t) => (t.id === taskId ? { ...t, done } : t)));
+    },
+    onSuccess: () => client.invalidateQueries({ queryKey: learningKeys.all }),
+  });
+}
+
+/** Anotar algo que hiciste en un proyecto y no estaba en sus ideas: queda ahí, ya hecho, y en el día. */
+export function useAddDoneIdea(date: string, blockId?: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ projectId, text }: { projectId: string; text: string }) => {
+      const repo = getLearningRepository();
+      const task = { id: newId(), text, done: true };
+      await repo.updateProjectTasks(projectId, (tasks) => [...tasks, task]);
+      await repo.toggleStudy(date, "project", projectId, { blockId, taskId: task.id });
+    },
     onSuccess: () => client.invalidateQueries({ queryKey: learningKeys.all }),
   });
 }
@@ -150,7 +156,7 @@ export function useLearningActions() {
     noteToConcept: useMutation({
       mutationFn: async ({ note, topicId }: { note: LearningNote; topicId: string }) => {
         const item = await repo().addItem(topicId, note.text, 2);
-        await repo().toggleStudy(note.date, "item", item.id, note.blockId);
+        await repo().toggleStudy(note.date, "item", item.id, { blockId: note.blockId });
         await repo().deleteNote(note.id);
         return item;
       },

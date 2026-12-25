@@ -1,135 +1,129 @@
 "use client";
 
-import Link from "next/link";
 import { useState } from "react";
-import { cn } from "@/shared/lib/cn";
-import { matches } from "@/shared/lib/text";
-import { Button, Icon, useToast } from "@/shared/ui";
-import { useLearning, useLearningActions, useSeenItems, useStudyDay, useToggleStudy, type StudyBlockRef } from "../application/use-learning";
-import { inProgress, sortItems, topicProgress, topicsIn, type LearningNote, type StudyLog, type TopicItem } from "../domain/learning";
-import { ConceptTag } from "./ConceptTag";
+import { Icon, useToast } from "@/shared/ui";
+import { useAddDoneIdea, useLearning, useLearningActions, useSeenItems, useStudyDay, useToggleIdea, useToggleStudy, type StudyBlockRef } from "../application/use-learning";
+import { searchStudy, type LearningNote, type StudyMatch } from "../domain/learning";
 import { OptionsSheet } from "./OptionsSheet";
+import { StudyBrowser } from "./StudyBrowser";
+import { ConceptPickRow, PickRow, type StudyPicker } from "./StudyRows";
+
+/** Cuántos resultados se muestran al buscar. */
+const MAX_RESULTS = 20;
 
 /**
- * Lo que hiciste hoy en el bloque de aprendizaje.
- * Se puede escribir libre (queda como nota del día, y si querés la pasás a un tema),
- * marcar rápido lo que tenés en curso o un proyecto, o buscar cualquier concepto de tus temas.
+ * Lo que hiciste hoy en el bloque de aprendizaje. Un solo campo sirve para buscar (ideas, proyectos y conceptos)
+ * y para anotar algo libre; abajo se puede buscar mirando los proyectos o los temas. Se marcan todas las que quieras.
  */
 export function StudyToday({ date, block }: { date: string; block?: StudyBlockRef }) {
   const { data } = useLearning();
   const day = useStudyDay(date, block);
+  const seen = useSeenItems(date);
   const toggle = useToggleStudy(date, block?.id);
+  const toggleIdea = useToggleIdea(date, block?.id);
+  const addDoneIdea = useAddDoneIdea(date, block?.id);
   const actions = useLearningActions();
   const toast = useToast();
-  const [text, setText] = useState("");
+  const [query, setQuery] = useState("");
   const [saving, setSaving] = useState<LearningNote | null>(null);
-  const [picking, setPicking] = useState(false);
-  // Para animar hacia dónde vas: al selector entra desde la derecha, al volver desde la izquierda.
-  const [returned, setReturned] = useState(false);
   if (!data || !day) return null;
 
-  if (picking) {
-    return (
-      <div className="animate-[step-forward_220ms_ease-out]">
-        <ConceptPicker
-          date={date}
-          block={block}
-          onDone={() => {
-            setPicking(false);
-            setReturned(true);
-          }}
-        />
-      </div>
-    );
-  }
+  const logs = day.entries.map((e) => e.log);
+  const whole = new Set(logs.filter((l) => !l.taskId).map((l) => l.refId));
+  const ideasToday = new Set(logs.flatMap((l) => (l.taskId ? [l.taskId] : [])));
+  const picker: StudyPicker = {
+    isPicked: (id) => whole.has(id),
+    ideasToday,
+    countIn: (projectId) => logs.filter((l) => l.refId === projectId).length,
+    toggleProject: (projectId) => toggle.mutate({ target: "project", refId: projectId }),
+    toggleIdea: (projectId, taskId) => toggleIdea.mutate({ projectId, taskId, done: !ideasToday.has(taskId) }),
+    addDoneIdea: (projectId, text) => addDoneIdea.mutate({ projectId, text }),
+    concept: (item) => ({
+      picked: whole.has(item.id),
+      seen: seen?.get(item.id),
+      onToggle: () => toggle.mutate({ target: "item", refId: item.id }),
+      onLearned: (learned) => actions.saveItem.mutate({ ...item, status: learned ? 2 : 1 }),
+    }),
+  };
 
-  const logged = new Set(day.entries.map((e) => `${e.log.target}:${e.log.refId}`));
-  const isLogged = (target: StudyLog["target"], id: string) => logged.has(`${target}:${id}`);
-  const doing = inProgress(data.topics, data.items).flatMap((g) => g.items.map((item) => ({ item, topic: g.topic })));
-  const nothingYet = day.entries.length === 0 && day.notes.length === 0;
-
+  const text = query.trim();
+  const found = searchStudy(text, data, ideasToday);
   const addNote = () => {
-    const value = text.trim();
-    if (!value) return;
-    actions.addNote.mutate({ date, text: value, ...(block ? { blockId: block.id } : {}) });
-    setText("");
+    if (!text) return;
+    actions.addNote.mutate({ date, text, ...(block ? { blockId: block.id } : {}) });
+    setQuery("");
+  };
+  const removeNote = (note: LearningNote) => {
+    actions.deleteNote.mutate(note.id);
+    toast.showUndo("Note deleted", () => actions.restore.mutate({ kind: "note", id: note.id }));
   };
 
   return (
-    <div className={cn("flex flex-col gap-4", returned && "animate-[step-back_220ms_ease-out]")}>
-      <form
-        className="flex flex-col gap-2"
-        onSubmit={(e) => {
-          e.preventDefault();
-          addNote();
-        }}
-      >
-        <label htmlFor="study-note" className="text-[15px] font-semibold">
-          What did you learn or do today?
-        </label>
-        <div className="flex gap-2">
-          <input
-            id="study-note"
-            value={text}
-            onChange={(e) => setText(e.target.value)}
-            placeholder="e.g. I understood how indexes work"
-            className="h-12 min-w-0 flex-1 rounded-xl border border-line bg-surface px-3 text-[15px]"
-          />
-          <Button type="submit" variant="primary" className="h-12" disabled={!text.trim()}>
-            Add
-          </Button>
-        </div>
-      </form>
-
-      {!nothingYet && (
-        <section className="flex flex-col gap-1.5" aria-label="What you did today">
-          <h3 className="text-[13px] font-bold tracking-wider text-muted uppercase">Today</h3>
-          <ul className="flex flex-col divide-y divide-line-soft rounded-xl bg-bg">
-            {day.entries.map((e) => (
-              <DoneRow key={e.log.id} title={e.title} context={e.context} onRemove={() => toggle.mutate({ target: e.log.target, refId: e.log.refId })} />
+    <div className="flex flex-col gap-4">
+      {(day.entries.length > 0 || day.notes.length > 0) && (
+        <section aria-label="What you did today" className="rounded-3xl bg-learn p-2 text-bg">
+          <ul className="flex flex-col">
+            {day.entries.map(({ log, title, context }) => (
+              <DoneRow
+                key={log.id}
+                title={title}
+                context={context.replace(/^(Topic|Project) · /, "")}
+                onRemove={() => (log.taskId ? picker.toggleIdea(log.refId, log.taskId) : toggle.mutate({ target: log.target, refId: log.refId }))}
+              />
             ))}
             {day.notes.map((note) => (
-              <DoneRow
-                key={note.id}
-                title={note.text}
-                context="Note"
-                action={data.topics.length > 0 ? { label: "Save to a topic", onClick: () => setSaving(note) } : undefined}
-                onRemove={() => {
-                  actions.deleteNote.mutate(note.id);
-                  toast.showUndo("Note deleted", () => actions.restore.mutate({ kind: "note", id: note.id }));
-                }}
-              />
+              <DoneRow key={note.id} title={note.text} context="Note" onSave={data.topics.length > 0 ? () => setSaving(note) : undefined} onRemove={() => removeNote(note)} />
             ))}
           </ul>
         </section>
       )}
 
-      {(doing.length > 0 || data.projects.length > 0) && (
-        <section className="flex flex-col gap-1.5" aria-label="Quick add">
-          <h3 className="text-[13px] font-bold tracking-wider text-muted uppercase">Quick add</h3>
-          <div className="flex flex-wrap gap-1.5">
-            {doing.map(({ item, topic }) => (
-              <QuickChip key={item.id} label={item.title} hint={topic.name} picked={isLogged("item", item.id)} onClick={() => toggle.mutate({ target: "item", refId: item.id })} />
-            ))}
-            {data.projects.map((p) => (
-              <QuickChip key={p.id} label={p.name} hint="Project" picked={isLogged("project", p.id)} onClick={() => toggle.mutate({ target: "project", refId: p.id })} />
-            ))}
-          </div>
-        </section>
-      )}
+      <form
+        className="relative"
+        onSubmit={(e) => {
+          e.preventDefault();
+          // Con resultados a la vista, Enter no anota: seguramente se estaba buscando.
+          if (found.length === 0) addNote();
+        }}
+      >
+        <Icon name="search" size={20} className="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-muted" />
+        <input
+          aria-label="What did you do today?"
+          placeholder="What did you do today?"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          className="h-14 w-full rounded-2xl bg-bg pr-12 pl-12 text-base placeholder:text-muted"
+        />
+        {query && (
+          <button
+            type="button"
+            aria-label="Clear"
+            onClick={() => setQuery("")}
+            className="absolute top-1.5 right-1 flex size-11 cursor-pointer items-center justify-center text-muted"
+          >
+            <Icon name="close" size={16} />
+          </button>
+        )}
+      </form>
 
-      {data.topics.length > 0 ? (
-        <Button variant="link" className="self-start" onClick={() => setPicking(true)}>
-          Choose another concept from my topics
-        </Button>
+      {text ? (
+        <div className="flex flex-col gap-1.5">
+          <ul aria-label="Results" className="flex flex-col gap-1.5">
+            {found.slice(0, MAX_RESULTS).map((match) => (
+              <Result key={matchId(match)} match={match} picker={picker} />
+            ))}
+          </ul>
+          <button
+            type="button"
+            onClick={addNote}
+            className="flex min-h-13 cursor-pointer items-center gap-3 rounded-2xl border-2 border-dashed border-learn px-3 text-left text-[15px] font-semibold text-learn transition-transform active:scale-[0.98]"
+          >
+            <Icon name="plus" size={20} strokeWidth={2.5} className="flex-none" />
+            <span className="min-w-0 break-words">Add “{text}”</span>
+          </button>
+        </div>
       ) : (
-        <p className="text-[13px] text-muted">
-          To check off concepts, create topics in{" "}
-          <Link href="/aprendizaje/temas" className="font-semibold text-accent">
-            Learning
-          </Link>
-          .
-        </p>
+        <StudyBrowser data={data} picker={picker} />
       )}
 
       <OptionsSheet
@@ -150,268 +144,37 @@ export function StudyToday({ date, block }: { date: string; block?: StudyBlockRe
   );
 }
 
-function DoneRow({ title, context, action, onRemove }: { title: string; context: string; action?: { label: string; onClick: () => void }; onRemove: () => void }) {
+const matchId = (match: StudyMatch) => (match.kind === "idea" ? match.task.id : match.kind === "project" ? match.project.id : match.item.id);
+
+function Result({ match, picker }: { match: StudyMatch; picker: StudyPicker }) {
+  if (match.kind === "item") return <ConceptPickRow item={match.item} hint={match.topic.name} {...picker.concept(match.item)} />;
+  const { project } = match;
+  if (match.kind === "project") return <PickRow title={project.name} hint="Project" picked={picker.isPicked(project.id)} onToggle={() => picker.toggleProject(project.id)} />;
+  return <PickRow title={match.task.text} hint={project.name} picked={picker.ideasToday.has(match.task.id)} onToggle={() => picker.toggleIdea(project.id, match.task.id)} />;
+}
+
+/** Algo ya marcado hoy, sobre el violeta de Aprendizaje. La cruz lo saca. */
+function DoneRow({ title, context, onSave, onRemove }: { title: string; context: string; onSave?: (() => void) | undefined; onRemove: () => void }) {
   return (
-    <li className="flex items-center gap-2 py-1 pr-1 pl-3">
-      <Icon name="check" size={16} strokeWidth={2.5} className="flex-none text-ok" />
-      <span className="flex min-w-0 flex-1 flex-col py-1">
-        <span className="text-sm font-semibold break-words">{title}</span>
-        <span className="text-xs text-muted">
+    <li className="flex items-center gap-3 pl-3">
+      <Icon name="check" size={18} strokeWidth={3} className="flex-none" />
+      <span className="flex min-w-0 flex-1 flex-col py-2">
+        <span className="text-[15px] leading-snug font-bold break-words">{title}</span>
+        <span className="text-[13px] font-medium">
           {context}
-          {action && (
+          {onSave && (
             <>
               {" · "}
-              <button type="button" onClick={action.onClick} className="cursor-pointer font-semibold text-accent">
-                {action.label}
+              <button type="button" onClick={onSave} className="cursor-pointer font-bold underline underline-offset-4">
+                Save to a topic
               </button>
             </>
           )}
         </span>
       </span>
-      <button type="button" aria-label={`Remove ${title} from today`} onClick={onRemove} className="flex size-11 flex-none cursor-pointer items-center justify-center text-muted">
+      <button type="button" aria-label={`Remove ${title} from today`} onClick={onRemove} className="flex size-11 flex-none cursor-pointer items-center justify-center">
         <Icon name="close" size={16} />
       </button>
-    </li>
-  );
-}
-
-function QuickChip({ label, hint, picked, onClick }: { label: string; hint: string; picked: boolean; onClick: () => void }) {
-  return (
-    <button
-      type="button"
-      aria-pressed={picked}
-      onClick={onClick}
-      className={cn(
-        "flex min-h-11 max-w-full cursor-pointer items-center gap-2 rounded-xl border px-3 py-1.5 text-left transition-[background-color,border-color,transform] duration-200 active:scale-95",
-        picked ? "border-ok bg-ok-soft" : "border-line bg-surface",
-      )}
-    >
-      {picked && <Icon name="check" size={14} strokeWidth={3} className="flex-none animate-[check-in_180ms_ease-out] text-ok" />}
-      <span className="flex min-w-0 flex-col leading-tight">
-        <span className="truncate text-sm font-semibold">{label}</span>
-        <span className="truncate text-[11px] text-muted">{hint}</span>
-      </span>
-    </button>
-  );
-}
-
-/**
- * Elegir conceptos de tus temas en pasos: categoría → tema → conceptos (podés marcar varios).
- * Si no usás categorías arranca en los temas. El buscador encuentra conceptos de cualquier tema.
- */
-function ConceptPicker({ date, block, onDone }: { date: string; block?: StudyBlockRef; onDone: () => void }) {
-  const { data } = useLearning();
-  const day = useStudyDay(date, block);
-  const toggle = useToggleStudy(date, block?.id);
-  const actions = useLearningActions();
-  const seen = useSeenItems(date);
-  // undefined = todavía no elegiste categoría; null = "Sin categoría".
-  const [categoryId, setCategoryId] = useState<string | null | undefined>(undefined);
-  const [topicId, setTopicId] = useState<string | null>(null);
-  const [query, setQuery] = useState("");
-  const [forward, setForward] = useState(true);
-  if (!data || !day) return null;
-
-  const logged = new Set(day.entries.filter((e) => e.log.target === "item").map((e) => e.log.refId));
-  const pickedIn = (topic: string) => data.items.filter((i) => i.topicId === topic && logged.has(i.id)).length;
-  const conceptsOf = (topic: string) => sortItems(data.items.filter((i) => i.topicId === topic));
-  const uncategorized = topicsIn(data.topics, null);
-  const usesCategories = data.categories.length > 0;
-  const groups = [
-    ...data.categories.map((c) => ({ id: c.id as string | null, name: c.name, topics: topicsIn(data.topics, c.id) })),
-    ...(uncategorized.length > 0 ? [{ id: null, name: "No category", topics: uncategorized }] : []),
-  ].filter((g) => g.topics.length > 0);
-
-  const topic = data.topics.find((t) => t.id === topicId);
-  const group = groups.find((g) => g.id === categoryId);
-  const step: "categories" | "topics" | "concepts" = topic ? "concepts" : usesCategories && categoryId === undefined ? "categories" : "topics";
-  const topicsShown = usesCategories ? (group?.topics ?? []) : uncategorized;
-  const q = query.trim();
-  const found = q ? data.items.filter((i) => matches(i.title, q)).slice(0, 30) : [];
-  const total = logged.size;
-  const row = (c: TopicItem, hint: string) => (
-    <ConceptRow
-      key={c.id}
-      item={c}
-      hint={hint}
-      seen={seen?.get(c.id)}
-      picked={logged.has(c.id)}
-      onToggle={() => toggle.mutate({ target: "item", refId: c.id })}
-      onLearned={(learned) => actions.saveItem.mutate({ ...c, status: learned ? 2 : 1 })}
-    />
-  );
-
-  const back = () => {
-    setForward(false);
-    if (topic) setTopicId(null);
-    else if (usesCategories && categoryId !== undefined) setCategoryId(undefined);
-    else onDone();
-  };
-  const go = (fn: () => void) => {
-    setForward(true);
-    fn();
-  };
-  const crumbs = [usesCategories && group ? group.name : null, topic?.name ?? null].filter(Boolean).join(" › ");
-
-  return (
-    <div className="flex flex-col gap-3">
-      <div className="flex items-center gap-1">
-        <button
-          type="button"
-          onClick={back}
-          aria-label={step === "categories" || (step === "topics" && !usesCategories) ? "Back to the block" : "Back"}
-          className="-ml-2 flex size-10 flex-none cursor-pointer items-center justify-center rounded-xl text-muted transition-colors hover:bg-line-soft hover:text-ink"
-        >
-          <Icon name="chevronLeft" size={20} />
-        </button>
-        <div className="flex min-w-0 flex-col">
-          <h3 className="text-[15px] font-semibold">Check off what you studied</h3>
-          {crumbs && <p className="truncate text-xs text-muted">{crumbs}</p>}
-        </div>
-      </div>
-      <label className="relative block">
-        <span className="sr-only">Search for a concept</span>
-        <Icon name="search" size={18} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
-        <input
-          type="search"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder="Search for a concept"
-          className="h-11 w-full rounded-xl border border-line bg-surface pl-10 pr-3 text-base text-ink placeholder:text-muted"
-        />
-      </label>
-
-      {q ? (
-        found.length === 0 ? (
-          <p className="py-2 text-sm text-muted">No concepts match “{query.trim()}”.</p>
-        ) : (
-          <ul className="flex flex-col gap-1.5">{found.map((c) => row(c, data.topics.find((t) => t.id === c.topicId)?.name ?? ""))}</ul>
-        )
-      ) : (
-        <>
-          <div
-            key={`${step}:${categoryId ?? ""}:${topicId ?? ""}`}
-            className={cn("flex flex-col gap-3", forward ? "animate-[step-forward_200ms_ease-out]" : "animate-[step-back_200ms_ease-out]")}
-          >
-            {step === "categories" && (
-              <>
-                <p className="text-[13px] font-semibold uppercase tracking-wide text-muted">Categories</p>
-                <ul className="flex flex-col gap-1.5">
-                  {groups.map((g) => {
-                    const picked = g.topics.reduce((n, t) => n + pickedIn(t.id), 0);
-                    return (
-                      <NavRow
-                        key={g.id ?? "none"}
-                        title={g.name}
-                        hint={`${g.topics.length} ${g.topics.length === 1 ? "topic" : "topics"}`}
-                        picked={picked}
-                        onClick={() => go(() => setCategoryId(g.id))}
-                      />
-                    );
-                  })}
-                </ul>
-              </>
-            )}
-
-            {step === "topics" && (
-              <ul className="flex flex-col gap-1.5">
-                {topicsShown.length === 0 && <p className="text-sm text-muted">No topics here yet.</p>}
-                {topicsShown.map((t) => {
-                  const { learned, total: n } = topicProgress(data.items.filter((i) => i.topicId === t.id));
-                  return (
-                    <NavRow
-                      key={t.id}
-                      title={t.name}
-                      hint={n === 0 ? "No concepts" : `${learned} of ${n} learned`}
-                      picked={pickedIn(t.id)}
-                      onClick={() => go(() => setTopicId(t.id))}
-                    />
-                  );
-                })}
-              </ul>
-            )}
-
-            {step === "concepts" && topic && (
-              <ul className="flex flex-col gap-1.5">
-                {conceptsOf(topic.id).length === 0 && <p className="text-sm text-muted">This topic has no concepts yet.</p>}
-                {conceptsOf(topic.id).map((c) => row(c, ""))}
-              </ul>
-            )}
-          </div>
-        </>
-      )}
-
-      <Button variant={total > 0 ? "primary" : "secondary"} onClick={onDone} className="mt-1">
-        {total === 0 ? "Done" : `Done · ${total} checked`}
-      </Button>
-    </div>
-  );
-}
-
-/** Fila que lleva al siguiente paso (categoría o tema), con cuántos marcaste adentro. */
-function NavRow({ title, hint, picked, onClick }: { title: string; hint: string; picked: number; onClick: () => void }) {
-  return (
-    <li>
-      <button
-        type="button"
-        onClick={onClick}
-        className="flex min-h-14 w-full cursor-pointer items-center gap-3 rounded-xl border border-line bg-surface px-3 py-2 text-left transition-[background-color,transform] duration-150 hover:bg-line-soft active:scale-[0.98]"
-      >
-        <span className="flex min-w-0 flex-1 flex-col">
-          <span className="truncate text-[15px] font-semibold">{title}</span>
-          <span className="text-xs text-muted">{hint}</span>
-        </span>
-        {picked > 0 && <span className="animate-[check-in_180ms_ease-out] rounded-full bg-ok-soft px-2 py-0.5 text-xs font-semibold text-ok">{picked} today</span>}
-        <Icon name="chevronRight" size={18} className="flex-none text-muted" />
-      </button>
-    </li>
-  );
-}
-
-/** Concepto para marcar o desmarcar como estudiado hoy; marcado, se puede dar por aprendido ahí mismo. */
-function ConceptRow({
-  item,
-  hint,
-  seen,
-  picked,
-  onToggle,
-  onLearned,
-}: {
-  item: TopicItem;
-  hint: string;
-  seen: string | undefined;
-  picked: boolean;
-  onToggle: () => void;
-  onLearned: (learned: boolean) => void;
-}) {
-  const learned = item.status === 2;
-  return (
-    <li className={cn("flex flex-col rounded-xl border transition-colors duration-200", picked ? "border-ok bg-ok-soft" : "border-line bg-surface")}>
-      <button type="button" aria-pressed={picked} onClick={onToggle} className="flex min-h-12 w-full cursor-pointer items-center gap-3 px-3 py-2 text-left active:scale-[0.98]">
-        <span
-          className={cn(
-            "flex size-6 flex-none items-center justify-center rounded-md border-2 transition-colors duration-200",
-            picked ? "border-ok bg-ok text-white" : "border-line",
-          )}
-        >
-          {picked && <Icon name="check" size={14} strokeWidth={3} className="animate-[check-in_180ms_ease-out]" />}
-        </span>
-        <span className="flex min-w-0 flex-1 flex-col">
-          <span className="text-sm font-medium">{item.title}</span>
-          {hint && <span className="text-xs text-muted">{hint}</span>}
-        </span>
-        <ConceptTag status={item.status} seen={seen} />
-      </button>
-      {picked && (
-        <button
-          type="button"
-          aria-pressed={learned}
-          onClick={() => onLearned(!learned)}
-          className="min-h-10 cursor-pointer self-start px-12 pb-1 text-left text-xs font-semibold text-accent"
-        >
-          {learned ? "I'm still learning it" : "I've learned it"}
-        </button>
-      )}
     </li>
   );
 }

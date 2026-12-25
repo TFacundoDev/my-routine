@@ -52,11 +52,11 @@ describe("aprendizaje del día (local)", () => {
     const repo = new LocalLearningRepository();
     const topic = await repo.addTopic("Docker");
     const item = await repo.addItem(topic.id, "Volúmenes");
-    await repo.toggleStudy("2026-12-21", "item", item.id, "manana");
-    await repo.toggleStudy("2026-12-21", "item", item.id, "tarde");
+    await repo.toggleStudy("2026-12-21", "item", item.id, { blockId: "manana" });
+    await repo.toggleStudy("2026-12-21", "item", item.id, { blockId: "tarde" });
     expect((await repo.studyDay("2026-12-21")).map((l) => l.blockId).sort()).toEqual(["manana", "tarde"]);
     // Desmarcar en uno no toca el otro.
-    await repo.toggleStudy("2026-12-21", "item", item.id, "manana");
+    await repo.toggleStudy("2026-12-21", "item", item.id, { blockId: "manana" });
     expect((await repo.studyDay("2026-12-21")).map((l) => l.blockId)).toEqual(["tarde"]);
   });
 });
