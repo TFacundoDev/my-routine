@@ -6,7 +6,8 @@ import { Button, Fab, Icon, Sheet } from "@/shared/ui";
 import { useLearning } from "../application/use-learning";
 import { LearningCaptureForm } from "./LearningCaptureForm";
 import { LegacyInbox } from "./LegacyInbox";
-import { ConceptRow, TopicsFolder } from "./TopicsFolder";
+import { ConceptRow } from "./ConceptList";
+import { TopicsFolder } from "./TopicsFolder";
 import { TopicSheet } from "./TopicSheet";
 import { TopicsMap } from "./TopicsMap";
 

@@ -4,7 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { getMealChoiceRepository, getOwnMealRepository } from "../data";
 import { hasChoice, proteinForDay, type Meal, type MealPick } from "../domain/meals";
 
-export const nutritionKeys = {
+const nutritionKeys = {
   all: ["nutrition"] as const,
   day: (date: string) => ["nutrition", "day", date] as const,
   own: (meal: Meal) => ["nutrition", "own", meal] as const,

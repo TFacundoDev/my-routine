@@ -4,8 +4,16 @@
  * - Archivos estáticos de Next (con hash en el nombre): caché primero.
  * Los datos no pasan por acá: viven en IndexedDB.
  */
-const CACHE = "my-routine-v3";
+const CACHE = "my-routine-v4";
 const SHELL = ["/hoy", "/gym", "/comida", "/idiomas", "/aprendizaje/temas", "/aprendizaje/proyectos", "/progreso", "/ajustes"];
+
+/** Guarda una copia para usar sin conexión. Solo respuestas buenas: si no, un error del servidor quedaría guardado como si fuera la app. */
+function keep(event, response) {
+  if (!response.ok) return response;
+  const copy = response.clone();
+  event.waitUntil(caches.open(CACHE).then((cache) => cache.put(event.request, copy)).catch(() => undefined));
+  return response;
+}
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -35,11 +43,7 @@ self.addEventListener("fetch", (event) => {
   if (request.mode === "navigate") {
     event.respondWith(
       fetch(request)
-        .then((response) => {
-          const copy = response.clone();
-          caches.open(CACHE).then((cache) => cache.put(request, copy));
-          return response;
-        })
+        .then((response) => keep(event, response))
         .catch(() => caches.match(request).then((cached) => cached || caches.match("/hoy"))),
     );
     return;
@@ -50,11 +54,7 @@ self.addEventListener("fetch", (event) => {
       caches.match(request).then(
         (cached) =>
           cached ||
-          fetch(request).then((response) => {
-            const copy = response.clone();
-            caches.open(CACHE).then((cache) => cache.put(request, copy));
-            return response;
-          }),
+          fetch(request).then((response) => keep(event, response)),
       ),
     );
   }

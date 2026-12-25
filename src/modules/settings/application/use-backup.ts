@@ -6,7 +6,7 @@ import { readMeta, writeMeta } from "@/shared/infrastructure/meta";
 import { todayKey } from "@/shared/lib/dates";
 import { useSettings } from "./use-settings";
 
-export const backupKeys = {
+const backupKeys = {
   lastBackupAt: ["meta", "lastBackupAt"] as const,
   snoozedOn: ["meta", "backupSnoozedOn"] as const,
 };

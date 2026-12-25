@@ -2,7 +2,7 @@ import { z } from "zod";
 import { blockKindSchema, mealSlotSchema } from "@/modules/settings";
 import { baseEntitySchema } from "@/shared/domain/entity";
 
-export const extraBlockSchema = z.object({
+const extraBlockSchema = z.object({
   id: z.string().min(1),
   time: z.string().regex(/^\d{1,2}:\d{2}$/),
   end: z
@@ -19,7 +19,7 @@ export const extraBlockSchema = z.object({
 export type ExtraBlock = z.infer<typeof extraBlockSchema>;
 
 /** Resumen guardado del día: Progreso lo lee sin tener que recalcular cada día. */
-export const daySummarySchema = z.object({
+const daySummarySchema = z.object({
   done: z.number().int().min(0),
   total: z.number().int().min(0),
   ranKm: z.number().min(0),

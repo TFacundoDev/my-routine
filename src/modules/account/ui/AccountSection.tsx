@@ -1,5 +1,6 @@
 "use client";
 
+import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { env } from "@/shared/config/env";
 import { Button, useConfirm, useToast } from "@/shared/ui";
@@ -21,6 +22,7 @@ function Account() {
   const status = useSyncStatus();
   const confirm = useConfirm();
   const toast = useToast();
+  const queryClient = useQueryClient();
   const [busy, setBusy] = useState(false);
   const [, force] = useState(0);
   useEffect(() => {
@@ -70,7 +72,7 @@ function Account() {
               tone: "neutral",
             });
             if (!ok) return;
-            await signOut();
+            await signOut(queryClient);
             toast.show({ message: "Signed out" });
           }}
         >

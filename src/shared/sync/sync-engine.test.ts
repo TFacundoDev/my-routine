@@ -1,9 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { createBackup, restoreBackup } from "../infrastructure/backup";
 import { AppDatabase, setDbForTesting, type StoredRecord } from "../infrastructure/db";
 import { MERGE_FIELDS, mergeFields } from "./field-merge";
 import { NATURAL_KEYS } from "./natural-keys";
-import type { PullResult, PushResult, SyncApi, SyncChange } from "./sync-api";
-import { clearLocalData, SyncEngine } from "./sync-engine";
+import { OfflineError, type PullResult, type PushResult, type SyncApi, type SyncChange } from "./sync-api";
+import { BATCH, clearLocalData, SyncEngine } from "./sync-engine";
 
 /** Servidor de mentira con las mismas reglas que la API: gana el último modificado y las claves naturales. */
 class FakeServer implements SyncApi {
@@ -185,7 +186,7 @@ describe("sincronización", () => {
   it("sin conexión, los cambios quedan pendientes y se suben después", async () => {
     const a = device(server);
     await a.engine.prepare();
-    const push = vi.spyOn(server, "push").mockRejectedValueOnce(new (await import("./sync-api")).OfflineError("sin red"));
+    const push = vi.spyOn(server, "push").mockRejectedValueOnce(new OfflineError("sin red"));
     await a.db.words.put(word("w1", "latency", "2026-11-29T10:00:00.000Z"));
     await a.engine.syncNow();
     expect(await a.engine.countPending()).toBe(1);
@@ -279,5 +280,81 @@ describe("sincronización", () => {
     await phone.engine.syncNow();
     await pc.engine.syncNow();
     expect((await pc.db.dayLogs.get("d1"))?.doneBlockIds).toEqual(["b1"]);
+  });
+
+  it("si se corta internet en la primera bajada, no se da por lista y la próxima vez baja todo", async () => {
+    await server.push([{ type: "words", record: word("w1", "throughput", "2026-11-01T10:00:00.000Z") }]);
+    const b = device(server);
+    const realPull = server.pull.bind(server);
+    let calls = 0;
+    // La primera consulta (¿hay datos?) responde; la bajada se corta.
+    const pull = vi.spyOn(server, "pull").mockImplementation((since, limit) => (++calls === 1 ? realPull(since, limit) : Promise.reject(new OfflineError("sin red"))));
+    await expect(b.engine.prepare()).rejects.toBeInstanceOf(OfflineError);
+
+    pull.mockRestore();
+    expect(await b.engine.prepare()).toBe(true);
+    expect((await b.db.words.toArray()).map((w) => w.id)).toEqual(["w1"]);
+  });
+
+  it("al volver a entrar sin recargar la app, un cambio se sube solo", async () => {
+    const first = device(server);
+    await first.engine.prepare();
+    first.engine.stop();
+    const second = new SyncEngine({ db: first.db, api: server, userId: "u1", onRemoteChanges: () => {}, debounceMs: 5 });
+    await second.prepare();
+    await first.db.words.put(word("w1", "latency", "2026-11-29T10:00:00.000Z"));
+    await vi.waitFor(() => expect(server.rows.has("words:w1")).toBe(true));
+    second.stop();
+  });
+
+  it("lo rechazado no traba al resto, aunque ocupe un envío entero", async () => {
+    const a = device(server);
+    await a.engine.prepare();
+    server.unknownTypes.add("words");
+    const at = "2026-12-16T10:00:00.000Z";
+    await a.db.words.bulkPut(Array.from({ length: BATCH + 5 }, (_, i) => word(`w${i}`, "x", at)));
+    await a.db.projects.put({ id: "p1", name: "Juntada", position: 0, createdAt: at, updatedAt: at, deletedAt: null });
+    await a.engine.syncNow();
+    expect(server.rows.has("projects:p1")).toBe(true);
+    expect(await a.engine.countPending()).toBe(BATCH + 5);
+  });
+
+  it("parte los envíos pesados para no pasarse del máximo de la API", async () => {
+    const a = device(server);
+    await a.engine.prepare();
+    const at = "2026-12-16T10:00:00.000Z";
+    await a.db.words.bulkPut(Array.from({ length: 6 }, (_, i) => word(`w${i}`, "x".repeat(400_000), at)));
+    const push = vi.spyOn(server, "push");
+    await a.engine.syncNow();
+    for (const [changes] of push.mock.calls) expect(JSON.stringify(changes).length).toBeLessThan(2_000_000);
+    expect(await a.engine.countPending()).toBe(0);
+  });
+
+  it("restaurar un respaldo viejo llega a los otros dispositivos, incluso lo que ya no está", async () => {
+    const a = device(server);
+    const b = device(server);
+    await a.engine.prepare();
+    await b.engine.prepare();
+    setDbForTesting(a.db);
+    const day = (over: Partial<StoredRecord>): StoredRecord => ({ id: "33333333-3333-4333-8333-333333333333", date: "2026-11-30", doneBlockIds: ["x"], createdAt: "2026-11-30T08:00:00.000Z", updatedAt: "2026-11-30T08:00:00.000Z", deletedAt: null, ...over });
+    await a.db.words.put(word("11111111-1111-4111-8111-111111111111", "como estaba", "2026-11-29T10:00:00.000Z"));
+    await a.db.dayLogs.put(day({}));
+    const backup = await createBackup();
+    await a.db.words.put(word("11111111-1111-4111-8111-111111111111", "cambiada", "2026-11-30T10:00:00.000Z"));
+    await a.db.words.put(word("22222222-2222-4222-8222-222222222222", "agregada después", "2026-11-30T10:00:00.000Z"));
+    const later = "2026-11-30T12:00:00.000Z";
+    await a.db.dayLogs.put(day({ doneBlockIds: ["x", "y"], updatedAt: later, fieldsUpdatedAt: { doneBlockIds: later } }));
+    await a.engine.syncNow();
+    await b.engine.syncNow();
+
+    await restoreBackup(JSON.parse(JSON.stringify(backup)));
+    await a.engine.syncNow();
+    await b.engine.syncNow();
+
+    for (const { db } of [a, b]) {
+      expect(await db.words.get("11111111-1111-4111-8111-111111111111")).toMatchObject({ word: "como estaba" });
+      expect((await db.words.toArray()).filter((w) => w.deletedAt === null)).toHaveLength(1);
+      expect(await db.dayLogs.get("33333333-3333-4333-8333-333333333333")).toMatchObject({ doneBlockIds: ["x"] });
+    }
   });
 });

@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { newId } from "@/shared/lib/id";
+import { whenSaved } from "@/shared/query/when-saved";
 import { Button, ChipGroup, Icon, TextField, useToast } from "@/shared/ui";
 import { useLearning, useLearningActions } from "../application/use-learning";
 
@@ -34,7 +35,7 @@ export function LearningCaptureForm({ onBack, onDone, defaultTarget = "topic" }:
     const project = chosenProject ?? (await actions.addProject.mutateAsync(projectName.trim()));
     const id = newId();
     await actions.updateProjectTasks.mutateAsync({ id: project.id, updater: (tasks) => [...tasks, { id, text: value, done: false }] });
-    toast.showUndo(`Idea added to ${project.name}`, () => actions.updateProjectTasks.mutate({ id: project.id, updater: (tasks) => tasks.filter((t) => t.id !== id) }));
+    return { project, id };
   };
 
   return (
@@ -43,13 +44,16 @@ export function LearningCaptureForm({ onBack, onDone, defaultTarget = "topic" }:
       onSubmit={(e) => {
         e.preventDefault();
         if (!valid) return;
-        if (asIdea) void addIdea();
-        else if (asConcept && chosenTopic) {
-          void actions.addItem
-            .mutateAsync({ topicId: chosenTopic.id, title: value })
-            .then((created) => toast.showUndo(`“${value}” added to ${chosenTopic.name}`, () => actions.deleteItem.mutate(created.id)));
+        if (asIdea) {
+          whenSaved(addIdea(), ({ project, id }) =>
+            toast.showUndo(`Idea added to ${project.name}`, () => actions.updateProjectTasks.mutate({ id: project.id, updater: (tasks) => tasks.filter((t) => t.id !== id) })),
+          );
+        } else if (asConcept && chosenTopic) {
+          whenSaved(actions.addItem.mutateAsync({ topicId: chosenTopic.id, title: value }), (created) =>
+            toast.showUndo(`“${value}” added to ${chosenTopic.name}`, () => actions.deleteItem.mutate(created.id)),
+          );
         } else {
-          void actions.addTopic.mutateAsync({ name: value }).then((created) => toast.showUndo(`New topic: ${value}`, () => actions.deleteTopic.mutate(created.id)));
+          whenSaved(actions.addTopic.mutateAsync({ name: value }), (created) => toast.showUndo(`New topic: ${value}`, () => actions.deleteTopic.mutate(created.id)));
         }
         onDone();
       }}

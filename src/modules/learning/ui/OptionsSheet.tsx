@@ -3,7 +3,7 @@
 import { Sheet } from "@/shared/ui";
 import { cn } from "@/shared/lib/cn";
 
-export interface SheetOption {
+interface SheetOption {
   label: string;
   hint?: string;
   danger?: boolean;

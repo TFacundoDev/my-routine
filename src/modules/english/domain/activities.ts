@@ -3,7 +3,7 @@ import { baseEntitySchema } from "@/shared/domain/entity";
 import type { EnglishSession } from "./english";
 import { textInEnglish } from "./legacy-texts";
 
-export const activityCategorySchema = z.enum(["listening", "speaking", "writing", "vocabulary"]);
+const activityCategorySchema = z.enum(["listening", "speaking", "writing", "vocabulary"]);
 export type ActivityCategory = z.infer<typeof activityCategorySchema>;
 
 /** Actividad de práctica. Se puede crear, editar o quitar desde Ajustes → Inglés. */

@@ -5,7 +5,7 @@ import { Button, Icon, Sheet } from "@/shared/ui";
 import { useLearningActions } from "../application/use-learning";
 import { sortItems, type ItemStatus, type Topic, type TopicItem } from "../domain/learning";
 import { StatusMark } from "./StatusDot";
-import { ConceptRow } from "./TopicsFolder";
+import { ConceptRow } from "./ConceptList";
 
 const LEGEND: Array<{ status: ItemStatus; label: string }> = [
   { status: 0, label: "To learn" },

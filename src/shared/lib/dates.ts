@@ -15,17 +15,27 @@ const MONTHS = [
 
 const pad = (n: number) => String(n).padStart(2, "0");
 
-export function toDateKey(date: Date): DateKey {
+function toDateKey(date: Date): DateKey {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}
+
+/** El día, en hora local, de un momento guardado como ISO (que va en UTC: a la noche ya es "mañana"). */
+export function dayOf(iso: string): DateKey {
+  return toDateKey(new Date(iso));
 }
 
 export function todayKey(now: Date = new Date()): DateKey {
   return toDateKey(now);
 }
 
-export function parseDateKey(key: DateKey): Date {
+function parseDateKey(key: DateKey): Date {
   const [y, m, d] = key.split("-").map(Number);
   return new Date(y ?? 1970, (m ?? 1) - 1, d ?? 1);
+}
+
+/** Si el día está en el rango, incluidos los extremos. */
+export function isBetween(day: DateKey, from: DateKey, to: DateKey): boolean {
+  return day >= from && day <= to;
 }
 
 export function addDays(key: DateKey, days: number): DateKey {

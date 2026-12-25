@@ -4,11 +4,11 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createEntity, touch } from "@/shared/domain/entity";
 import { addDays, isWeekend, weekdayIndex } from "@/shared/lib/dates";
 import { getRoutineRepository, getWorkoutRepository } from "../data";
-import { findExercise, planForWeekday, type DayPlan, type ExerciseDef } from "../domain/plan";
+import { planForWeekday, type DayPlan, type ExerciseDef } from "../domain/plan";
 import { isExerciseComplete, type SetLog } from "../domain/workout";
 import { strengthSeries, type StrengthSeries } from "../domain/strength";
 
-export const gymKeys = {
+const gymKeys = {
   all: ["gym"] as const,
   day: (date: string) => ["gym", "day", date] as const,
   swaps: () => ["gym", "swaps"] as const,
@@ -153,7 +153,7 @@ export function useWorkoutSummary(date: string): WorkoutSummary | null {
   };
 }
 
-export function useSetsBetween(from: string, to: string) {
+function useSetsBetween(from: string, to: string) {
   return useQuery({ queryKey: gymKeys.range(from, to), queryFn: () => getWorkoutRepository().setsBetween(from, to) });
 }
 
@@ -177,4 +177,3 @@ export function useStrengthHistory(weekStarts: string[]): StrengthSeries[] | und
 }
 
 export type { StrengthSeries };
-export { findExercise };

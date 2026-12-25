@@ -3,7 +3,7 @@
 import { useSyncExternalStore } from "react";
 
 /** true si la pantalla cumple la media query. Se actualiza al cambiar el tamaño. */
-export function useMediaQuery(query: string): boolean {
+function useMediaQuery(query: string): boolean {
   return useSyncExternalStore(
     (onChange) => {
       const list = window.matchMedia(query);

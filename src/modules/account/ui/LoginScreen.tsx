@@ -164,7 +164,8 @@ export function LoginScreen() {
                   type="email"
                   autoComplete="email"
                   required
-                  placeholder="Mail"
+                  aria-label="Email"
+                  placeholder="Email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   className={inputClass}
@@ -176,6 +177,7 @@ export function LoginScreen() {
                       inputMode="numeric"
                       autoComplete="one-time-code"
                       required
+                      aria-label="Code from the email"
                       placeholder="Code from the email"
                       value={code}
                       onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))}
@@ -186,6 +188,7 @@ export function LoginScreen() {
                       autoComplete="new-password"
                       required
                       minLength={6}
+                      aria-label="New password"
                       placeholder="New password (6 or more)"
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
@@ -226,12 +229,13 @@ export function LoginScreen() {
                   void submit();
                 }}
               >
-                <input type="email" autoComplete="email" required placeholder="Mail" value={email} onChange={(e) => setEmail(e.target.value)} className={inputClass} />
+                <input type="email" autoComplete="email" required aria-label="Email" placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} className={inputClass} />
                 <input
                   type="password"
                   autoComplete={mode === "signIn" ? "current-password" : "new-password"}
                   required
                   minLength={6}
+                  aria-label="Password"
                   placeholder={mode === "signIn" ? "Password" : "Password (6 or more)"}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}

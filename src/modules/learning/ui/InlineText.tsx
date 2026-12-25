@@ -55,6 +55,8 @@ export function InlineText({ value, label, onSave, onDelete, className, children
         onKeyDown={(e) => {
           if (e.key === "Enter") e.currentTarget.blur();
           if (e.key === "Escape") {
+            // Cancela lo escrito, sin cerrar también la ventana donde está el campo.
+            e.preventDefault();
             e.currentTarget.value = value;
             e.currentTarget.blur();
           }

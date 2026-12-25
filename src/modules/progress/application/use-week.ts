@@ -10,7 +10,7 @@ import { addDays, weekDays } from "@/shared/lib/dates";
 import { getBodyWeightRepository } from "../data";
 import type { WeekStats } from "../domain/progress";
 
-export const progressKeys = {
+const progressKeys = {
   weights: (from: string, to: string) => ["progress", "weights", from, to] as const,
 };
 

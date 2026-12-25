@@ -26,7 +26,7 @@ const ACTIVITY_FACTOR: Record<BodyProfile["activity"], number> = { sedentary: 1.
 const GOAL_CALORIES: Record<BodyProfile["goal"], number> = { gain: 300, maintain: 0, lose: -400 };
 const PROTEIN_PER_KG: Record<BodyProfile["goal"], number> = { gain: 2, maintain: 1.8, lose: 1.8 };
 
-export function ageFrom(birthYear: number, today: Date = new Date()): number {
+function ageFrom(birthYear: number, today: Date = new Date()): number {
   return today.getFullYear() - birthYear;
 }
 

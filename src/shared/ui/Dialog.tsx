@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useId, useRef, type ReactNode } from "react";
+import { useId, useRef, type ReactNode } from "react";
 import { Icon } from "./Icon";
+import { useModalLayer } from "./use-modal-layer";
 import { usePresence } from "./use-presence";
 import { cn } from "@/shared/lib/cn";
 
@@ -23,26 +24,7 @@ interface DialogProps {
 export function Dialog({ open, onClose, title, subtitle, actions, children }: DialogProps) {
   const titleId = useId();
   const panelRef = useRef<HTMLDivElement>(null);
-  const onCloseRef = useRef(onClose);
-  useEffect(() => {
-    onCloseRef.current = onClose;
-  });
-
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onCloseRef.current();
-    };
-    document.addEventListener("keydown", onKey);
-    // Mientras está abierta, la pantalla de atrás no se mueve.
-    const previous = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    panelRef.current?.querySelector<HTMLElement>("[data-autofocus]")?.focus();
-    return () => {
-      document.removeEventListener("keydown", onKey);
-      document.body.style.overflow = previous;
-    };
-  }, [open]);
+  useModalLayer(panelRef, { open, onClose, initialFocus: (panel) => panel.querySelector<HTMLElement>("[data-autofocus]") });
 
   const { mounted, closing } = usePresence(open);
   if (!mounted) return null;

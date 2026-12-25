@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { whenSaved } from "@/shared/query/when-saved";
 import { Icon, useToast } from "@/shared/ui";
 import { useLearningActions } from "../application/use-learning";
 import type { InboxItem, Topic } from "../domain/learning";
@@ -17,13 +18,13 @@ export function LegacyInbox({ inbox, topics }: { inbox: InboxItem[]; topics: Top
   if (inbox.length === 0) return null;
 
   const assign = (item: InboxItem, topic: Topic) => {
-    void actions.addItem.mutateAsync({ topicId: topic.id, title: item.title }).then(() => {
+    whenSaved(actions.addItem.mutateAsync({ topicId: topic.id, title: item.title }), () => {
       actions.deleteInbox.mutate(item.id);
       toast.show({ message: `“${item.title}” moved to ${topic.name}` });
     });
   };
   const makeTopic = (item: InboxItem) => {
-    void actions.addTopic.mutateAsync({ name: item.title }).then(() => {
+    whenSaved(actions.addTopic.mutateAsync({ name: item.title }), () => {
       actions.deleteInbox.mutate(item.id);
       toast.show({ message: `New topic: ${item.title}` });
     });

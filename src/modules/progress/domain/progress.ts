@@ -25,7 +25,7 @@ export function formatNumber(value: number): string {
 }
 
 /** Meta de peso corporal para ganar músculo de a poco. */
-export const WEEKLY_WEIGHT_GOAL_KG = 0.2;
+const WEEKLY_WEIGHT_GOAL_KG = 0.2;
 
 const signed = (kg: number) => `${kg > 0 ? "+" : kg < 0 ? "−" : ""}${formatNumber(Math.abs(Math.round(kg * 10) / 10))} kg`;
 

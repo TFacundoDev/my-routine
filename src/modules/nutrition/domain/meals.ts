@@ -2,7 +2,7 @@ import { z } from "zod";
 import { baseEntitySchema } from "@/shared/domain/entity";
 import { plain } from "@/shared/lib/text";
 
-export const mealSchema = z.enum(["breakfast", "lunch", "snack", "dinner", "dessert"]);
+const mealSchema = z.enum(["breakfast", "lunch", "snack", "dinner", "dessert"]);
 export type Meal = z.infer<typeof mealSchema>;
 
 /** Alimentos que se pueden ocultar desde Ajustes ("no como esto"). */
@@ -20,7 +20,7 @@ export const FOODS = [
   { key: "beef", label: "Beef" },
   { key: "legumes", label: "Beans & lentils" },
 ] as const;
-export type FoodKey = (typeof FOODS)[number]["key"];
+type FoodKey = (typeof FOODS)[number]["key"];
 
 export interface MealOption {
   key: string;
@@ -177,7 +177,7 @@ export function findMeal(meal: Meal): MealDef {
   return MEALS.find((m) => m.meal === meal) ?? MEALS[0]!;
 }
 
-export function findOption(key: string | null): MealOption | undefined {
+function findOption(key: string | null): MealOption | undefined {
   if (!key) return undefined;
   for (const m of MEALS) {
     const found = m.options.find((o) => o.key === key);

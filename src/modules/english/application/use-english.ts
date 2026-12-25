@@ -1,11 +1,12 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { dayOf, isBetween } from "@/shared/lib/dates";
 import { getEnglishRepository } from "../data";
 import { englishDay, type Activity, type ActivityDraft, type EnglishDay } from "../domain/activities";
 import { minutesOn, type NewWord, type Word } from "../domain/english";
 
-export const englishKeys = {
+const englishKeys = {
   all: ["english"] as const,
   sessions: (from: string, to: string) => ["english", "sessions", from, to] as const,
   words: () => ["english", "words"] as const,
@@ -13,7 +14,7 @@ export const englishKeys = {
 };
 
 /** Todas las actividades, incluidas las quitadas (sirven para nombrar lo ya hecho). */
-export function useAllActivities() {
+function useAllActivities() {
   return useQuery({ queryKey: englishKeys.activities(), queryFn: () => getEnglishRepository().activities() });
 }
 
@@ -75,7 +76,7 @@ export function useWords() {
 /** Palabras nuevas creadas dentro del rango (para el resumen semanal). */
 export function useNewWordsBetween(from: string, to: string): number | undefined {
   const { data } = useWords();
-  return data?.filter((w) => w.createdAt.slice(0, 10) >= from && w.createdAt.slice(0, 10) <= to).length;
+  return data?.filter((w) => isBetween(dayOf(w.createdAt), from, to)).length;
 }
 
 export function useWordMutations() {

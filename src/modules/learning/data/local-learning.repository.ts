@@ -19,7 +19,7 @@ import {
   type Topic,
   type TopicItem,
 } from "../domain/learning";
-import { sortItems } from "../domain/learning";
+import { belongsToBlock, sortItems } from "../domain/learning";
 import type { LearningRepository, LearningSnapshot, RestorableKind, StudyRef } from "./learning.repository";
 
 const TABLE_BY_KIND: Record<RestorableKind, TableName> = {
@@ -151,11 +151,11 @@ export class LocalLearningRepository implements LearningRepository {
     return logs.sort((a, b) => a.createdAt.localeCompare(b.createdAt));
   }
 
-  async toggleStudy(date: string, target: StudyLog["target"], refId: string, { blockId, taskId }: StudyRef = {}): Promise<void> {
+  async toggleStudy(date: string, target: StudyLog["target"], refId: string, { block, taskId }: StudyRef = {}): Promise<void> {
     // Cada bloque tiene lo suyo: el mismo concepto en dos bloques del día son dos registros.
-    const existing = (await this.logs.where("date", date)).find((l) => l.target === target && l.refId === refId && l.blockId === blockId && l.taskId === taskId);
+    const existing = (await this.logs.where("date", date)).find((l) => l.target === target && l.refId === refId && l.taskId === taskId && (block ? belongsToBlock(l, block.id, block.first) : !l.blockId));
     if (existing) await this.logs.put(softDelete(existing));
-    else await this.logs.put(createEntity<StudyLog>({ date, target, refId, ...(taskId ? { taskId } : {}), ...(blockId ? { blockId } : {}) }));
+    else await this.logs.put(createEntity<StudyLog>({ date, target, refId, ...(taskId ? { taskId } : {}), ...(block ? { blockId: block.id } : {}) }));
   }
 
   async notesOn(date: string): Promise<LearningNote[]> {

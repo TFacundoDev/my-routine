@@ -1,8 +1,10 @@
 "use client";
 
 import { useState } from "react";
+import { whenSaved } from "@/shared/query/when-saved";
 import { Icon, useToast } from "@/shared/ui";
-import { useAddDoneIdea, useLearning, useLearningActions, useSeenItems, useStudyDay, useToggleIdea, useToggleStudy, type StudyBlockRef } from "../application/use-learning";
+import { useAddDoneIdea, useLearning, useLearningActions, useSeenItems, useStudyDay, useToggleIdea, useToggleStudy } from "../application/use-learning";
+import type { StudyBlockRef } from "../data/learning.repository";
 import { searchStudy, type LearningNote, type StudyMatch } from "../domain/learning";
 import { OptionsSheet } from "./OptionsSheet";
 import { StudyBrowser } from "./StudyBrowser";
@@ -19,9 +21,9 @@ export function StudyToday({ date, block }: { date: string; block?: StudyBlockRe
   const { data } = useLearning();
   const day = useStudyDay(date, block);
   const seen = useSeenItems(date);
-  const toggle = useToggleStudy(date, block?.id);
-  const toggleIdea = useToggleIdea(date, block?.id);
-  const addDoneIdea = useAddDoneIdea(date, block?.id);
+  const toggle = useToggleStudy(date, block);
+  const toggleIdea = useToggleIdea(date, block);
+  const addDoneIdea = useAddDoneIdea(date, block);
   const actions = useLearningActions();
   const toast = useToast();
   const [query, setQuery] = useState("");
@@ -135,7 +137,7 @@ export function StudyToday({ date, block }: { date: string; block?: StudyBlockRe
             ? data.topics.map((t) => ({
                 label: t.name,
                 hint: "It will be a learned concept in that topic.",
-                onSelect: () => void actions.noteToConcept.mutateAsync({ note: saving, topicId: t.id }).then(() => toast.show({ message: `Saved to ${t.name}` })),
+                onSelect: () => whenSaved(actions.noteToConcept.mutateAsync({ note: saving, topicId: t.id }), () => toast.show({ message: `Saved to ${t.name}` })),
               }))
             : []
         }
