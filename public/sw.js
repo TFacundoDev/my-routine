@@ -4,8 +4,8 @@
  * - Archivos estáticos de Next (con hash en el nombre): caché primero.
  * Los datos no pasan por acá: viven en IndexedDB.
  */
-const CACHE = "my-routine-v2";
-const SHELL = ["/hoy", "/gym", "/comida", "/aprender/ingles", "/aprender/programacion", "/progreso", "/ajustes"];
+const CACHE = "my-routine-v3";
+const SHELL = ["/hoy", "/gym", "/comida", "/idiomas", "/aprendizaje/temas", "/aprendizaje/proyectos", "/progreso", "/ajustes"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(

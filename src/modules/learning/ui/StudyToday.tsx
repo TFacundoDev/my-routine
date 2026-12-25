@@ -124,8 +124,8 @@ export function StudyToday({ date, block }: { date: string; block?: StudyBlockRe
       ) : (
         <p className="text-[13px] text-muted">
           Para marcar conceptos, creá temas en{" "}
-          <Link href="/aprender/programacion" className="font-semibold text-accent">
-            Aprender
+          <Link href="/aprendizaje/temas" className="font-semibold text-accent">
+            Aprendizaje
           </Link>
           .
         </p>

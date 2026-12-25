@@ -25,7 +25,7 @@ export const CATEGORIES: Array<{ value: ActivityCategory; label: string }> = [
   { value: "listening", label: "Escuchar" },
   { value: "speaking", label: "Hablar" },
   { value: "writing", label: "Escribir" },
-  { value: "vocabulary", label: "Vocabulario" },
+  { value: "vocabulary", label: "Palabras" },
 ];
 
 /** Actividades sugeridas: no se cargan solas, solo si el usuario las pide. */

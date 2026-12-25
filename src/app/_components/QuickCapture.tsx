@@ -9,7 +9,7 @@ type Step = "choose" | "word" | "learning" | "idea";
 
 /**
  * Botón "+" de Hoy: anotar rápido una palabra de inglés o algo para aprender
- * (un tema nuevo o un concepto dentro de un tema), sin ir a Aprender.
+ * (un tema nuevo o un concepto dentro de un tema), sin salir de Hoy.
  */
 export function QuickCapture() {
   const [step, setStep] = useState<Step | null>(null);

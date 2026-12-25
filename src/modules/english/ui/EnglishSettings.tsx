@@ -7,7 +7,7 @@ import { CATEGORIES, type Activity, type ActivityCategory } from "../domain/acti
 
 /**
  * Ajustes → Inglés: editar las actividades de práctica.
- * Las palabras se anotan, editan y borran en Aprender → Mis palabras.
+ * Las palabras se anotan, editan y borran en Idiomas → Mis palabras.
  */
 export function EnglishSettings() {
   return (
@@ -40,7 +40,7 @@ function ActivitiesEditor() {
         <h3 id="english-activities" className="text-[15px] font-semibold">
           Actividades de práctica
         </h3>
-        <p className="text-[13px] text-muted">Las que aparecen en Aprender → Inglés. Tocá una para editarla.</p>
+        <p className="text-[13px] text-muted">Las que aparecen en Idiomas. Tocá una para editarla.</p>
       </div>
       <ChipGroup
         label="Tipo de práctica"

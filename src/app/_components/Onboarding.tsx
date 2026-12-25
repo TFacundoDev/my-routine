@@ -92,8 +92,8 @@ const STEPS: Step[] = [
     explain: (
       <Points
         items={[
-          "Armá tus actividades de práctica (escuchar, hablar y vocabulario), cada una con sus minutos.",
-          "En Aprender → Inglés las marcás cuando las hacés y se suman los minutos del día.",
+          "Armá tus actividades de práctica (escuchar, hablar, escribir y palabras), cada una con sus minutos.",
+          "Las marcás desde Hoy o en Idiomas cuando las hacés y se suman los minutos del día.",
           "También podés anotar palabras nuevas y repasarlas con tarjetas.",
         ]}
       />
@@ -108,7 +108,7 @@ const STEPS: Step[] = [
         items={[
           "Temas: lo que querés aprender, dividido en conceptos (por ejemplo, Docker → imágenes, volúmenes…). Podés agruparlos en categorías.",
           "Proyectos: en lo que vas trabajando.",
-          "Todo esto después se edita en Aprender → Programación.",
+          "Todo esto después se edita en Aprendizaje.",
           "En Hoy, el bloque de Aprendizaje te deja anotar qué estudiaste o qué proyecto avanzaste ese día.",
         ]}
       />
