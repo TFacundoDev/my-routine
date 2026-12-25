@@ -1,41 +1,32 @@
 "use client";
 
 import { useState } from "react";
-import { Button, ChipGroup, Sheet, useConfirm, useToast } from "@/shared/ui";
+import { Button, ChipGroup, useConfirm, useToast } from "@/shared/ui";
 import { useWordMutations, useWords } from "../application/use-english";
 import { wordStatus, type Word, type WordStatus } from "../domain/english";
-import { CompleteWords } from "./CompleteWords";
-import { WordItem } from "./WordItem";
 import { WordSheet } from "./WordSheet";
 
-/** Tres listas: las que te falta completar, las que estás practicando (son las del juego) y las aprendidas. */
-export type WordFilter = WordStatus;
-
-const FILTERS: Array<{ value: WordFilter; label: string; empty: string }> = [
-  { value: "pending", label: "Incompletas", empty: "Nada para completar. Anotá una palabra arriba." },
-  { value: "review", label: "Practicando", empty: "Cuando completes la traducción y tu oración, la palabra pasa acá y entra al juego." },
-  { value: "learned", label: "Aprendidas", empty: "Todavía no aprendiste ninguna." },
+const FILTERS: Array<{ value: WordStatus; label: string }> = [
+  { value: "pending", label: "Incompletas" },
+  { value: "review", label: "Practicando" },
+  { value: "learned", label: "Aprendidas" },
 ];
 
-interface WordsPanelProps {
-  filter: WordFilter;
-  onFilterChange: (filter: WordFilter) => void;
-  onAdd: (text: string) => void;
-}
-
-/** Vocabulario propio: anotar, completar y editar. El juego está en Practicar. */
-export function WordsPanel({ filter, onFilterChange, onAdd }: WordsPanelProps) {
+/** Tus palabras, como en un diccionario: la palabra y su traducción en un renglón. Tocar una la edita. */
+export function WordsPanel({ onComplete }: { onComplete: () => void }) {
   const { data: words = [] } = useWords();
   const { save, remove, restore } = useWordMutations();
   const toast = useToast();
   const confirm = useConfirm();
   const [editing, setEditing] = useState<Word | null>(null);
-  const [draft, setDraft] = useState("");
-  const [completing, setCompleting] = useState(false);
+  const [picked, setPicked] = useState<WordStatus | null>(null);
 
-  const counts: Record<WordFilter, number> = { pending: 0, review: 0, learned: 0 };
+  const counts: Record<WordStatus, number> = { pending: 0, review: 0, learned: 0 };
   for (const w of words) counts[wordStatus(w)]++;
+  // Sin elegir: lo que falta completar, si hay algo.
+  const filter = picked ?? (counts.pending > 0 ? "pending" : "review");
   const filtered = words.filter((w) => wordStatus(w) === filter);
+  if (words.length === 0) return null;
 
   const deleteWord = async (w: Word) => {
     if (!(await confirm({ title: `¿Borrar «${w.word}»?`, message: "Se borra de tus palabras.", confirmLabel: "Borrar" }))) return;
@@ -43,51 +34,28 @@ export function WordsPanel({ filter, onFilterChange, onAdd }: WordsPanelProps) {
     setEditing(null);
     toast.showUndo(`«${w.word}» borrada`, () => restore.mutate(w.id));
   };
-  return (
-    <div className="flex flex-col gap-2">
-      <form
-        className="flex gap-2"
-        onSubmit={(e) => {
-          e.preventDefault();
-          if (!draft.trim()) return;
-          onAdd(draft);
-          setDraft("");
-        }}
-      >
-        <input
-          aria-label="Palabra nueva"
-          value={draft}
-          onChange={(e) => setDraft(e.target.value)}
-          placeholder="Anotá una palabra, ej. bottleneck"
-          autoCapitalize="none"
-          className="h-12 min-w-0 flex-1 rounded-xl border border-line bg-surface px-3.5 text-base"
-        />
-        <Button type="submit" variant="primary" className="h-12" disabled={!draft.trim()}>
-          Anotar
-        </Button>
-      </form>
 
-      <ChipGroup
-        label="Filtrar palabras"
-        compact
-        className="mt-1"
-        value={filter}
-        onChange={onFilterChange}
-        options={FILTERS.map((f) => ({ value: f.value, label: `${f.label} ${counts[f.value]}` }))}
-      />
-      {filter === "pending" && counts.pending > 0 && (
-        <Button variant="secondary" onClick={() => setCompleting(true)}>
-          Completar varias con Claude
-        </Button>
+  return (
+    <section aria-label="Mis palabras" className="flex flex-col gap-2.5">
+      <ChipGroup label="Filtrar palabras" compact value={filter} onChange={setPicked} options={FILTERS.map((f) => ({ value: f.value, label: `${f.label} ${counts[f.value]}` }))} />
+      {filtered.length > 0 && (
+        <ul className="flex flex-col divide-y divide-line-soft rounded-2xl bg-surface px-4">
+          {filtered.map((w) => (
+            <li key={w.id}>
+              <button
+                type="button"
+                aria-haspopup="dialog"
+                onClick={() => setEditing(w)}
+                className="flex min-h-13 w-full cursor-pointer items-baseline justify-between gap-4 py-3.5 text-left"
+              >
+                <span className="min-w-0 text-base font-semibold break-words">{w.word}</span>
+                <span className="min-w-0 truncate text-sm text-muted">{w.translation}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
       )}
-      {filtered.length === 0 ? (
-        <p className="px-0.5 py-3 text-sm text-muted">{FILTERS.find((f) => f.value === filter)?.empty}</p>
-      ) : (
-        filtered.map((w) => <WordItem key={w.id} word={w} onOpen={() => setEditing(w)} />)
-      )}
-      <Sheet open={completing} onClose={() => setCompleting(false)} title="Completar con Claude">
-        {completing && <CompleteWords words={words.filter((w) => wordStatus(w) === "pending")} onDone={() => setCompleting(false)} />}
-      </Sheet>
+      {filter === "pending" && filtered.length > 0 && <Button onClick={onComplete}>Completar con Claude</Button>}
       <WordSheet
         word={editing}
         onClose={() => setEditing(null)}
@@ -100,6 +68,6 @@ export function WordsPanel({ filter, onFilterChange, onAdd }: WordsPanelProps) {
         }}
         onDelete={deleteWord}
       />
-    </div>
+    </section>
   );
 }

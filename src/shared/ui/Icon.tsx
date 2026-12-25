@@ -27,6 +27,10 @@ const paths = {
   run: "M13 4.5a1.5 1.5 0 1 0 3 0 1.5 1.5 0 0 0-3 0|M7 21l3-6 3 2v4|M10 15l1-5 4 3 3-1|M11 10L8 11l-2 3",
   grip: "M9 6h.01M15 6h.01M9 12h.01M15 12h.01M9 18h.01M15 18h.01",
   search: "M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14z|M20 20l-4-4",
+  headphones: "M4 15v-3a8 8 0 0 1 16 0v3|M4 14h3v6H5.5A1.5 1.5 0 0 1 4 18.5z|M20 14h-3v6h1.5a1.5 1.5 0 0 0 1.5-1.5z",
+  mic: "M12 3a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3z|M5 11a7 7 0 0 0 14 0M12 18v3",
+  cards: "M4 8h11v12H4z|M8 8V4h12v12h-5",
+  play: "M7 4.5v15l12-7.5z",
 } as const;
 
 export type IconName = keyof typeof paths;

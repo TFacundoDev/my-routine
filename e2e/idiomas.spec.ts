@@ -6,8 +6,7 @@ const word = (text: string, changes: Record<string, unknown> = {}) =>
 test("elegir hasta 6 palabras y repetirlas 4 veces cada una", async ({ page, start }) => {
   await start({ words: ["deploy", "thread", "branch", "stack", "queue", "cache", "although"].map((w) => word(w)) });
   await page.goto("/idiomas");
-  await page.getByRole("button", { name: "Anotar o jugar" }).click();
-  await page.getByRole("button", { name: /^Elegir 6 y repetirlas/ }).click();
+  await page.getByRole("button", { name: "Repetir 6" }).click();
   await expect(page.getByRole("dialog").getByRole("button", { pressed: false }).and(page.locator("[aria-pressed]"))).toBeDisabled();
   await page.getByRole("button", { name: "Empezar con 6 palabras" }).click();
 
@@ -22,12 +21,28 @@ test("elegir hasta 6 palabras y repetirlas 4 veces cada una", async ({ page, sta
 test("completar varias palabras pegando la respuesta de Claude", async ({ page, start }) => {
   await start({ words: [word("whereas", { translation: "", sentence: "" }), word("nevertheless", { translation: "", sentence: "" })] });
   await page.goto("/idiomas");
-  const tab = page.getByRole("tab", { name: /^Mis palabras/ });
-  if (await page.getByRole("tablist", { name: "Secciones de inglés" }).isVisible()) await tab.click();
-  await page.getByRole("button", { name: "Completar varias con Claude" }).click();
+  await page.getByRole("region", { name: "Mazo de palabras" }).getByRole("button", { name: "Completar con Claude" }).click();
   await page.getByRole("button", { name: "Copiar pedido (2)" }).click();
   await page.getByLabel("Respuesta de Claude").fill("whereas | mientras que | I use Node whereas he uses .NET.\nnevertheless | sin embargo | Nevertheless, we shipped.");
   await page.getByRole("button", { name: "Guardar (2)" }).click();
   await expect(page.getByText("2 palabras completadas")).toBeVisible();
   await expect(page.getByText("Practicando 2")).toBeVisible();
+});
+
+test("un tipo de práctica queda en verde al marcar una de sus actividades", async ({ page, start }) => {
+  await start({ englishActivities: [entity({ key: "a", category: "listening", title: "Podcast", minutes: 15, how: "", why: "", position: 0 })] });
+  await page.goto("/idiomas");
+  await page.getByRole("button", { name: "Escuchar", exact: true }).click();
+  await page.getByLabel("Marcar Podcast").click();
+  await expect(page.getByRole("button", { name: "Escuchar, hecho hoy" })).toBeVisible();
+  await expect(page.getByRole("progressbar", { name: "Minutos de inglés de hoy" })).toHaveAttribute("aria-valuenow", "15");
+});
+
+test("anotar una palabra desde el botón +", async ({ page, start }) => {
+  await start();
+  await page.goto("/idiomas");
+  await page.getByRole("button", { name: "Anotar una palabra" }).last().click();
+  await page.getByLabel("Palabra o frase en inglés").fill("throughput");
+  await page.getByRole("button", { name: "Anotar", exact: true }).click();
+  await expect(page.getByRole("button", { name: "throughput" })).toBeVisible();
 });

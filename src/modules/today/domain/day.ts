@@ -142,8 +142,6 @@ export interface BlockProgress {
   value: number;
   max: number;
   unit: string;
-  /** Lo que falta además del número, si hay algo. */
-  note: string | null;
   complete: boolean;
 }
 

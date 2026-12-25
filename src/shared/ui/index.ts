@@ -11,6 +11,7 @@ export { BareInput, TextAreaField, TextField } from "./fields";
 export { Icon, type IconName } from "./Icon";
 export { PageHeader } from "./PageHeader";
 export { ProgressBar } from "./ProgressBar";
+export { ProgressRing } from "./ProgressRing";
 export { Sheet } from "./Sheet";
 export { Dialog } from "./Dialog";
 export { Switch } from "./Switch";

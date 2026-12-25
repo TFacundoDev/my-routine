@@ -10,10 +10,12 @@ interface SheetProps {
   onClose: () => void;
   title: string;
   children: ReactNode;
+  /** Al abrir, ir directo al primer campo. Apagado, no salta el teclado en el celular (para ventanas que son más de mirar). */
+  focusField?: boolean;
 }
 
 /** Panel que sube desde abajo. Se cierra con Escape, tocando afuera o con la X. */
-export function Sheet({ open, onClose, title, children }: SheetProps) {
+export function Sheet({ open, onClose, title, children, focusField = true }: SheetProps) {
   const titleId = useId();
   const panelRef = useRef<HTMLDivElement>(null);
 
@@ -32,9 +34,9 @@ export function Sheet({ open, onClose, title, children }: SheetProps) {
     document.addEventListener("keydown", onKey);
     // Foco inicial solo al abrir: el primer campo si hay, si no el primer botón.
     const panel = panelRef.current;
-    (panel?.querySelector<HTMLElement>("input, textarea") ?? panel?.querySelector<HTMLElement>("button"))?.focus();
+    ((focusField ? panel?.querySelector<HTMLElement>("input, textarea") : null) ?? panel?.querySelector<HTMLElement>("button"))?.focus();
     return () => document.removeEventListener("keydown", onKey);
-  }, [open]);
+  }, [open, focusField]);
 
   const { mounted, closing } = usePresence(open);
   if (!mounted) return null;

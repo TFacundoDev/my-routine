@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
-import { categoryLabel, useEnglishDay } from "@/modules/english";
+import { useEnglishDay } from "@/modules/english";
 import { useWorkoutProgress } from "@/modules/gym";
 import { useStudyDoneBlocks } from "@/modules/learning";
 import { hasChoice, useMealChoices } from "@/modules/nutrition";
@@ -52,11 +52,10 @@ export function useDayPlan(now: Date): DayPlan | undefined {
 
   const progressFor = (kind: BlockKind): BlockProgress | null => {
     if (kind === "english" && english) {
-      const note = english.missing.length > 0 ? `Falta: ${english.missing.map(categoryLabel).join(", ").toLowerCase()}` : null;
-      return { value: Math.min(english.minutes, english.goal), max: english.goal, unit: "min", note, complete: english.complete };
+      return { value: Math.min(english.minutes, english.goal), max: english.goal, unit: "min", complete: english.complete };
     }
     if (kind === "gym" && workout) {
-      return { value: workout.done, max: workout.total, unit: "ejercicios", note: null, complete: workout.total > 0 && workout.done >= workout.total };
+      return { value: workout.done, max: workout.total, unit: "ejercicios", complete: workout.total > 0 && workout.done >= workout.total };
     }
     return null;
   };

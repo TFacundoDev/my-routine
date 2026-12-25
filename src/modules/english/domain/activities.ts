@@ -43,7 +43,7 @@ export const DEFAULT_ACTIVITIES: ActivityDraft[] = [
   { key: "write-words", category: "writing", title: "Oraciones con mis palabras", minutes: 10, how: "Elegí 6 palabras de Mis palabras y escribí una oración nueva con cada una.", why: "usar las palabras, no solo reconocerlas" },
   { key: "write-chat", category: "writing", title: "Chat escrito con una IA", minutes: 15, how: "Elegí un tema y conversá por escrito solo en inglés. Pedí que marque tus errores al final.", why: "escribir rápido, como en un trabajo" },
   { key: "complete-words", category: "vocabulary", title: "Completar mis palabras", minutes: 10, how: "En Mis palabras → Incompletas: traducí cada palabra y escribí una oración tuya.", why: "que las palabras se queden" },
-  { key: "practice-words", category: "vocabulary", title: "Practicar mis palabras", minutes: 10, how: "Tocá el botón de abajo a la derecha y elegí Flashcards.", why: "no olvidar lo que ya anotaste" },
+  { key: "practice-words", category: "vocabulary", title: "Practicar mis palabras", minutes: 10, how: "En Idiomas, tocá Jugar en el mazo.", why: "no olvidar lo que ya anotaste" },
   { key: "interview-phrases", category: "vocabulary", title: "Frases útiles", minutes: 10, how: "Aprendé 3 frases que te sirvan: para presentarte, para el trabajo o para viajar.", why: "tener respuestas listas" },
 ];
 
@@ -90,8 +90,4 @@ export function englishDay(
     doneKeys: new Set(sessions.map((s) => s.activityKey)),
     done: [...byKey.values()],
   };
-}
-
-export function categoryLabel(category: ActivityCategory): string {
-  return CATEGORIES.find((c) => c.value === category)?.label ?? category;
 }

@@ -1,103 +1,105 @@
 "use client";
 
-import Link from "next/link";
 import { useState } from "react";
 import { useToday } from "@/shared/hooks/use-today";
 import { useSettings } from "@/modules/settings";
 import { cn } from "@/shared/lib/cn";
-import { Button, CheckButton, ChipGroup, Disclosure, useToast } from "@/shared/ui";
+import { Button, CheckButton, Icon, type IconName } from "@/shared/ui";
 import { useActivities, useActivityMutations, useEnglishDay, useToggleEnglish } from "../application/use-english";
-import { CATEGORIES, DEFAULT_ACTIVITIES, type ActivityCategory } from "../domain/activities";
+import { CATEGORIES, DEFAULT_ACTIVITIES, type Activity, type ActivityCategory } from "../domain/activities";
 
-/** Actividades para practicar, filtradas por tipo. El tipo ya hecho hoy lleva una marca. */
-export function ActivitiesPanel() {
+const ICONS: Record<ActivityCategory, IconName> = { listening: "headphones", speaking: "mic", writing: "edit", vocabulary: "cards" };
+
+/**
+ * Los tipos de práctica como botones: el que ya hiciste hoy queda en verde. Tocar uno muestra sus actividades.
+ * Dentro del bloque de Hoy (`inset`) arranca abierto en lo primero que falta; en Idiomas, cerrado.
+ */
+export function ActivitiesPanel({ inset = false }: { inset?: boolean }) {
   const date = useToday();
-  const toast = useToast();
   const { data: settings } = useSettings();
-  const goal = settings?.goals.englishMinutes ?? 60;
-  const day = useEnglishDay(date, goal);
-  const doneCategories = day?.doneCategories ?? new Set<ActivityCategory>();
+  const day = useEnglishDay(date, settings?.goals.englishMinutes ?? 60);
   const toggleEnglish = useToggleEnglish();
-  const activities = useActivities() ?? [];
   const { addSuggested } = useActivityMutations();
-  const [picked, setCategory] = useState<ActivityCategory | null>(null);
-  // Arranca en lo primero que falta hoy y ahí se queda: marcar algo no cambia de tipo.
+  const activities = useActivities() ?? [];
+  // undefined = todavía no se eligió nada.
+  const [picked, setPicked] = useState<ActivityCategory | null | undefined>(undefined);
+  // Lo que faltaba al abrir: marcar algo no cambia de tipo.
   const [first, setFirst] = useState<ActivityCategory | null>(null);
-  if (first === null && day) setFirst(day.missing[0] ?? "speaking");
-  const category = picked ?? first ?? "speaking";
-  const [open, setOpen] = useState<string | null>(null);
+  if (inset && first === null && day) setFirst(day.missing[0] ?? "speaking");
+  const open = picked === undefined ? first : picked;
+  const shown = activities.filter((a) => a.category === open);
 
   return (
-    <div className="flex flex-col gap-2">
-      <ChipGroup
-        label="Tipo de práctica"
-        compact
-        value={category}
-        onChange={(c) => {
-          setCategory(c);
-          setOpen(null);
-        }}
-        options={CATEGORIES.map((c) => ({ value: c.value, label: doneCategories.has(c.value) ? `${c.label} ✓` : c.label }))}
-      />
-      {activities.filter((a) => a.category === category).length === 0 && (
-        <p className="px-0.5 py-3 text-sm text-muted">
-          {activities.length === 0 ? "Todavía no tenés actividades para practicar." : "No tenés actividades de este tipo."}{" "}
-          <Link href="/ajustes#english" className="font-semibold text-accent">
-            Agregalas en Ajustes
-          </Link>
-          {DEFAULT_ACTIVITIES.some((a) => a.category === category) && (
-            <Button variant="link" className="mt-1 block" onClick={() => addSuggested.mutate(category)}>
-              Agregar las sugeridas de este tipo
-            </Button>
-          )}
-        </p>
-      )}
-      {activities
-        .filter((a) => a.category === category)
-        .map((activity) => {
-          const done = day?.doneKeys.has(activity.key) ?? false;
+    <div className="flex flex-col gap-3">
+      <div role="group" aria-label="Tipos de práctica" className="grid grid-cols-4 gap-2">
+        {CATEGORIES.map(({ value, label }) => {
+          const done = day?.doneCategories.has(value) ?? false;
+          const active = open === value;
           return (
-            <Disclosure
-              key={activity.key}
-              open={open === activity.key}
-              onToggle={() => setOpen((k) => (k === activity.key ? null : activity.key))}
-              leading={
-                <CheckButton
-                  checked={done}
-                  label={`${done ? "Desmarcar" : "Marcar"} ${activity.title}`}
-                  onToggle={() =>
-                    toggleEnglish.mutate(
-                      {
-                        date,
-                        activityKey: activity.key,
-                        minutes: activity.minutes,
-                        done: !done,
-                      },
-                      {
-                        onSuccess: () =>
-                          toast.show({
-                            message: done ? `Quitado: ${activity.title}` : `+${activity.minutes} min de inglés`,
-                          }),
-                      },
-                    )
-                  }
-                />
-              }
-              header={
-                <span className="flex items-center justify-between gap-2.5">
-                  <span className={cn("text-[15px] font-semibold", done && "text-muted line-through")}>{activity.title}</span>
-                  <span className="whitespace-nowrap text-[13px] font-medium text-muted">{activity.minutes} min</span>
-                </span>
-              }
+            <button
+              key={value}
+              type="button"
+              aria-expanded={active}
+              aria-label={done ? `${label}, hecho hoy` : label}
+              onClick={() => setPicked(active ? null : value)}
+              className={cn(
+                "relative flex min-h-22 cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border-2 transition-colors",
+                done ? "bg-ok-soft text-ok-ink" : inset ? "bg-bg text-ink" : "bg-surface text-ink",
+                active ? "border-ink" : "border-transparent",
+              )}
             >
-              <div className="flex flex-col gap-2">
-                {activity.how && <p className="text-sm">{activity.how}</p>}
-                {activity.why && <p className="rounded-xl bg-accent-soft px-2.5 py-2 text-[13px] text-accent-ink">Para qué: {activity.why}</p>}
-                {!activity.how && !activity.why && <p className="text-sm text-muted">Sin descripción.</p>}
-              </div>
-            </Disclosure>
+              <Icon name={ICONS[value]} size={26} />
+              <span className="text-[13px] font-semibold">{label}</span>
+              {done && (
+                <span className="absolute top-1.5 right-1.5 flex size-5 items-center justify-center rounded-full bg-ok text-white">
+                  <Icon name="check" size={12} strokeWidth={3.5} />
+                </span>
+              )}
+            </button>
           );
         })}
+      </div>
+
+      {open && (
+        <div key={open} className={cn("flex animate-[fade-in_160ms_ease-out] flex-col gap-1 rounded-2xl p-1.5", inset ? "bg-bg" : "bg-surface")}>
+          {shown.map((activity) => (
+            <ActivityRow
+              key={activity.key}
+              activity={activity}
+              done={day?.doneKeys.has(activity.key) ?? false}
+              onToggle={(done) => toggleEnglish.mutate({ date, activityKey: activity.key, minutes: activity.minutes, done })}
+            />
+          ))}
+          {shown.length === 0 && DEFAULT_ACTIVITIES.some((a) => a.category === open) && (
+            <Button className="m-1.5" onClick={() => addSuggested.mutate(open)}>
+              Agregar actividades sugeridas
+            </Button>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** Una actividad: la casilla la marca; tocar el nombre muestra cómo se hace. */
+function ActivityRow({ activity, done, onToggle }: { activity: Activity; done: boolean; onToggle: (done: boolean) => void }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="flex flex-col">
+      <div className="flex items-center gap-3 p-1.5">
+        <CheckButton checked={done} label={`${done ? "Desmarcar" : "Marcar"} ${activity.title}`} onToggle={() => onToggle(!done)} />
+        <button
+          type="button"
+          aria-expanded={open}
+          disabled={!activity.how}
+          onClick={() => setOpen((o) => !o)}
+          className="flex min-h-11 min-w-0 flex-1 cursor-pointer items-center gap-3 text-left disabled:cursor-default"
+        >
+          <span className={cn("min-w-0 flex-1 text-[15px] font-semibold", done && "text-muted")}>{activity.title}</span>
+          <span className="flex-none text-[13px] text-muted tabular-nums">{activity.minutes} min</span>
+        </button>
+      </div>
+      {open && <p className="animate-[fade-in_160ms_ease-out] pr-3 pb-3 pl-15.5 text-sm text-muted">{activity.how}</p>}
     </div>
   );
 }

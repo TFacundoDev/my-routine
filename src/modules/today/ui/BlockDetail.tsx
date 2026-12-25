@@ -65,7 +65,6 @@ export function BlockDetail({ block, date, done, skipped, current, progress, ton
                   {progress.value}/{progress.max} {progress.unit}
                 </span>
               </div>
-              {progress.note && <p className="text-[13px] text-muted">{progress.note}</p>}
               {!progress.complete && <p className="text-[13px] font-semibold text-accent">Se marca solo cuando completás lo que falta.</p>}
             </section>
           )}
@@ -93,7 +92,7 @@ export function BlockDetail({ block, date, done, skipped, current, progress, ton
 }
 
 function Content({ block, date, km, firstStudyId, onClose }: { block: PlannedBlock; date: string; km: string | null; firstStudyId: string | null; onClose: () => void }) {
-  if (block.kind === "english") return <ActivitiesPanel />;
+  if (block.kind === "english") return <ActivitiesPanel inset />;
   if (block.kind === "gym") return <WorkoutToday date={date} />;
   if (block.kind === "meal" && block.meal) return <MealOptions date={date} meal={block.meal} onDone={onClose} />;
   if (block.kind === "study") return <StudyToday date={date} block={{ id: block.id, first: block.id === firstStudyId }} />;

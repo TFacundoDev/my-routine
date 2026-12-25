@@ -5,17 +5,11 @@ import { useWordMutations, useWords } from "../application/use-english";
 import { drillCards, practiceQueue, type Word } from "../domain/english";
 import { PracticeGame } from "./PracticeGame";
 
-/** Cuántas palabras hay para jugar (las que estás practicando). */
-export function usePlayableWords(): number {
-  const { data: words = [] } = useWords();
-  return practiceQueue(words, Infinity).length;
-}
-
 /** Qué se juega: una ronda común, o unas pocas palabras elegidas repetidas muchas veces. */
 export type GameMode = { kind: "normal" } | { kind: "drill"; ids: string[] };
 
 /**
- * Juego de flashcards con las palabras que estás practicando. Se abre desde el botón de abajo a la derecha.
+ * Juego de flashcards con las palabras que estás practicando. Se abre desde el mazo.
  * La ronda se arma al empezar: responder no cambia las tarjetas que vienen.
  */
 export function WordGame({ mode, onClose }: { mode: GameMode | null; onClose: () => void }) {
