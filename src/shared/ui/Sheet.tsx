@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useId, useRef, type ReactNode } from "react";
+import { useId, useRef, type ReactNode } from "react";
 import { Icon } from "./Icon";
+import { useModalLayer } from "./use-modal-layer";
 import { usePresence } from "./use-presence";
 import { useKeyboardInset } from "@/shared/hooks/use-keyboard-inset";
 import { cn } from "@/shared/lib/cn";
@@ -20,24 +21,11 @@ export function Sheet({ open, onClose, title, children, focusField = true }: She
   const titleId = useId();
   const panelRef = useRef<HTMLDivElement>(null);
 
-  // onClose suele ser una función nueva en cada render: se guarda en un ref para que
-  // escribir en un campo no vuelva a disparar el efecto y le robe el foco.
-  const onCloseRef = useRef(onClose);
-  useEffect(() => {
-    onCloseRef.current = onClose;
+  useModalLayer(panelRef, {
+    open,
+    onClose,
+    initialFocus: (panel) => (focusField ? panel.querySelector<HTMLElement>("input, textarea") : null) ?? panel.querySelector<HTMLElement>("button"),
   });
-
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onCloseRef.current();
-    };
-    document.addEventListener("keydown", onKey);
-    // Foco inicial solo al abrir: el primer campo si hay, si no el primer botón.
-    const panel = panelRef.current;
-    ((focusField ? panel?.querySelector<HTMLElement>("input, textarea") : null) ?? panel?.querySelector<HTMLElement>("button"))?.focus();
-    return () => document.removeEventListener("keydown", onKey);
-  }, [open, focusField]);
 
   const { mounted, closing } = usePresence(open);
   const keyboard = useKeyboardInset();

@@ -1,6 +1,7 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { dayOf, isBetween } from "@/shared/lib/dates";
 import { newId } from "@/shared/lib/id";
 import { getLearningRepository } from "../data";
 import {
@@ -17,9 +18,9 @@ import {
   type TopicItem,
   lastSeen,
 } from "../domain/learning";
-import type { LearningSnapshot, RestorableKind } from "../data/learning.repository";
+import type { LearningSnapshot, RestorableKind, StudyBlockRef } from "../data/learning.repository";
 
-export const learningKeys = {
+const learningKeys = {
   all: ["learning"] as const,
   day: (date: string) => ["learning", "day", date] as const,
   notes: (date: string) => ["learning", "notes", date] as const,
@@ -32,13 +33,7 @@ export function useLearning() {
 /** Puntos que pasaron a "aprendido" dentro del rango (para el resumen semanal). */
 export function useLearnedBetween(from: string, to: string): number | undefined {
   const { data } = useLearning();
-  return data?.items.filter((i) => i.status === 2 && i.updatedAt.slice(0, 10) >= from && i.updatedAt.slice(0, 10) <= to).length;
-}
-
-/** Un bloque de aprendizaje de Hoy: su id y si es el primero del día (que se queda con lo anotado sin bloque). */
-export interface StudyBlockRef {
-  id: string;
-  first: boolean;
+  return data?.items.filter((i) => i.status === 2 && isBetween(dayOf(i.updatedAt), from, to)).length;
 }
 
 /**
@@ -78,21 +73,21 @@ export function useSeenItems(today: string): ReadonlyMap<string, string> | undef
 }
 
 /** Marcar o desmarcar un concepto o un proyecto como hecho ese día. */
-export function useToggleStudy(date: string, blockId?: string) {
+export function useToggleStudy(date: string, block?: StudyBlockRef) {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: ({ target, refId }: { target: StudyLog["target"]; refId: string }) => getLearningRepository().toggleStudy(date, target, refId, { blockId }),
+    mutationFn: ({ target, refId }: { target: StudyLog["target"]; refId: string }) => getLearningRepository().toggleStudy(date, target, refId, { block }),
     onSuccess: () => client.invalidateQueries({ queryKey: learningKeys.all }),
   });
 }
 
 /** Marcar una idea de un proyecto como hecha ese día (o desmarcarla). También queda tildada en Proyectos. */
-export function useToggleIdea(date: string, blockId?: string) {
+export function useToggleIdea(date: string, block?: StudyBlockRef) {
   const client = useQueryClient();
   return useMutation({
     mutationFn: async ({ projectId, taskId, done }: { projectId: string; taskId: string; done: boolean }) => {
       const repo = getLearningRepository();
-      await repo.toggleStudy(date, "project", projectId, { blockId, taskId });
+      await repo.toggleStudy(date, "project", projectId, { block, taskId });
       await repo.updateProjectTasks(projectId, (tasks) => tasks.map((t) => (t.id === taskId ? { ...t, done } : t)));
     },
     onSuccess: () => client.invalidateQueries({ queryKey: learningKeys.all }),
@@ -100,14 +95,14 @@ export function useToggleIdea(date: string, blockId?: string) {
 }
 
 /** Anotar algo que hiciste en un proyecto y no estaba en sus ideas: queda ahí, ya hecho, y en el día. */
-export function useAddDoneIdea(date: string, blockId?: string) {
+export function useAddDoneIdea(date: string, block?: StudyBlockRef) {
   const client = useQueryClient();
   return useMutation({
     mutationFn: async ({ projectId, text }: { projectId: string; text: string }) => {
       const repo = getLearningRepository();
       const task = { id: newId(), text, done: true };
       await repo.updateProjectTasks(projectId, (tasks) => [...tasks, task]);
-      await repo.toggleStudy(date, "project", projectId, { blockId, taskId: task.id });
+      await repo.toggleStudy(date, "project", projectId, { block, taskId: task.id });
     },
     onSuccess: () => client.invalidateQueries({ queryKey: learningKeys.all }),
   });
@@ -156,7 +151,7 @@ export function useLearningActions() {
     noteToConcept: useMutation({
       mutationFn: async ({ note, topicId }: { note: LearningNote; topicId: string }) => {
         const item = await repo().addItem(topicId, note.text, 2);
-        await repo().toggleStudy(note.date, "item", item.id, { blockId: note.blockId });
+        await repo().toggleStudy(note.date, "item", item.id, { block: note.blockId ? { id: note.blockId, first: false } : undefined });
         await repo().deleteNote(note.id);
         return item;
       },

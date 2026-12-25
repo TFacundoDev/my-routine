@@ -1,9 +1,10 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useId, useRef, useState, type ReactNode } from "react";
 import { cn } from "../lib/cn";
 import { Button } from "./Button";
 import { Icon } from "./Icon";
+import { useModalLayer } from "./use-modal-layer";
 
 export interface ConfirmOptions {
   title: string;
@@ -50,16 +51,12 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
 function ConfirmDialog({ options, onFinish }: { options: ConfirmOptions; onFinish: (ok: boolean) => void }) {
   const titleId = useId();
   const messageId = useId();
+  const panelRef = useRef<HTMLDivElement>(null);
   const cancelRef = useRef<HTMLButtonElement>(null);
   const danger = (options.tone ?? "danger") === "danger";
 
-  useEffect(() => {
-    // El foco arranca en "Cancelar": con Enter no se confirma sin querer. Escape cancela.
-    cancelRef.current?.focus();
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onFinish(false);
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onFinish]);
+  // El foco arranca en "Cancelar": con Enter no se confirma sin querer. Escape cancela.
+  useModalLayer(panelRef, { open: true, onClose: () => onFinish(false), initialFocus: () => cancelRef.current });
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-6">
@@ -71,6 +68,7 @@ function ConfirmDialog({ options, onFinish }: { options: ConfirmOptions; onFinis
         className="absolute inset-0 cursor-default bg-black/45 backdrop-blur-[2px]"
       />
       <div
+        ref={panelRef}
         role="alertdialog"
         aria-modal="true"
         aria-labelledby={titleId}

@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useSettings } from "@/modules/settings";
 import { cn } from "@/shared/lib/cn";
+import { whenSaved } from "@/shared/query/when-saved";
 import { Button, Icon, Sheet, useToast } from "@/shared/ui";
 import { useChooseMeal, useMealChoices, useOwnMealActions, useOwnMeals } from "../application/use-meals";
 import { choiceName, findMeal, hasOwnMeal, visibleOptions, type Meal, type MealChoice, type MealPick, type OwnMeal } from "../domain/meals";
@@ -54,8 +55,7 @@ export function MealOptions({ date, meal, adding = false, onDone }: { date: stri
   const loose = current?.customName && !own.some((m) => m.name === current.customName) ? current.customName : null;
 
   const addOwn = (name: string, protein: number | null) => {
-    // mutateAsync: el aviso sale aunque la ventana ya se haya cerrado.
-    void ownActions.add.mutateAsync({ name, protein }).then((added) => toast.showUndo(`“${added.name}” added to ${def.name}`, () => ownActions.remove.mutate(added.id)));
+    whenSaved(ownActions.add.mutateAsync({ name, protein }), (added) => toast.showUndo(`“${added.name}” added to ${def.name}`, () => ownActions.remove.mutate(added.id)));
     setForm(null);
   };
   const removeOwn = (item: OwnMeal) => {

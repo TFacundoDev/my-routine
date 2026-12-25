@@ -4,6 +4,7 @@ import "@fontsource/space-grotesk/700.css";
 import "./globals.css";
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
+import { THEME_STORAGE_KEY } from "@/modules/settings";
 import { Providers } from "./providers";
 
 export const metadata: Metadata = {
@@ -32,9 +33,8 @@ export const viewport: Viewport = {
 
 /**
  * Aplica el tema guardado antes del primer pintado para evitar el parpadeo.
- * La clave tiene que coincidir con THEME_STORAGE_KEY del módulo de ajustes.
  */
-const themeScript = `try{var t=localStorage.getItem("my-routine:theme");document.documentElement.dataset.theme=t||"auto"}catch(e){document.documentElement.dataset.theme="auto"}`;
+const themeScript = `try{var t=localStorage.getItem("${THEME_STORAGE_KEY}");document.documentElement.dataset.theme=t||"auto"}catch(e){document.documentElement.dataset.theme="auto"}`;
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (

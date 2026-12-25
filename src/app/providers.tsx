@@ -6,11 +6,20 @@ import { AuthGate } from "@/modules/account";
 import { ThemeSync } from "@/modules/settings";
 import { requestPersistentStorage } from "@/shared/infrastructure/persistence";
 import { createQueryClient } from "@/shared/query/query-client";
-import { ConfirmProvider, ToastProvider } from "@/shared/ui";
+import { ConfirmProvider, ToastProvider, useToast } from "@/shared/ui";
 import { UpdateNotice } from "./_components/UpdateNotice";
 
 export function Providers({ children }: { children: ReactNode }) {
-  const [queryClient] = useState(createQueryClient);
+  return (
+    <ToastProvider>
+      <AppProviders>{children}</AppProviders>
+    </ToastProvider>
+  );
+}
+
+function AppProviders({ children }: { children: ReactNode }) {
+  const toast = useToast();
+  const [queryClient] = useState(() => createQueryClient((message) => toast.show({ message })));
 
   useEffect(() => {
     void requestPersistentStorage();
@@ -21,13 +30,11 @@ export function Providers({ children }: { children: ReactNode }) {
 
   return (
     <QueryClientProvider client={queryClient}>
-      <ToastProvider>
-        <ConfirmProvider>
-          <ThemeSync />
-          <UpdateNotice />
-          <AuthGate>{children}</AuthGate>
-        </ConfirmProvider>
-      </ToastProvider>
+      <ConfirmProvider>
+        <ThemeSync />
+        <UpdateNotice />
+        <AuthGate>{children}</AuthGate>
+      </ConfirmProvider>
     </QueryClientProvider>
   );
 }

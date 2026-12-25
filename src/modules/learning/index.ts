@@ -1,5 +1,5 @@
 /** API pública del módulo de aprendizaje de programación. */
-export { useLearnedBetween, useLearning, useLearningActions, useStudyDay, useStudyDoneBlocks, type StudyBlockRef } from "./application/use-learning";
+export { useLearnedBetween, useStudyDay, useStudyDoneBlocks } from "./application/use-learning";
 export { StudyToday } from "./ui/StudyToday";
 export { LearningCaptureForm } from "./ui/LearningCaptureForm";
 export { ProjectsScreen } from "./ui/ProjectsScreen";

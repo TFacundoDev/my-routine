@@ -2,8 +2,7 @@
 
 import { useEffect } from "react";
 import { useSettings } from "../application/use-settings";
-
-export const THEME_STORAGE_KEY = "my-routine:theme";
+import { THEME_STORAGE_KEY } from "../domain/settings";
 
 /**
  * Aplica el tema elegido en <html data-theme>. También lo guarda en localStorage

@@ -51,7 +51,7 @@ const blockShape = z.object({
  * - "Trabajo" ya no existe como acción: queda sin acción.
  * - A las comidas se les fija cuál comida es, según el nombre que tenían.
  */
-export function upgradeLegacyBlock(raw: unknown): unknown {
+function upgradeLegacyBlock(raw: unknown): unknown {
   if (typeof raw !== "object" || raw === null || Array.isArray(raw)) return raw;
   const b = raw as Record<string, unknown>;
   if (b.kind === "work") return { ...b, kind: "generic" };
@@ -76,7 +76,7 @@ export const emptyWeek = (): Block[][] => CLASS_DAYS.map(() => []);
  * - Mismo horario todos los días: `blocks`.
  * - Uno por día (`perDay`): `week`, de lunes a sábado. Un sábado vacío usa el finde.
  */
-export const stageSchema = z.object({
+const stageSchema = z.object({
   id: z.string().min(1),
   name: z.string().min(1),
   perDay: z.boolean(),
@@ -85,7 +85,7 @@ export const stageSchema = z.object({
 });
 export type Stage = z.infer<typeof stageSchema>;
 
-export const milestoneSchema = z.object({
+const milestoneSchema = z.object({
   date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
   /** Hora opcional (ej. el horario de un final). */
   time: timeSchema.optional(),
@@ -93,8 +93,10 @@ export const milestoneSchema = z.object({
 });
 export type Milestone = z.infer<typeof milestoneSchema>;
 
-export const themeSchema = z.enum(["light", "dark", "auto"]);
+const themeSchema = z.enum(["light", "dark", "auto"]);
 export type Theme = z.infer<typeof themeSchema>;
+/** Dónde se guarda el tema para aplicarlo antes del primer pintado. */
+export const THEME_STORAGE_KEY = "my-routine:theme";
 
 export const goalsSchema = z.object({
   proteinGrams: z.number().int().min(40).max(300),
@@ -105,7 +107,7 @@ export const goalsSchema = z.object({
 export type Goals = z.infer<typeof goalsSchema>;
 
 /** Datos del cuerpo para estimar calorías y proteína. El peso sale del registro semanal de Progreso. */
-export const bodyProfileSchema = z.object({
+const bodyProfileSchema = z.object({
   heightCm: z.number().int().min(120).max(230),
   birthYear: z.number().int().min(1930).max(2015),
   sex: z.enum(["male", "female"]),
@@ -153,7 +155,7 @@ const asBlocks = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
  * "Vacaciones", "Fin de año" y "Cursada" pasan a ser etapas, y queda activa
  * la que se usaba en la fecha de hoy.
  */
-export function upgradeLegacySettings(raw: unknown, today: string = new Date().toISOString().slice(0, 10)): unknown {
+function upgradeLegacySettings(raw: unknown, today: string = new Date().toISOString().slice(0, 10)): unknown {
   if (!isObject(raw) || !isObject(raw.schedules) || "stages" in raw) return raw;
   const { semester, vacation, weekend } = raw.schedules;
   const calendar = isObject(raw.calendar) ? raw.calendar : {};
@@ -207,7 +209,7 @@ export function blocksForDate(date: DateKey, settings: Pick<Settings, "schedules
 export const STAGES_REVISION = 2;
 
 /** Etapa "Cursada" de fábrica: un horario base para días de facultad. */
-export function cursadaStage(id: string = LEGACY_STAGE_IDS.classes): Stage {
+function cursadaStage(id: string = LEGACY_STAGE_IDS.classes): Stage {
   const b = (key: string, time: string, title: string, kind: BlockKind, meal?: MealSlot): Block =>
     meal ? { id: `c-${key}`, time, title, kind, meal } : { id: `c-${key}`, time, title, kind };
   return {
@@ -294,7 +296,7 @@ export function swapBlockTimes(blocks: Block[], idA: string, idB: string): Block
 }
 
 const MAX_MINUTE = 23 * 60 + 59;
-export const minutesToTime = (minutes: number) => `${Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2, "0")}`;
+const minutesToTime = (minutes: number) => `${Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2, "0")}`;
 
 /**
  * Hora de fin de cada bloque (en el mismo orden que la lista ordenada por hora):

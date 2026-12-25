@@ -4,7 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { getSettingsRepository } from "../data";
 import type { Settings } from "../domain/settings";
 
-export const settingsKeys = {
+const settingsKeys = {
   all: ["settings"] as const,
 };
 

@@ -5,6 +5,7 @@ import { useRef } from "react";
 import { daysSince, InvalidBackupError, restoreBackupFromFile } from "@/shared/infrastructure/backup";
 import { env } from "@/shared/config/env";
 import { cn } from "@/shared/lib/cn";
+import { whenSaved } from "@/shared/query/when-saved";
 import { Button, Icon, Switch, useConfirm, useToast } from "@/shared/ui";
 import { useDownloadBackup, useLastBackupAt } from "../../application/use-backup";
 import { useSettings, useUpdateSettings } from "../../application/use-settings";
@@ -27,10 +28,7 @@ export function DataSection() {
   const download = useDownloadBackup();
   const fileInput = useRef<HTMLInputElement>(null);
 
-  const exportNow = async () => {
-    const name = await download.mutateAsync();
-    toast.show({ message: `Backup downloaded: ${name}` });
-  };
+  const exportNow = () => whenSaved(download.mutateAsync(), (name) => toast.show({ message: `Backup downloaded: ${name}` }));
 
   const importFile = async (file: File) => {
     const message = `“${file.name}” replaces all the data in the app. You can't undo this.`;
@@ -56,7 +54,7 @@ export function DataSection() {
         </div>
       </section>
       <div className="grid grid-cols-2 gap-2">
-        <Button variant="primary" size="lg" onClick={() => void exportNow()}>
+        <Button variant="primary" size="lg" onClick={exportNow}>
           Save a copy
         </Button>
         <Button size="lg" onClick={() => fileInput.current?.click()}>

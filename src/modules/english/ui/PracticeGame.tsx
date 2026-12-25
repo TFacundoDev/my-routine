@@ -1,10 +1,10 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useKeyboardInset } from "@/shared/hooks/use-keyboard-inset";
 import { cn } from "@/shared/lib/cn";
-import { Button, Icon, ProgressBar } from "@/shared/ui";
+import { Button, Icon, ProgressBar, useModalLayer } from "@/shared/ui";
 import { answerCard, describeCard, dictionaryUrl, roundSummary, startRound, type PracticeAnswer, type Word } from "../domain/english";
 
 interface PracticeGameProps {
@@ -35,17 +35,8 @@ export function PracticeGame({ words, onAnswer, onPlayAgain, onClose }: Practice
   const card = round.cards[round.index];
   const keyboard = useKeyboardInset();
 
-  // Mientras se juega, la pantalla de atrás no se mueve y Escape cierra.
-  useEffect(() => {
-    const previous = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
-    document.addEventListener("keydown", onKey);
-    return () => {
-      document.body.style.overflow = previous;
-      document.removeEventListener("keydown", onKey);
-    };
-  }, [onClose]);
+  const panelRef = useRef<HTMLDivElement>(null);
+  useModalLayer(panelRef, { open: true, onClose });
 
   const answer = (value: PracticeAnswer) => {
     if (!card) return;
@@ -57,7 +48,7 @@ export function PracticeGame({ words, onAnswer, onPlayAgain, onClose }: Practice
   };
 
   return createPortal(
-    <div role="dialog" aria-modal="true" aria-label="Word game" className="fixed inset-0 z-50 flex flex-col bg-bg" style={{ paddingBottom: keyboard }}>
+    <div ref={panelRef} role="dialog" aria-modal="true" aria-label="Word game" className="fixed inset-0 z-50 flex flex-col bg-bg" style={{ paddingBottom: keyboard }}>
       <div className="mx-auto flex w-full max-w-md flex-1 flex-col gap-4 px-5 pt-[max(env(safe-area-inset-top),16px)] pb-[max(env(safe-area-inset-bottom),20px)]">
         <div className="flex items-center gap-3">
           <button

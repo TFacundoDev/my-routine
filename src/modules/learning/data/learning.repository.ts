@@ -10,9 +10,15 @@ export interface LearningSnapshot {
 
 export type RestorableKind = "topic" | "item" | "inbox" | "project" | "category" | "note";
 
+/** Un bloque de aprendizaje de Hoy: su id y si es el primero del día (que se queda con lo anotado sin bloque). */
+export interface StudyBlockRef {
+  id: string;
+  first: boolean;
+}
+
 /** Dónde se anotó algo del día (el bloque) y, si es de un proyecto, qué idea se hizo. */
 export interface StudyRef {
-  blockId?: string | undefined;
+  block?: StudyBlockRef | undefined;
   taskId?: string | undefined;
 }
 

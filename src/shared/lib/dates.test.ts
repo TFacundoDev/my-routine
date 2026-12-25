@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addDays, daysBetween, formatDayShort, formatWeekRange, isWeekend, startOfWeek, timeToMinutes, weekdayIndex, describeDaysLeft } from "./dates";
+import { addDays, dayOf, daysBetween, formatDayShort, formatWeekRange, isBetween, isWeekend, startOfWeek, timeToMinutes, weekdayIndex, describeDaysLeft } from "./dates";
 
 describe("dates", () => {
   it("suma días cruzando meses", () => {
@@ -40,5 +40,12 @@ describe("dates", () => {
 describe("cuánto falta", () => {
   it("lo dice en palabras", () => {
     expect([0, 1, 14].map(describeDaysLeft)).toEqual(["Today", "Tomorrow", "in 14 days"]);
+  });
+
+  it("un momento guardado cuenta en el día local, no en el de UTC", () => {
+    const night = new Date(2026, 11, 24, 22, 30);
+    expect(dayOf(night.toISOString())).toBe("2026-12-24");
+    expect(isBetween("2026-12-24", "2026-12-21", "2026-12-24")).toBe(true);
+    expect(isBetween("2026-12-25", "2026-12-21", "2026-12-24")).toBe(false);
   });
 });

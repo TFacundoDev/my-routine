@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { whenSaved } from "@/shared/query/when-saved";
 import { Button, TextField, useToast } from "@/shared/ui";
 import { useWordMutations } from "../application/use-english";
 import type { Word } from "../domain/english";
@@ -18,8 +19,7 @@ export function AddWord({ onDone, onAdded }: { onDone: () => void; onAdded?: (wo
       onSubmit={(e) => {
         e.preventDefault();
         if (!word) return;
-        // mutateAsync: el aviso sale aunque la ventana ya se haya cerrado.
-        void add.mutateAsync({ word, translation }).then((created) => {
+        whenSaved(add.mutateAsync({ word, translation }), (created) => {
           toast.showUndo(`“${created.word}” saved`, () => remove.mutate(created.id));
           onAdded?.(created);
         });

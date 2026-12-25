@@ -46,7 +46,12 @@ export function AddInline({ label, placeholder, onAdd }: AddInlineProps) {
           if (value) onAdd(value);
           setOpen(false);
         }}
-        onKeyDown={(e) => e.key === "Escape" && setOpen(false)}
+        onKeyDown={(e) => {
+          if (e.key !== "Escape") return;
+          // Cancela, sin cerrar también la ventana donde está el campo.
+          e.preventDefault();
+          setOpen(false);
+        }}
         className="h-10 min-w-0 flex-1 rounded-lg border border-accent bg-surface px-2.5 text-[15px] outline-none"
       />
     </form>
