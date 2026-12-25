@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { createEntity } from "@/shared/domain/entity";
 import { DEFAULT_ACTIVITIES, englishDay } from "./activities";
-import { answerCard, minutesOn, missingLabel, practiceQueue, roundSummary, startRound, wordStatus, type EnglishSession, type Word, drillCards } from "./english";
+import { answerCard, minutesOn, practiceQueue, roundSummary, startRound, wordStatus, type EnglishSession, type Word, drillCards } from "./english";
 import { parseMeanings } from "./meanings";
 
 const word = (patch: Partial<Word>): Word => createEntity<Word>({ word: "deploy", translation: "", sentence: "", learned: false, ...patch });
@@ -10,8 +10,6 @@ describe("estado de las palabras", () => {
   it("queda pendiente si le falta traducción u oración", () => {
     expect(wordStatus(word({}))).toBe("pending");
     expect(wordStatus(word({ translation: "desplegar" }))).toBe("pending");
-    expect(missingLabel(word({ translation: "desplegar" }))).toBe("Falta tu oración");
-    expect(missingLabel(word({}))).toBe("Falta la traducción y tu oración");
   });
 
   it("pasa a repasar cuando está completa y a aprendida cuando la marcás", () => {
@@ -84,7 +82,7 @@ describe("inglés del día", () => {
 
   it("lo hecho con una actividad quitada conserva su nombre", () => {
     const quitada = activities.map((a) => (a.key === "series" ? { ...a, deletedAt: "2026-12-16T00:00:00.000Z" } : a));
-    expect(englishDay([s("series", 25)], 60, quitada).done[0]?.title).toBe("Serie con subtítulos en inglés");
+    expect(englishDay([s("series", 25)], 60, quitada).done[0]?.title).toBe("A series with English subtitles");
   });
 });
 

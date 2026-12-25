@@ -87,7 +87,7 @@ export function useLearningBetween(from: string, to: string): Record<string, str
   const add = (date: string, text: string) => (byDay[date] ??= []).push(text);
   for (const log of range.data.logs) {
     const described = describeStudyLog(log, data);
-    if (described) add(log.date, log.target === "project" ? `Avancé ${described.title}` : `${described.title} (${described.context.replace("Tema · ", "")})`);
+    if (described) add(log.date, log.target === "project" ? `Worked on ${described.title}` : `${described.title} (${described.context.replace("Topic · ", "")})`);
   }
   for (const note of range.data.notes) add(note.date, note.text);
   return byDay;

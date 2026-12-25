@@ -10,7 +10,7 @@ export function StageSheet({ open, settings, onClose }: { open: boolean; setting
   const updateSettings = useUpdateSettings();
   const toast = useToast();
   return (
-    <Sheet open={open} onClose={onClose} title="¿En qué etapa estás?">
+    <Sheet open={open} onClose={onClose} title="Which stage are you in?">
       <div className="flex flex-col gap-2">
         {settings.stages.map((stage) => {
           const active = stage.id === currentStage(settings).id;
@@ -24,7 +24,7 @@ export function StageSheet({ open, settings, onClose }: { open: boolean; setting
                 if (active) return;
                 const previous = settings.activeStageId;
                 updateSettings.mutate((s) => ({ ...s, activeStageId: stage.id }));
-                toast.showUndo(`Etapa: ${stage.name}`, () => updateSettings.mutate((s) => ({ ...s, activeStageId: previous })));
+                toast.showUndo(`Stage: ${stage.name}`, () => updateSettings.mutate((s) => ({ ...s, activeStageId: previous })));
               }}
               className={cn(
                 "flex min-h-13 cursor-pointer items-center justify-between gap-3 rounded-2xl border px-3.5 py-3 text-left",
@@ -37,7 +37,7 @@ export function StageSheet({ open, settings, onClose }: { open: boolean; setting
           );
         })}
         <Link href="/ajustes" className="px-1 py-2 text-[13px] text-muted underline">
-          Editar etapas
+          Edit stages
         </Link>
       </div>
     </Sheet>

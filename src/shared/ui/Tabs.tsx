@@ -58,9 +58,7 @@ export function Tabs<T extends string>({ tabs, value, onChange, label, idPrefix,
             )}
           >
             {tab.label}
-            {tab.badge ? (
-              <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-gym px-1.5 text-xs font-bold text-white">{tab.badge}</span>
-            ) : null}
+            {tab.badge ? <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-gym px-1.5 text-xs font-bold text-white">{tab.badge}</span> : null}
           </button>
         );
       })}

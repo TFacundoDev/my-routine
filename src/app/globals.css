@@ -18,6 +18,12 @@
   --gym: #c2410c;
   --gym-soft: #ffedd5;
   --gym-ink: #9a3412;
+  --food: #be185d;
+  --food-soft: #fce7f3;
+  --food-ink: #831843;
+  --learn: #6d28d9;
+  --learn-soft: #ede9fe;
+  --learn-ink: #4c1d95;
   --ok: #15803d;
   --ok-soft: #dcfce7;
   --ok-ink: #14532d;
@@ -47,6 +53,12 @@
   --gym: #fb923c;
   --gym-soft: #431407;
   --gym-ink: #fdba74;
+  --food: #f472b6;
+  --food-soft: #500724;
+  --food-ink: #fbcfe8;
+  --learn: #a78bfa;
+  --learn-soft: #2e1065;
+  --learn-ink: #ddd6fe;
   --ok: #22c55e;
   --ok-soft: #052e16;
   --ok-ink: #86efac;
@@ -77,6 +89,12 @@
     --gym: #fb923c;
     --gym-soft: #431407;
     --gym-ink: #fdba74;
+    --food: #f472b6;
+    --food-soft: #500724;
+    --food-ink: #fbcfe8;
+    --learn: #a78bfa;
+    --learn-soft: #2e1065;
+    --learn-ink: #ddd6fe;
     --ok: #22c55e;
     --ok-soft: #052e16;
     --ok-ink: #86efac;
@@ -107,6 +125,12 @@
   --color-gym: var(--gym);
   --color-gym-soft: var(--gym-soft);
   --color-gym-ink: var(--gym-ink);
+  --color-food: var(--food);
+  --color-food-soft: var(--food-soft);
+  --color-food-ink: var(--food-ink);
+  --color-learn: var(--learn);
+  --color-learn-soft: var(--learn-soft);
+  --color-learn-ink: var(--learn-ink);
   --color-ok: var(--ok);
   --color-ok-soft: var(--ok-soft);
   --color-ok-ink: var(--ok-ink);
@@ -211,6 +235,51 @@ body {
 @keyframes check-in {
   from {
     transform: scale(0.4);
+    opacity: 0;
+  }
+}
+/* Al tildar algo: aparece y rebota apenas. */
+@keyframes bounce-in {
+  0% {
+    transform: scale(0.3);
+    opacity: 0;
+  }
+  60% {
+    transform: scale(1.25);
+    opacity: 1;
+  }
+}
+/* Las celdas de avance se llenan de izquierda a derecha al abrir la pantalla. */
+@keyframes grow-x {
+  from {
+    transform: scaleX(0);
+  }
+}
+@keyframes grow-y {
+  from {
+    transform: scaleY(0);
+  }
+}
+@keyframes ring-in {
+  from {
+    stroke-dasharray: 0 200;
+  }
+}
+/* El mazo se abre: las cartas de atrás salen de debajo de la primera. */
+@keyframes fan-out {
+  from {
+    rotate: 0deg;
+  }
+}
+/* Dar vuelta una tarjeta. */
+@keyframes flip-in {
+  from {
+    transform: perspective(900px) rotateY(-90deg);
+  }
+}
+@keyframes confetti {
+  to {
+    transform: translate(var(--x), var(--y)) rotate(var(--r));
     opacity: 0;
   }
 }

@@ -124,7 +124,7 @@ export class SyncEngine {
     } catch (error) {
       const pending = await this.countPending();
       if (error instanceof OfflineError) setSyncStatus({ phase: "offline", pending });
-      else setSyncStatus({ phase: "error", pending, error: error instanceof UnauthorizedError ? "Tu sesión venció. Volvé a entrar." : (error as Error).message });
+      else setSyncStatus({ phase: "error", pending, error: error instanceof UnauthorizedError ? "Your session has expired. Sign in again." : (error as Error).message });
       if (error instanceof UnauthorizedError) throw error;
     }
   }

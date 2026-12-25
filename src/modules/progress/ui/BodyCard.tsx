@@ -38,19 +38,19 @@ export function BodyCard({ weekStart, isCurrent }: BodyCardProps) {
   const proteinGoal = settings.goals.proteinGrams;
 
   return (
-    <section className="flex flex-col gap-3 rounded-2xl bg-surface p-4" aria-label="Tu cuerpo">
+    <section className="flex flex-col gap-3 rounded-2xl bg-surface p-4" aria-label="Your body">
       {/* Peso de la semana: grande, con lo que significa el cambio y un botón para anotarlo. */}
       <div className="flex flex-col gap-2">
         <div className="flex items-end justify-between gap-3">
           <div className="flex flex-col gap-0.5">
-            <span className="text-[13px] text-muted">Tu peso {isCurrent ? "esta semana" : "esa semana"}</span>
+            <span className="text-[13px] text-muted">Your weight {isCurrent ? "this week" : "that week"}</span>
             <span className="font-display text-[28px] leading-tight font-bold">
               {weekWeight === null ? <span className="text-muted">–</span> : `${formatNumber(weekWeight)} kg`}
             </span>
           </div>
           {!weighing && (
             <Button variant={weekWeight === null ? "primary" : "secondary"} onClick={() => setWeighing(true)}>
-              {weekWeight === null ? "Anotar peso" : "Cambiar"}
+              {weekWeight === null ? "Log weight" : "Change"}
             </Button>
           )}
         </div>
@@ -69,27 +69,27 @@ export function BodyCard({ weekStart, isCurrent }: BodyCardProps) {
             <span className="font-semibold">{status.title}.</span> {status.text}
           </p>
         )}
-        {weekWeight === null && !weighing && <p className="text-[13px] text-muted">Una vez por semana, el mismo día y en ayunas.</p>}
+        {weekWeight === null && !weighing && <p className="text-[13px] text-muted">Once a week, on the same day, before breakfast.</p>}
       </div>
 
       <div className="flex flex-col gap-2 border-t border-line-soft pt-3">
         <div className="flex items-start justify-between gap-2">
           <div className="flex flex-col gap-0.5">
-            <h3 className="text-[15px] font-semibold">Lo que necesitás por día</h3>
-            <p className="text-[13px] text-muted">Calorías y proteína según tu cuerpo y tu objetivo.</p>
+            <h3 className="text-[15px] font-semibold">What you need each day</h3>
+            <p className="text-[13px] text-muted">Calories and protein for your body and your goal.</p>
           </div>
           {profile && !editing && (
             <Button variant="link" className="whitespace-nowrap" onClick={() => setEditing(true)}>
-              Mis datos
+              My details
             </Button>
           )}
         </div>
 
         {!profile && !editing ? (
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-bg p-3">
-            <span className="text-[13px]">Completá tu altura, edad y objetivo una sola vez.</span>
+            <span className="text-[13px]">Fill in your height, age and goal just once.</span>
             <Button variant="primary" onClick={() => setEditing(true)}>
-              Completar mis datos
+              Fill in my details
             </Button>
           </div>
         ) : !profile || editing ? (
@@ -102,43 +102,43 @@ export function BodyCard({ weekStart, isCurrent }: BodyCardProps) {
             onCancel={() => setEditing(false)}
           />
         ) : kg === null ? (
-          <p className="rounded-xl bg-bg p-3 text-[13px]">Anotá tu peso arriba para calcularlo.</p>
+          <p className="rounded-xl bg-bg p-3 text-[13px]">Log your weight above to calculate it.</p>
         ) : (
           targets && (
             <>
               <div className="grid grid-cols-2 gap-2">
-                <Stat value={`${targets.calories.toLocaleString("es-AR")}`} unit="kcal" label="calorías por día" />
-                <Stat value={`${targets.protein}`} unit="g" label="proteína por día" />
+                <Stat value={`${targets.calories.toLocaleString("en-US")}`} unit="kcal" label="calories a day" />
+                <Stat value={`${targets.protein}`} unit="g" label="protein a day" />
               </div>
               <p className="text-[13px] text-muted">
-                Tu cuerpo gasta unas {targets.restingCalories.toLocaleString("es-AR")} kcal en reposo y unas {targets.dayCalories.toLocaleString("es-AR")} kcal con tu actividad.
-                {profile.goal === "gain" && " Para ganar músculo se suman unas 300."}
-                {profile.goal === "lose" && " Para bajar grasa se restan unas 400."}
+                Your body burns about {targets.restingCalories.toLocaleString("en-US")} kcal at rest and about {targets.dayCalories.toLocaleString("en-US")} kcal with your activity.
+                {profile.goal === "gain" && " To build muscle, we add about 300."}
+                {profile.goal === "lose" && " To lose fat, we take off about 400."}
               </p>
               {targets.protein !== proteinGoal && (
                 <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-bg p-3">
-                  <span className="text-[13px]">Tu meta de proteína en Comida es {proteinGoal} g.</span>
+                  <span className="text-[13px]">Your protein goal in Food is {proteinGoal} g.</span>
                   <Button
                     variant="accent"
                     onClick={() => {
                       update.mutate((s) => ({ ...s, goals: { ...s.goals, proteinGrams: targets.protein } }));
-                      toast.showUndo(`Meta de proteína: ${targets.protein} g`, () => update.mutate((s) => ({ ...s, goals: { ...s.goals, proteinGrams: proteinGoal } })));
+                      toast.showUndo(`Protein goal: ${targets.protein} g`, () => update.mutate((s) => ({ ...s, goals: { ...s.goals, proteinGrams: proteinGoal } })));
                     }}
                   >
-                    Usar {targets.protein} g
+                    Use {targets.protein} g
                   </Button>
                 </div>
               )}
               <div className="flex items-baseline justify-between gap-2 border-t border-line-soft pt-2.5">
                 <span className="text-sm">
-                  <span className="font-semibold">IMC {formatNumber(bmi(kg, profile.heightCm))}</span>
+                  <span className="font-semibold">BMI {formatNumber(bmi(kg, profile.heightCm))}</span>
                   <span className="text-muted"> · {bmiCategory(bmi(kg, profile.heightCm))}</span>
                 </span>
                 <span className="text-xs text-muted">
-                  {formatNumber(kg)} kg · {profile.heightCm} cm · {ageFrom(profile.birthYear)} años
+                  {formatNumber(kg)} kg · {profile.heightCm} cm · {ageFrom(profile.birthYear)} years
                 </span>
               </div>
-              <p className="-mt-1.5 text-xs text-muted">Son estimaciones para orientarte. El IMC no distingue músculo de grasa.</p>
+              <p className="-mt-1.5 text-xs text-muted">These are estimates to guide you. BMI can&apos;t tell muscle from fat.</p>
             </>
           )
         )}
@@ -161,7 +161,7 @@ function WeightForm({ initial, onSave, onCancel }: { initial: number | null; onS
       }}
     >
       <label className="sr-only" htmlFor="body-weight">
-        Tu peso en kg
+        Your weight in kg
       </label>
       <input
         id="body-weight"
@@ -173,9 +173,9 @@ function WeightForm({ initial, onSave, onCancel }: { initial: number | null; onS
         className="h-11 min-w-0 flex-1 rounded-xl border border-line bg-surface px-3 font-display text-lg font-bold"
       />
       <Button type="submit" variant="primary" disabled={!valid}>
-        Guardar
+        Save
       </Button>
-      <Button onClick={onCancel}>Cancelar</Button>
+      <Button onClick={onCancel}>Cancel</Button>
     </form>
   );
 }
@@ -212,28 +212,28 @@ function ProfileForm({ initial, onSave, onCancel }: { initial: BodyProfile | nul
     >
       <div className="grid grid-cols-2 gap-2">
         <label className="flex flex-col gap-1 text-[13px] text-muted">
-          Altura (cm)
+          Height (cm)
           <input value={height} onChange={(e) => setHeight(e.target.value)} inputMode="numeric" placeholder="175" className={inputClass} />
         </label>
         <label className="flex flex-col gap-1 text-[13px] text-muted">
-          Año de nacimiento
+          Year of birth
           <input value={birthYear} onChange={(e) => setBirthYear(e.target.value)} inputMode="numeric" placeholder="2005" className={inputClass} />
         </label>
       </div>
       <div className="flex flex-col gap-1">
-        <span className="text-[13px] text-muted">Sexo</span>
+        <span className="text-[13px] text-muted">Sex</span>
         <ChipGroup
-          label="Sexo"
+          label="Sex"
           value={sex}
           onChange={setSex}
           options={[
-            { value: "male", label: "Hombre" },
-            { value: "female", label: "Mujer" },
+            { value: "male", label: "Male" },
+            { value: "female", label: "Female" },
           ]}
         />
       </div>
       <label className="flex flex-col gap-1 text-[13px] text-muted">
-        Cuánto te movés
+        How active you are
         <select value={activity} onChange={(e) => setActivity(e.target.value as BodyProfile["activity"])} className={inputClass}>
           {(Object.keys(ACTIVITY_LABELS) as Array<BodyProfile["activity"]>).map((a) => (
             <option key={a} value={a}>
@@ -243,9 +243,9 @@ function ProfileForm({ initial, onSave, onCancel }: { initial: BodyProfile | nul
         </select>
       </label>
       <div className="flex flex-col gap-1">
-        <span className="text-[13px] text-muted">Objetivo</span>
+        <span className="text-[13px] text-muted">Goal</span>
         <ChipGroup
-          label="Objetivo"
+          label="Goal"
           value={goal}
           onChange={setGoal}
           options={(Object.keys(GOAL_LABELS) as Array<BodyProfile["goal"]>).map((g) => ({ value: g, label: GOAL_LABELS[g] }))}
@@ -253,9 +253,9 @@ function ProfileForm({ initial, onSave, onCancel }: { initial: BodyProfile | nul
       </div>
       <div className="flex gap-2 lg:col-span-2 lg:justify-end">
         <Button type="submit" variant="primary" disabled={!valid} className="flex-1 lg:flex-none lg:px-8">
-          Calcular
+          Calculate
         </Button>
-        {onCancel && <Button onClick={onCancel}>Cancelar</Button>}
+        {onCancel && <Button onClick={onCancel}>Cancel</Button>}
       </div>
     </form>
   );

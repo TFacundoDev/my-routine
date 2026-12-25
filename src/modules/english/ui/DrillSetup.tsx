@@ -14,11 +14,11 @@ export function DrillSetup({ onStart }: { onStart: (ids: string[]) => void }) {
   return (
     <div className="flex flex-col gap-3">
       <p className="text-sm text-muted">
-        Elegí hasta {DRILL_WORDS}. Cada una pasa {DRILL_REPEATS} veces, mezcladas.
+        Choose up to {DRILL_WORDS}. Each one comes up {DRILL_REPEATS} times, shuffled.
       </p>
       <WordPicker words={playable} selected={selected} max={DRILL_WORDS} onChange={setSelected} />
       <Button variant="primary" size="lg" disabled={selected.size === 0} onClick={() => onStart([...selected])}>
-        Empezar con {selected.size} {selected.size === 1 ? "palabra" : "palabras"}
+        Start with {selected.size} {selected.size === 1 ? "word" : "words"}
       </Button>
     </div>
   );

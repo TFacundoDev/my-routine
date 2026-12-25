@@ -20,7 +20,7 @@ interface ExtraBlockSheetProps {
 /** Agregar algo solo a hoy, sumándolo o en lugar de un bloque del horario. */
 export function ExtraBlockSheet({ open, onClose, ...form }: ExtraBlockSheetProps) {
   return (
-    <Sheet open={open} onClose={onClose} title={form.replacing ? "Reemplazar solo hoy" : "Agregar algo a hoy"}>
+    <Sheet open={open} onClose={onClose} title={form.replacing ? "Replace just today" : "Add something to today"}>
       <ExtraBlockForm {...form} />
     </Sheet>
   );
@@ -64,28 +64,28 @@ function ExtraBlockForm({ replacing, replaceable, onAdd }: Pick<ExtraBlockSheetP
       }}
     >
       <p id="extra-hint" className="text-[13px] text-muted">
-        Un turno, un viaje, una salida. Es solo para hoy: mañana tu horario vuelve a ser el de siempre.
+        An appointment, a trip, a night out. It&apos;s just for today: tomorrow your schedule is back to normal.
       </p>
       <input
-        aria-label="Qué es"
+        aria-label="What is it"
         value={title}
         onChange={(e) => setTitle(e.target.value)}
-        placeholder="Ej. Turno médico"
+        placeholder="e.g. Doctor's appointment"
         className="h-13 rounded-xl border border-line bg-surface px-3 text-base"
       />
       <div className="grid grid-cols-2 gap-2">
         <label className="flex flex-col gap-1 text-[13px] text-muted">
-          Desde
+          From
           <input type="time" value={padTime(time)} onChange={(e) => setTime(e.target.value)} className="h-13 rounded-xl border border-line bg-surface px-3 text-base text-ink" />
         </label>
         <label className="flex flex-col gap-1 text-[13px] text-muted">
-          Hasta
+          To
           <input type="time" value={padTime(end)} onChange={(e) => setEnd(e.target.value)} className="h-13 rounded-xl border border-line bg-surface px-3 text-base text-ink" />
         </label>
       </div>
-      {!isValidEnd(unpadTime(time), unpadTime(end)) && <p className="text-[13px] text-warn-ink">La hora de fin tiene que ser después del inicio.</p>}
+      {!isValidEnd(unpadTime(time), unpadTime(end)) && <p className="text-[13px] text-warn-ink">The end time must be after the start.</p>}
       <label className="flex flex-col gap-1 text-[13px] text-muted">
-        ¿Reemplaza algo de tu horario?
+        Does it replace something?
         <select
           value={replaces}
           onChange={(e) => {
@@ -95,7 +95,7 @@ function ExtraBlockForm({ replacing, replaceable, onAdd }: Pick<ExtraBlockSheetP
           }}
           className="h-13 rounded-xl border border-line bg-surface px-3 text-base text-ink"
         >
-          <option value="">No, se suma a lo de hoy</option>
+          <option value="">No, add it to today</option>
           {replaceable.map((b) => (
             <option key={b.id} value={b.id}>
               {b.title} · {b.time} – {b.end}
@@ -103,18 +103,18 @@ function ExtraBlockForm({ replacing, replaceable, onAdd }: Pick<ExtraBlockSheetP
           ))}
         </select>
       </label>
-      {replaces && <p className="-mt-1 text-[13px] text-muted">Ese bloque no cuenta hoy. Si quitás lo nuevo, vuelve a su lugar.</p>}
+      {replaces && <p className="-mt-1 text-[13px] text-muted">That block won&apos;t count today. Remove the new one and it comes back.</p>}
       <ChipGroup
-        label="Qué acción tiene"
+        label="What it does"
         value={kind}
         onChange={setKind}
         columns={3}
-        options={BLOCK_ACTIONS.map((a) => ({ value: a.value, label: a.value === "generic" ? "Común" : a.label }))}
+        options={BLOCK_ACTIONS.map((a) => ({ value: a.value, label: a.value === "generic" ? "Simple" : a.label }))}
       />
       <p className="-mt-1 text-[13px] text-muted">{BLOCK_ACTIONS.find((a) => a.value === kind)?.hint}</p>
-      {kind === "meal" && <ChipGroup label="Qué comida" value={meal} onChange={setMeal} columns={3} options={MEAL_SLOTS} />}
+      {kind === "meal" && <ChipGroup label="Which meal" value={meal} onChange={setMeal} columns={3} options={MEAL_SLOTS} />}
       <Button type="submit" variant="primary" size="lg">
-        {replaces ? "Reemplazar solo hoy" : "Agregar a hoy"}
+        {replaces ? "Replace just today" : "Add to today"}
       </Button>
     </form>
   );

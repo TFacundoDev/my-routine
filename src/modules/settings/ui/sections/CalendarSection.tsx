@@ -9,7 +9,7 @@ import { padTime, unpadTime, type Milestone } from "../../domain/settings";
 
 const inputClass = "h-11 rounded-xl border border-line bg-surface px-2 text-sm text-ink";
 
-const describeDays = (days: number) => (days === 0 ? "hoy" : days === 1 ? "mañana" : `en ${days} días`);
+const describeDays = (days: number) => (days === 0 ? "today" : days === 1 ? "tomorrow" : `in ${days} days`);
 
 /** Entregas, finales y otras fechas que aparecen en Hoy, ordenadas; las que ya pasaron, aparte. */
 export function CalendarSection() {
@@ -30,7 +30,7 @@ export function CalendarSection() {
       {/* Celular: el nombre arriba a lo ancho y la fecha y hora abajo. Compu: todo en una fila. */}
       <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,104px)_44px] gap-1.5 sm:grid-cols-[136px_104px_minmax(0,1fr)_44px]">
         <input
-          aria-label="Qué pasa ese día"
+          aria-label="What happens that day"
           defaultValue={m.label}
           onBlur={(e) => {
             const label = e.target.value.trim();
@@ -41,14 +41,14 @@ export function CalendarSection() {
         />
         <input
           type="date"
-          aria-label={`Fecha de ${m.label}`}
+          aria-label={`Date of ${m.label}`}
           defaultValue={m.date}
           onBlur={(e) => e.target.value && e.target.value !== m.date && writeMilestones(milestones.map((x, j) => (j === m.index ? { ...x, date: e.target.value } : x)))}
           className={`${inputClass} min-w-0 sm:order-1`}
         />
         <input
           type="time"
-          aria-label={`Hora de ${m.label} (opcional)`}
+          aria-label={`Time of ${m.label} (optional)`}
           defaultValue={m.time ? padTime(m.time) : ""}
           onBlur={(e) => {
             const time = e.target.value ? unpadTime(e.target.value) : undefined;
@@ -65,9 +65,9 @@ export function CalendarSection() {
         />
         <button
           type="button"
-          aria-label={`Quitar ${m.label}`}
+          aria-label={`Remove ${m.label}`}
           onClick={async () => {
-            if (await confirm({ title: `¿Quitar «${m.label}»?`, confirmLabel: "Quitar" })) writeMilestones(milestones.filter((_, j) => j !== m.index));
+            if (await confirm({ title: `Remove “${m.label}”?`, confirmLabel: "Remove" })) writeMilestones(milestones.filter((_, j) => j !== m.index));
           }}
           className="flex size-11 cursor-pointer items-center justify-center rounded-xl border border-line text-muted hover:bg-surface-muted sm:order-4"
         >
@@ -77,7 +77,7 @@ export function CalendarSection() {
       {!isPast && (
         <span className="pl-1 text-xs font-semibold text-muted">
           {describeDays(daysBetween(today, m.date))}
-          {!m.time && " · la hora es opcional"}
+          {!m.time && " · time is optional"}
         </span>
       )}
     </li>
@@ -85,23 +85,23 @@ export function CalendarSection() {
 
   return (
     <div className="flex flex-col gap-5">
-      <FieldGroup title="Próximas">
+      <FieldGroup title="Upcoming">
         {upcoming.length === 0 ? (
-          <p className="text-sm text-muted">No hay fechas por delante.</p>
+          <p className="text-sm text-muted">No upcoming dates.</p>
         ) : (
           <ul className="flex flex-col gap-4 sm:gap-2.5">{upcoming.map((m) => row(m, false))}</ul>
         )}
         <button
           type="button"
-          onClick={() => writeMilestones([...milestones, { date: today, label: "Nueva fecha" }])}
+          onClick={() => writeMilestones([...milestones, { date: today, label: "New date" }])}
           className="flex min-h-11 cursor-pointer items-center justify-center gap-1.5 rounded-xl border-2 border-dashed border-line text-sm font-semibold text-muted hover:bg-surface-muted"
         >
           <Icon name="plus" size={16} />
-          Agregar fecha
+          Add a date
         </button>
       </FieldGroup>
       {past.length > 0 && (
-        <FieldGroup title="Ya pasaron">
+        <FieldGroup title="Past dates">
           <ul className="flex flex-col gap-4 sm:gap-2.5">{past.map((m) => row(m, true))}</ul>
         </FieldGroup>
       )}

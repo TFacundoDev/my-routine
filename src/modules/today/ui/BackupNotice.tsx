@@ -10,22 +10,22 @@ export function BackupNotice() {
   const toast = useToast();
   if (!backup.visible) return null;
   return (
-    <section aria-label="Aviso de respaldo" className="flex flex-col gap-2 rounded-2xl bg-warn-soft px-3.5 py-3 text-warn-ink">
+    <section aria-label="Backup notice" className="flex flex-col gap-2 rounded-2xl bg-warn-soft px-3.5 py-3 text-warn-ink">
       <p className="text-sm">
         {backup.daysSinceBackup === null ? (
-          "Todavía no guardaste ningún respaldo de tus datos."
+          "You haven't saved a backup of your data yet."
         ) : (
           <>
-            <strong>Hace {backup.daysSinceBackup} días</strong> que no guardás un respaldo.
+            Your last backup was <strong>{backup.daysSinceBackup} days ago</strong>.
           </>
         )}
       </p>
       <div className="flex gap-2">
-        <Button variant="primary" onClick={() => downloadBackup.mutate(undefined, { onSuccess: (name) => toast.show({ message: `Respaldo descargado: ${name}` }) })}>
-          Guardar respaldo
+        <Button variant="primary" onClick={() => downloadBackup.mutate(undefined, { onSuccess: (name) => toast.show({ message: `Backup downloaded: ${name}` }) })}>
+          Save a backup
         </Button>
         <Button variant="ghost" className="text-warn-ink" onClick={backup.snooze}>
-          Después
+          Later
         </Button>
       </div>
     </section>

@@ -84,16 +84,16 @@ export function LoginScreen() {
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/icons/icon-192.png" alt="" className="size-16 rounded-2xl" />
           <div className="flex flex-col gap-1">
-            <h1 className="font-display text-3xl font-bold">Mi Rutina</h1>
-            <p className="text-sm text-muted">Tu día, tu gym, tu comida y lo que aprendés, en todos tus dispositivos.</p>
+            <h1 className="font-display text-3xl font-bold">My Routine</h1>
+            <p className="text-sm text-muted">Your day, your workouts, your food and what you learn, on all your devices.</p>
           </div>
         </div>
 
         {sentTo ? (
           <section className="flex flex-col gap-3 rounded-2xl bg-surface p-5 text-center">
-            <p className="text-[15px] font-semibold">Revisá tu mail</p>
+            <p className="text-[15px] font-semibold">Check your email</p>
             <p className="text-sm text-muted">
-              Te mandamos un link a <strong className="text-ink">{sentTo}</strong>. Abrilo para confirmar tu cuenta y vas a entrar directo.
+              We sent a link to <strong className="text-ink">{sentTo}</strong>. Open it to confirm your account and you&apos;ll be signed in.
             </p>
             <Button
               variant="link"
@@ -102,18 +102,18 @@ export function LoginScreen() {
                 setMode("signIn");
               }}
             >
-              Volver
+              Back
             </Button>
           </section>
         ) : (
           <section className="flex flex-col gap-4 rounded-2xl bg-surface p-5">
             {mode !== "forgot" && mode !== "reset" && (
               <>
-                <div role="tablist" aria-label="Entrar o crear cuenta" className="grid grid-cols-2 rounded-xl bg-bg p-1">
+                <div role="tablist" aria-label="Sign in or sign up" className="grid grid-cols-2 rounded-xl bg-bg p-1">
                   {(
                     [
-                      ["signIn", "Entrar"],
-                      ["signUp", "Crear cuenta"],
+                      ["signIn", "Sign in"],
+                      ["signUp", "Sign up"],
                     ] as const
                   ).map(([value, label]) => (
                     <button
@@ -134,11 +134,11 @@ export function LoginScreen() {
 
                 <Button size="lg" onClick={google} disabled={busy} className="gap-2.5">
                   <GoogleIcon />
-                  Seguir con Google
+                  Continue with Google
                 </Button>
 
                 <div className="flex items-center gap-3 text-xs text-muted">
-                  <span className="h-px flex-1 bg-line" />o con tu mail
+                  <span className="h-px flex-1 bg-line" />or with your email
                   <span className="h-px flex-1 bg-line" />
                 </div>
               </>
@@ -153,11 +153,11 @@ export function LoginScreen() {
                 }}
               >
                 <div className="flex flex-col gap-1">
-                  <p className="text-[15px] font-semibold">{mode === "forgot" ? "Recuperar tu contraseña" : "Revisá tu mail"}</p>
+                  <p className="text-[15px] font-semibold">{mode === "forgot" ? "Reset your password" : "Check your email"}</p>
                   <p className="text-sm text-muted">
                     {mode === "forgot"
-                      ? "Escribí tu mail y te mandamos un código para elegir una contraseña nueva."
-                      : `Te mandamos un código a ${email.trim()}. Escribilo junto con tu contraseña nueva. Si no llega, mirá en spam.`}
+                      ? "Enter your email and we'll send you a code to choose a new password."
+                      : `We sent a code to ${email.trim()}. Enter it with your new password. If it doesn't arrive, check your spam folder.`}
                   </p>
                 </div>
                 <input
@@ -176,7 +176,7 @@ export function LoginScreen() {
                       inputMode="numeric"
                       autoComplete="one-time-code"
                       required
-                      placeholder="Código del mail"
+                      placeholder="Code from the email"
                       value={code}
                       onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))}
                       className={`${inputClass} tracking-widest`}
@@ -186,7 +186,7 @@ export function LoginScreen() {
                       autoComplete="new-password"
                       required
                       minLength={6}
-                      placeholder="Contraseña nueva (mínimo 6)"
+                      placeholder="New password (6 or more)"
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                       className={inputClass}
@@ -199,11 +199,11 @@ export function LoginScreen() {
                   </p>
                 )}
                 <Button type="submit" variant="primary" size="lg" disabled={busy || !email || (mode === "reset" && (code.length < 6 || password.length < 6))}>
-                  {busy ? "Un momento…" : mode === "forgot" ? "Mandarme el código" : "Cambiar contraseña y entrar"}
+                  {busy ? "One moment…" : mode === "forgot" ? "Send me the code" : "Change password and sign in"}
                 </Button>
                 {mode === "reset" && (
                   <Button variant="link" className="self-center" disabled={busy} onClick={() => void requestCode()}>
-                    Mandarme otro código
+                    Send me another code
                   </Button>
                 )}
                 <Button
@@ -215,7 +215,7 @@ export function LoginScreen() {
                     setCode("");
                   }}
                 >
-                  Volver
+                  Back
                 </Button>
               </form>
             ) : (
@@ -232,7 +232,7 @@ export function LoginScreen() {
                   autoComplete={mode === "signIn" ? "current-password" : "new-password"}
                   required
                   minLength={6}
-                  placeholder={mode === "signIn" ? "Contraseña" : "Contraseña (mínimo 6)"}
+                  placeholder={mode === "signIn" ? "Password" : "Password (6 or more)"}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   className={inputClass}
@@ -243,7 +243,7 @@ export function LoginScreen() {
                   </p>
                 )}
                 <Button type="submit" variant="primary" size="lg" disabled={busy || !email || password.length < 6}>
-                  {busy ? "Un momento…" : mode === "signIn" ? "Entrar" : "Crear cuenta"}
+                  {busy ? "One moment…" : mode === "signIn" ? "Sign in" : "Sign up"}
                 </Button>
                 {mode === "signIn" && passwordResetEnabled && (
                   <Button
@@ -255,7 +255,7 @@ export function LoginScreen() {
                       setPassword("");
                     }}
                   >
-                    ¿Olvidaste tu contraseña?
+                    Forgot your password?
                   </Button>
                 )}
               </form>

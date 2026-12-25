@@ -25,13 +25,6 @@ export function wordStatus(word: Pick<Word, "translation" | "sentence" | "learne
   return "review";
 }
 
-export function missingLabel(word: Pick<Word, "translation" | "sentence">): string | null {
-  if (!word.translation.trim() && !word.sentence.trim()) return "Falta la traducción y tu oración";
-  if (!word.translation.trim()) return "Falta la traducción";
-  if (!word.sentence.trim()) return "Falta tu oración";
-  return null;
-}
-
 /**
  * Palabras para el juego: solo las que estás practicando (completas y no aprendidas).
  * Primero las que hace más tiempo no tocás.

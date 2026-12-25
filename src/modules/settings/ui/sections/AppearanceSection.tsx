@@ -6,9 +6,9 @@ import { useSettings, useUpdateSettings } from "../../application/use-settings";
 import type { Theme } from "../../domain/settings";
 
 const OPTIONS: Array<{ value: Theme; label: string }> = [
-  { value: "light", label: "Claro" },
-  { value: "dark", label: "Oscuro" },
-  { value: "auto", label: "Automático" },
+  { value: "light", label: "Light" },
+  { value: "dark", label: "Dark" },
+  { value: "auto", label: "Automatic" },
 ];
 
 /** Mini vista de cómo se ve la app con cada tema. "Automático" muestra mitad y mitad. */
@@ -48,7 +48,7 @@ export function AppearanceSection() {
   const update = useUpdateSettings();
   if (!settings) return null;
   return (
-    <div role="radiogroup" aria-label="Tema" className="grid grid-cols-3 gap-2">
+    <div role="radiogroup" aria-label="Theme" className="grid grid-cols-3 gap-2">
       {OPTIONS.map((o) => {
         const active = settings.theme === o.value;
         return (

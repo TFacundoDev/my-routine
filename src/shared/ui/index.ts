@@ -1,4 +1,7 @@
 export { Button, type ButtonProps } from "./Button";
+export { Cells, type Cell } from "./Cells";
+export { Confetti } from "./Confetti";
+export { TONES, type Tone } from "./tones";
 export { CheckButton } from "./CheckButton";
 export { ChipGroup } from "./ChipGroup";
 export { ConfirmProvider, useConfirm, type ConfirmOptions } from "./Confirm";
@@ -11,6 +14,7 @@ export { BareInput, TextAreaField, TextField } from "./fields";
 export { Icon, type IconName } from "./Icon";
 export { PageHeader } from "./PageHeader";
 export { ProgressBar } from "./ProgressBar";
+export { ProgressRing } from "./ProgressRing";
 export { Sheet } from "./Sheet";
 export { Dialog } from "./Dialog";
 export { Switch } from "./Switch";

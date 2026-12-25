@@ -7,10 +7,10 @@ import type { ReactNode } from "react";
 import { Providers } from "./providers";
 
 export const metadata: Metadata = {
-  title: { default: "Mi Rutina", template: "%s · Mi Rutina" },
-  description: "Rutina diaria: hábitos, gym, comida, inglés, programación y progreso semanal.",
-  applicationName: "Mi Rutina",
-  appleWebApp: { capable: true, title: "Mi Rutina", statusBarStyle: "default" },
+  title: { default: "My Routine", template: "%s · My Routine" },
+  description: "Daily routine: habits, gym, food, languages, learning and weekly progress.",
+  applicationName: "My Routine",
+  appleWebApp: { capable: true, title: "My Routine", statusBarStyle: "default" },
   icons: {
     icon: [
       { url: "/icons/icon.svg", type: "image/svg+xml" },
@@ -38,7 +38,7 @@ const themeScript = `try{var t=localStorage.getItem("my-routine:theme");document
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="es" data-theme="auto" suppressHydrationWarning>
+    <html lang="en" data-theme="auto" suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>

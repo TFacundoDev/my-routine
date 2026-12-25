@@ -28,22 +28,22 @@ function ActivitiesEditor() {
   const list = activities.filter((a) => a.category === category);
 
   const removeActivity = async (a: Activity) => {
-    if (!(await confirm({ title: `¿Quitar «${a.title}»?`, message: "Deja de aparecer para practicar. Lo que ya anotaste se conserva.", confirmLabel: "Quitar" }))) return;
+    if (!(await confirm({ title: `Remove “${a.title}”?`, message: "It won't show up for practice anymore. What you've already logged is kept.", confirmLabel: "Remove" }))) return;
     remove.mutate(a.id);
     setOpen(null);
-    toast.showUndo(`«${a.title}» quitada`, () => restore.mutate(a.id));
+    toast.showUndo(`“${a.title}” removed`, () => restore.mutate(a.id));
   };
 
   return (
     <section aria-labelledby="english-activities" className="flex flex-col gap-2">
       <div className="flex flex-col gap-0.5">
         <h3 id="english-activities" className="text-[15px] font-semibold">
-          Actividades de práctica
+          Practice activities
         </h3>
-        <p className="text-[13px] text-muted">Las que aparecen en Idiomas. Tocá una para editarla.</p>
+        <p className="text-[13px] text-muted">The ones in Languages. Tap one to edit it.</p>
       </div>
       <ChipGroup
-        label="Tipo de práctica"
+        label="Practice type"
         value={category}
         onChange={(c) => {
           setCategory(c);
@@ -53,13 +53,13 @@ function ActivitiesEditor() {
       />
       {activities.length === 0 && (
         <div className="flex flex-col gap-2 rounded-xl bg-bg p-3">
-          <p className="text-sm text-muted">Todavía no tenés actividades. Creá las tuyas abajo o empezá con algunas sugeridas y después las ajustás.</p>
+          <p className="text-sm text-muted">No activities yet. Create your own below, or start with some suggestions and adjust them later.</p>
           <Button className="self-start" onClick={() => addSuggested.mutate(undefined)}>
-            Agregar actividades sugeridas
+            Add suggested activities
           </Button>
         </div>
       )}
-      {activities.length > 0 && list.length === 0 && <p className="text-sm text-muted">No hay actividades de este tipo.</p>}
+      {activities.length > 0 && list.length === 0 && <p className="text-sm text-muted">No activities of this type.</p>}
       {list.map((a) => (
         <Disclosure
           key={a.id}
@@ -75,7 +75,7 @@ function ActivitiesEditor() {
           {/* key con updatedAt: si se deshace o cambia desde afuera, los campos muestran el valor nuevo. */}
           <div key={a.updatedAt} className="flex flex-col gap-2">
             <TextField
-              label="Nombre"
+              label="Name"
               defaultValue={a.title}
               onBlur={(e) => {
                 const title = e.target.value.trim();
@@ -84,7 +84,7 @@ function ActivitiesEditor() {
               }}
             />
             <TextField
-              label="Minutos"
+              label="Minutes"
               inputMode="numeric"
               defaultValue={String(a.minutes)}
               onBlur={(e) => {
@@ -95,24 +95,24 @@ function ActivitiesEditor() {
             />
             <div className="flex flex-col gap-1 text-[13px] font-medium text-muted">
               Tipo
-              <ChipGroup label={`Tipo de ${a.title}`} value={a.category} onChange={(c) => save.mutate({ ...a, category: c })} options={CATEGORIES} />
+              <ChipGroup label={`Type of ${a.title}`} value={a.category} onChange={(c) => save.mutate({ ...a, category: c })} options={CATEGORIES} />
             </div>
             <TextAreaField
-              label="Cómo se hace"
+              label="How to do it"
               rows={3}
               defaultValue={a.how}
               onBlur={(e) => e.target.value.trim() !== a.how && save.mutate({ ...a, how: e.target.value.trim() })}
             />
-            <TextField label="Para qué sirve" defaultValue={a.why} onBlur={(e) => e.target.value.trim() !== a.why && save.mutate({ ...a, why: e.target.value.trim() })} />
+            <TextField label="What it's for" defaultValue={a.why} onBlur={(e) => e.target.value.trim() !== a.why && save.mutate({ ...a, why: e.target.value.trim() })} />
             <Button variant="link" className="self-start text-muted" onClick={() => removeActivity(a)}>
-              Quitar actividad
+              Remove activity
             </Button>
           </div>
         </Disclosure>
       ))}
       <AddForm
         label="Actividad nueva"
-        placeholder={`Nueva actividad de ${CATEGORIES.find((c) => c.value === category)?.label.toLowerCase()}`}
+        placeholder={`New “${CATEGORIES.find((c) => c.value === category)?.label}” activity`}
         onAdd={(title) => add.mutate({ title, category, minutes: 15, how: "", why: "" }, { onSuccess: (created) => setOpen(created.id) })}
       />
     </section>

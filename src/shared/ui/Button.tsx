@@ -30,7 +30,7 @@ export function Button({ variant = "secondary", size = "md", className, type = "
     <button
       type={type}
       className={cn(
-        "inline-flex items-center justify-center gap-2 rounded-xl font-semibold transition-colors disabled:opacity-50 cursor-pointer",
+        "inline-flex items-center justify-center gap-2 rounded-xl font-semibold transition-[background-color,opacity,transform] duration-150 active:scale-[0.97] disabled:opacity-50 cursor-pointer",
         variants[variant],
         sizes[size],
         className,

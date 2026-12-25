@@ -40,7 +40,7 @@ export class HttpSyncApi implements SyncApi {
 
   private async request<T>(path: string, init: RequestInit = {}): Promise<T> {
     const token = await this.getToken();
-    if (!token) throw new UnauthorizedError("Sin sesión");
+    if (!token) throw new UnauthorizedError("Not signed in");
     let response: Response;
     try {
       response = await fetch(`${this.baseUrl.replace(/\/$/, "")}${path}`, {
@@ -48,11 +48,11 @@ export class HttpSyncApi implements SyncApi {
         headers: { ...init.headers, Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
       });
     } catch {
-      throw new OfflineError("Sin conexión");
+      throw new OfflineError("Offline");
     }
-    if (response.status === 401) throw new UnauthorizedError("Sesión vencida");
-    if (response.status >= 500 || response.status === 429) throw new OfflineError(`El servidor respondió ${response.status}`);
-    if (!response.ok) throw new Error(`La sincronización falló (${response.status})`);
+    if (response.status === 401) throw new UnauthorizedError("Session expired");
+    if (response.status >= 500 || response.status === 429) throw new OfflineError(`The server answered ${response.status}`);
+    if (!response.ok) throw new Error(`Sync failed (${response.status})`);
     return (await response.json()) as T;
   }
 

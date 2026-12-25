@@ -1,6 +1,7 @@
 import { cn } from "@/shared/lib/cn";
-import { CheckButton, Icon, type IconName } from "@/shared/ui";
+import { CheckButton, Icon, TONES } from "@/shared/ui";
 import type { PlannedBlock } from "../domain/day";
+import { blockStyle } from "./block-style";
 
 interface BlockRowProps {
   block: PlannedBlock;
@@ -18,24 +19,21 @@ interface BlockRowProps {
   onOptions: () => void;
 }
 
-/** Tarjeta del bloque: solo nombre y horario. El avance y lo que falta se ven al tocarla. */
-/** Icono chico según la acción del bloque, para ubicarse de un vistazo. Los comunes no llevan. */
-const KIND_ICONS: Partial<Record<PlannedBlock["kind"], IconName>> = { gym: "gym", meal: "food", english: "talk", study: "learn", run: "run" };
-
+/** Tarjeta del bloque: su casilla (con el ícono y el color de la sección), nombre y horario. */
 export function BlockRow({ block, done, skipped, current, past = false, minutesLeft = null, onToggle, onOpen, onOptions }: BlockRowProps) {
   const highlighted = current && !done && !skipped;
   const faded = past && !done && !skipped && !current;
-  const icon = KIND_ICONS[block.kind];
+  const { tone, icon } = blockStyle(block);
   return (
     <div
       className={cn(
-        "flex flex-col overflow-hidden rounded-2xl border-2",
+        "flex flex-col overflow-hidden rounded-2xl border-2 transition-colors duration-300",
         skipped && "border-dashed border-line bg-transparent",
         !skipped &&
           (done
             ? "border-transparent bg-surface-muted"
             : highlighted
-              ? "border-accent bg-surface shadow-md"
+              ? cn(TONES[tone].border, "bg-surface")
               : faded
                 ? "border-transparent bg-surface/60"
                 : "border-transparent bg-surface"),
@@ -45,22 +43,19 @@ export function BlockRow({ block, done, skipped, current, past = false, minutesL
         {skipped ? (
           <span aria-hidden="true" className="flex size-7 flex-none items-center justify-center rounded-full border-2 border-dashed border-line" />
         ) : (
-          <CheckButton checked={done} onToggle={onToggle} label={`${done ? "Desmarcar" : "Marcar"} ${block.title}`} />
+          <CheckButton tone={tone} icon={icon} checked={done} onToggle={onToggle} label={`${done ? "Unmark" : "Mark"} ${block.title}`} />
         )}
         <button type="button" aria-haspopup="dialog" onClick={onOpen} className="flex min-w-0 flex-1 cursor-pointer flex-col gap-0.5 text-left">
           <span className={cn("text-base font-semibold", done && "text-muted line-through", (skipped || faded) && "text-muted")}>{block.title}</span>
           <span className="flex items-center gap-1.5 whitespace-nowrap text-[13px] text-muted">
-            {icon && <Icon name={icon} size={14} strokeWidth={2.2} className="flex-none" />}
             {block.time} – {block.end}
-            {faded && " · pendiente"}
-            {skipped && " · hoy no"}
-            {block.extra && !skipped && " · solo hoy"}
+            {skipped && " · not today"}
+            {block.extra && !skipped && " · just today"}
           </span>
-
         </button>
         <button
           type="button"
-          aria-label={`Opciones de ${block.title}`}
+          aria-label={`Options for ${block.title}`}
           aria-haspopup="dialog"
           onClick={onOptions}
           className="flex size-11 flex-none cursor-pointer items-center justify-center rounded-xl text-muted"
@@ -69,10 +64,14 @@ export function BlockRow({ block, done, skipped, current, past = false, minutesL
         </button>
       </div>
       {highlighted && (
-        <button type="button" onClick={onOpen} className="flex cursor-pointer items-center justify-between gap-2 bg-accent px-3.5 py-2 text-left text-[13px] font-bold text-white">
-          <span className="flex items-center gap-1.5 tracking-wider">
-            <span aria-hidden="true" className="size-2 animate-pulse rounded-full bg-white" />
-            AHORA
+        <button
+          type="button"
+          onClick={onOpen}
+          className={cn("flex cursor-pointer items-center justify-between gap-2 px-3.5 py-2 text-left text-[13px] font-bold", TONES[tone].solid)}
+        >
+          <span className="flex items-center gap-1.5">
+            <span aria-hidden="true" className="size-2 animate-pulse rounded-full bg-current" />
+            Now
           </span>
           {minutesLeft !== null && <span className="font-semibold">{describeLeft(minutesLeft)}</span>}
         </button>
@@ -83,8 +82,8 @@ export function BlockRow({ block, done, skipped, current, past = false, minutesL
 
 /** "Quedan 25 min" / "Quedan 1 h 10 min" / "Termina ahora". */
 function describeLeft(minutes: number): string {
-  if (minutes <= 0) return "Termina ahora";
+  if (minutes <= 0) return "Ends now";
   const h = Math.floor(minutes / 60);
   const m = minutes % 60;
-  return `Quedan ${h > 0 ? `${h} h${m > 0 ? ` ${m} min` : ""}` : `${m} min`}`;
+  return `${h > 0 ? `${h} h${m > 0 ? ` ${m} min` : ""}` : `${m} min`} left`;
 }

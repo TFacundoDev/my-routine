@@ -34,7 +34,7 @@ export async function createBackup(now: Date = new Date()): Promise<BackupFile> 
 
 export function backupFileName(now: Date = new Date()): string {
   const pad = (n: number) => String(n).padStart(2, "0");
-  return `mi-rutina-${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}.json`;
+  return `my-routine-${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}.json`;
 }
 
 /** Descarga el respaldo como archivo. Solo en el navegador. */
@@ -62,9 +62,9 @@ export class InvalidBackupError extends Error {
 /** Reemplaza todos los datos locales por los del respaldo, en una sola transacción. */
 export async function restoreBackup(raw: unknown): Promise<void> {
   const parsed = backupFileSchema.safeParse(raw);
-  if (!parsed.success) throw new InvalidBackupError("El archivo no es un respaldo válido de Mi Rutina.");
+  if (!parsed.success) throw new InvalidBackupError("This file isn't a valid My Routine backup.");
   if (parsed.data.schemaVersion > BACKUP_SCHEMA_VERSION) {
-    throw new InvalidBackupError("El respaldo es de una versión más nueva de la app.");
+    throw new InvalidBackupError("This backup is from a newer version of the app.");
   }
   const db = getDb();
   const tables = TABLES.map((name) => db.table_(name));
@@ -83,7 +83,7 @@ export async function restoreBackupFromFile(file: File): Promise<void> {
   try {
     json = JSON.parse(await file.text());
   } catch {
-    throw new InvalidBackupError("No se pudo leer el archivo.");
+    throw new InvalidBackupError("The file couldn't be read.");
   }
   await restoreBackup(json);
 }

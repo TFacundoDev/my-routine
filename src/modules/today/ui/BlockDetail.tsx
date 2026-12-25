@@ -6,8 +6,9 @@ import { WorkoutToday } from "@/modules/gym";
 import { StudyToday } from "@/modules/learning";
 import { MealOptions } from "@/modules/nutrition";
 import { cn } from "@/shared/lib/cn";
-import { Button, Icon, ProgressBar, Sheet } from "@/shared/ui";
+import { Button, Icon, ProgressBar, Sheet, TONES } from "@/shared/ui";
 import type { BlockProgress, PlannedBlock } from "../domain/day";
+import { blockStyle } from "./block-style";
 
 interface BlockDetailProps {
   block: PlannedBlock | null;
@@ -16,11 +17,9 @@ interface BlockDetailProps {
   skipped: boolean;
   /** Avance de inglés o gym: cuánto llevás y qué falta. */
   progress: BlockProgress | null;
-  tone: "accent" | "gym";
   current: boolean;
   /** Km anotados si el bloque es de correr y está hecho. */
   km: string | null;
-  link: { href: string; label: string } | null;
   onClose: () => void;
   /** Se puede marcar o desmarcar a mano (inglés, gym y aprendizaje se marcan solos al completarse). */
   canMark: boolean;
@@ -32,9 +31,10 @@ interface BlockDetailProps {
 }
 
 /** Todo lo de un bloque de Hoy, para completarlo ahí mismo: elegir la comida, marcar inglés, anotar el gym o lo que estudiaste. */
-export function BlockDetail({ block, date, done, skipped, current, progress, tone, km, link, canMark, firstStudyId, onClose, onToggle, onEdit }: BlockDetailProps) {
+export function BlockDetail({ block, date, done, skipped, current, progress, km, canMark, firstStudyId, onClose, onToggle, onEdit }: BlockDetailProps) {
+  const { tone, link } = block ? blockStyle(block) : { tone: "neutral" as const, link: undefined };
   return (
-    <Sheet open={block !== null} onClose={onClose} title={block?.title ?? ""}>
+    <Sheet open={block !== null} onClose={onClose} title={block?.title ?? ""} focusField={false}>
       {block && (
         <div className="flex flex-col gap-4">
           <div className="flex flex-wrap items-center gap-2 text-[13px]">
@@ -44,43 +44,41 @@ export function BlockDetail({ block, date, done, skipped, current, progress, ton
             <span
               className={cn(
                 "rounded-full px-2.5 py-1 font-semibold",
-                skipped ? "bg-bg text-muted" : done ? "bg-ok-soft text-ok-ink" : current ? "bg-accent-soft text-accent-ink" : "bg-bg text-muted",
+                skipped ? "bg-bg text-muted" : done ? "bg-ok-soft text-ok-ink" : current ? TONES[tone].soft : "bg-bg text-muted",
               )}
             >
-              {skipped ? "Hoy no" : done ? "Hecho" : current ? "Ahora" : "Pendiente"}
+              {skipped ? "Not today" : done ? "Done" : current ? "Now" : "To do"}
             </span>
-            {block.extra && <span className="rounded-full bg-bg px-2.5 py-1 font-semibold text-muted">Solo hoy</span>}
+            {block.extra && <span className="rounded-full bg-bg px-2.5 py-1 font-semibold text-muted">Just today</span>}
           </div>
           {block.replaces && (
             <p className="text-[13px] text-muted">
-              Hoy va en lugar de <span className="font-semibold text-ink">{block.replaces}</span>. Si lo quitás desde su menú «…», {block.replaces} vuelve a su lugar.
+              Today it replaces <span className="font-semibold text-ink">{block.replaces}</span>. Remove it from its “…” menu and {block.replaces} comes back.
             </p>
           )}
 
           {progress && !skipped && (
             <section className="flex flex-col gap-1.5">
               <div className="flex items-center gap-2">
-                <ProgressBar value={progress.value} max={progress.max} tone={tone} className="flex-1" label={`Avance de ${block.title}`} />
+                <ProgressBar value={progress.value} max={progress.max} tone={tone} className="flex-1" label={`Progress in ${block.title}`} />
                 <span className="text-sm font-semibold tabular-nums">
                   {progress.value}/{progress.max} {progress.unit}
                 </span>
               </div>
-              {progress.note && <p className="text-[13px] text-muted">{progress.note}</p>}
-              {!progress.complete && <p className="text-[13px] font-semibold text-accent">Se marca solo cuando completás lo que falta.</p>}
             </section>
           )}
 
           {!skipped && <Content block={block} date={date} km={km} firstStudyId={firstStudyId} onClose={onClose} />}
 
           <div className="flex flex-col gap-2">
-            {onEdit && !skipped && <Button onClick={onEdit}>Cambiar los km</Button>}
+            {onEdit && !skipped && <Button onClick={onEdit}>Change the km</Button>}
             {!skipped && canMark && (
               <Button variant={done ? "secondary" : "primary"} onClick={onToggle}>
-                {done ? "Desmarcar" : "Marcar como hecho"}
+                {done ? "Unmark" : "Mark as done"}
               </Button>
             )}
             {link && (
-              <Link href={link.href} className="flex min-h-11 items-center justify-center gap-1 text-sm font-semibold text-accent">
+              <Link href={link.href} className={cn("flex min-h-11 items-center justify-center gap-1 text-sm font-semibold", TONES[tone].text)}>
                 {link.label}
                 <Icon name="chevronRight" size={16} />
               </Link>
@@ -93,11 +91,11 @@ export function BlockDetail({ block, date, done, skipped, current, progress, ton
 }
 
 function Content({ block, date, km, firstStudyId, onClose }: { block: PlannedBlock; date: string; km: string | null; firstStudyId: string | null; onClose: () => void }) {
-  if (block.kind === "english") return <ActivitiesPanel />;
+  if (block.kind === "english") return <ActivitiesPanel inset />;
   if (block.kind === "gym") return <WorkoutToday date={date} />;
   if (block.kind === "meal" && block.meal) return <MealOptions date={date} meal={block.meal} onDone={onClose} />;
   if (block.kind === "study") return <StudyToday date={date} block={{ id: block.id, first: block.id === firstStudyId }} />;
-  if (block.kind === "run") return km ? <Fact label="Corriste" value={km} /> : <Empty text="Todavía no anotaste los km." />;
+  if (block.kind === "run") return km ? <Fact label="You ran" value={km} /> : <Empty text="No km logged yet." />;
   return null;
 }
 

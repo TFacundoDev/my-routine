@@ -8,7 +8,7 @@ describe("cuerpo", () => {
   it("calcula el IMC y su categoría", () => {
     expect(bmi(71, 175)).toBe(23.2);
     expect(bmiCategory(23.2)).toBe("Normal");
-    expect(bmiCategory(27)).toBe("Sobrepeso");
+    expect(bmiCategory(27)).toBe("Overweight");
   });
 
   it("estima calorías y proteína según actividad y objetivo", () => {

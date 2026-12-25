@@ -13,7 +13,7 @@ export function FoodPreferences() {
 
   return (
     <div className="flex flex-col gap-2">
-      <p className="text-[13px] text-muted">Desmarcá lo que no comés.</p>
+      <p className="text-[13px] text-muted">Uncheck what you don&apos;t eat.</p>
       <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3">
         {FOODS.map((food) => {
           const eats = !settings.hiddenFoods.includes(food.key);

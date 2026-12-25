@@ -11,7 +11,7 @@ export default function TabsLayout({ children }: { children: ReactNode }) {
     <div className="lg:pl-60">
       <SideNav />
       <main className="mx-auto max-w-lg px-5 sm:max-w-2xl sm:px-8 lg:max-w-5xl lg:px-10">
-        <ClientOnly fallback={<p className="pt-10 text-sm text-muted">Cargando…</p>}>
+        <ClientOnly fallback={<p className="pt-10 text-sm text-muted">Loading…</p>}>
           <MobileAccountBar />
           <OnboardingGate>{children}</OnboardingGate>
         </ClientOnly>
