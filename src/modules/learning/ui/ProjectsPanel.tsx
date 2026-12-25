@@ -13,9 +13,9 @@ export function ProjectsPanel({ projects, adding, onAdding }: { projects: Projec
       {projects.length === 0 ? (
         <section className="flex min-h-48 flex-col items-center justify-center gap-4 rounded-3xl border-2 border-dashed border-line p-6 text-center">
           <Icon name="folder" size={32} className="text-muted" />
-          <p className="font-display text-xl font-bold">¿En qué estás trabajando?</p>
+          <p className="font-display text-xl font-bold">What are you working on?</p>
           <Button variant="primary" size="lg" onClick={() => onAdding(true)}>
-            Agregar un proyecto
+            Add a project
           </Button>
         </section>
       ) : (
@@ -25,7 +25,7 @@ export function ProjectsPanel({ projects, adding, onAdding }: { projects: Projec
           ))}
         </ul>
       )}
-      <Sheet open={adding} onClose={() => onAdding(false)} title="Nuevo proyecto">
+      <Sheet open={adding} onClose={() => onAdding(false)} title="New project">
         <NewProject onDone={() => onAdding(false)} />
       </Sheet>
     </>
@@ -45,9 +45,9 @@ function NewProject({ onDone }: { onDone: () => void }) {
         onDone();
       }}
     >
-      <TextField label="Nombre" placeholder="Ej. mi primera app" autoFocus value={name} onChange={(e) => setName(e.target.value)} />
+      <TextField label="Name" placeholder="e.g. my first app" autoFocus value={name} onChange={(e) => setName(e.target.value)} />
       <Button type="submit" variant="primary" size="lg" disabled={!name.trim()}>
-        Agregar
+        Add
       </Button>
     </form>
   );

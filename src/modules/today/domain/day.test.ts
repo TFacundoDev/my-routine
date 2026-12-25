@@ -33,7 +33,7 @@ describe("etapas", () => {
     const classes = { ...settings, activeStageId: "cur" };
     expect(ids("2027-03-08", classes)).toEqual(["lun"]);
     expect(ids("2027-03-09", classes)).toEqual(["mar"]);
-    expect(scheduleForDate("2027-03-08", classes).title).toBe("Cursada · lunes");
+    expect(scheduleForDate("2027-03-08", classes).title).toBe("Cursada · Monday");
     expect(ids("2027-03-13", classes)).toEqual(["finde"]);
   });
 
@@ -53,7 +53,7 @@ describe("etapas", () => {
     ];
     expect(nextMilestone("2026-11-30", milestones)).toEqual({ label: "Entrega", days: 14 });
     expect(nextMilestone("2026-12-20", milestones)).toBeNull();
-    expect(describeMilestone({ label: "Entrega", days: 0 })).toBe("Hoy: Entrega");
+    expect(describeMilestone({ label: "Entrega", days: 0 })).toBe("Today: Entrega");
     expect(upcomingMilestones("2026-11-30", milestones).map((m) => m.label)).toEqual(["Entrega", "Final"]);
   });
 });
@@ -124,6 +124,6 @@ describe("km corridos", () => {
     expect(parseKm("")).toBeNull();
     expect(parseKm("0")).toBeNull();
     expect(parseKm("abc")).toBeNull();
-    expect(formatKm(2.5)).toBe("2,5 km");
+    expect(formatKm(2.5)).toBe("2.5 km");
   });
 });

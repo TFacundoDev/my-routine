@@ -82,7 +82,7 @@ describe("inglés del día", () => {
 
   it("lo hecho con una actividad quitada conserva su nombre", () => {
     const quitada = activities.map((a) => (a.key === "series" ? { ...a, deletedAt: "2026-12-16T00:00:00.000Z" } : a));
-    expect(englishDay([s("series", 25)], 60, quitada).done[0]?.title).toBe("Serie con subtítulos en inglés");
+    expect(englishDay([s("series", 25)], 60, quitada).done[0]?.title).toBe("A series with English subtitles");
   });
 });
 

@@ -9,11 +9,11 @@ import { ProjectsPanel } from "./ProjectsPanel";
 export function ProjectsScreen() {
   const { data } = useLearning();
   const [adding, setAdding] = useState(false);
-  if (!data) return <p className="pt-10 text-sm text-muted">Cargando…</p>;
+  if (!data) return <p className="pt-10 text-sm text-muted">Loading…</p>;
   return (
     <div className="pt-2 pb-44 lg:pb-28">
       <ProjectsPanel projects={data.projects} adding={adding} onAdding={setAdding} />
-      {data.projects.length > 0 && <Fab label="Agregar un proyecto" onClick={() => setAdding(true)} />}
+      {data.projects.length > 0 && <Fab tone="learn" label="Add a project" onClick={() => setAdding(true)} />}
     </div>
   );
 }

@@ -7,18 +7,18 @@ export type Meal = z.infer<typeof mealSchema>;
 
 /** Alimentos que se pueden ocultar desde Ajustes ("no como esto"). */
 export const FOODS = [
-  { key: "eggs", label: "Huevos" },
-  { key: "milk", label: "Leche" },
-  { key: "yogurt", label: "Yogur" },
-  { key: "cheese", label: "Queso" },
-  { key: "ham", label: "Jamón" },
-  { key: "oats", label: "Avena" },
-  { key: "peanut", label: "Maní" },
-  { key: "tuna", label: "Atún" },
-  { key: "fish", label: "Pescado" },
-  { key: "chicken", label: "Pollo" },
-  { key: "beef", label: "Carne vacuna" },
-  { key: "legumes", label: "Legumbres" },
+  { key: "eggs", label: "Eggs" },
+  { key: "milk", label: "Milk" },
+  { key: "yogurt", label: "Yogurt" },
+  { key: "cheese", label: "Cheese" },
+  { key: "ham", label: "Ham" },
+  { key: "oats", label: "Oats" },
+  { key: "peanut", label: "Peanuts" },
+  { key: "tuna", label: "Tuna" },
+  { key: "fish", label: "Fish" },
+  { key: "chicken", label: "Chicken" },
+  { key: "beef", label: "Beef" },
+  { key: "legumes", label: "Beans & lentils" },
 ] as const;
 export type FoodKey = (typeof FOODS)[number]["key"];
 
@@ -47,85 +47,85 @@ const opt = (key: string, name: string, protein: number, why: string, foods: Foo
 export const MEALS: MealDef[] = [
   {
     meal: "breakfast",
-    name: "Desayuno",
+    name: "Breakfast",
     fromMinute: 0,
     target: 30,
-    tip: "Arrancá con proteína y algo para tomar: un vaso de leche suma unos 8 g.",
+    tip: "Start with protein and a drink: a glass of milk adds about 8 g.",
     options: [
-      opt("b-eggs", "3 huevos revueltos + tostadas + leche con azúcar", 33, "Proteína completa para arrancar", ["eggs", "milk"]),
-      opt("b-omelette", "Omelette de jamón y queso + café con leche", 34, "La opción con más proteína", ["eggs", "ham", "cheese", "milk"]),
-      opt("b-tostado", "Tostado de jamón y queso + café con leche", 28, "Rápido y rinde", ["ham", "cheese", "milk"]),
-      opt("b-oats", "Avena con leche, banana y maní + café con leche", 24, "Energía que dura toda la mañana", ["oats", "milk", "peanut"]),
-      opt("b-cheese", "Tostadas con queso + leche con azúcar", 24, "Sin cocinar", ["cheese", "milk"]),
-      opt("b-yogurt", "Yogur griego con granola y fruta + leche con cacao", 26, "Liviano para días calurosos", ["yogurt", "milk"]),
-      opt("b-pancakes", "Panqueques de avena y huevo + leche con azúcar", 30, "Algo dulce sin perder proteína", ["oats", "eggs", "milk"]),
-      opt("b-shake", "Licuado de leche, avena y maní", 22, "Para días sin hambre", ["milk", "oats", "peanut"]),
+      opt("b-eggs", "3 scrambled eggs + toast + milk with sugar", 33, "Complete protein to start the day", ["eggs", "milk"]),
+      opt("b-omelette", "Ham and cheese omelette + latte", 34, "The option with the most protein", ["eggs", "ham", "cheese", "milk"]),
+      opt("b-tostado", "Ham and cheese toastie + latte", 28, "Quick and filling", ["ham", "cheese", "milk"]),
+      opt("b-oats", "Oatmeal with banana and peanuts + latte", 24, "Energy that lasts all morning", ["oats", "milk", "peanut"]),
+      opt("b-cheese", "Cheese on toast + milk with sugar", 24, "No cooking", ["cheese", "milk"]),
+      opt("b-yogurt", "Greek yogurt with granola and fruit + cocoa milk", 26, "Light, for hot days", ["yogurt", "milk"]),
+      opt("b-pancakes", "Oat and egg pancakes + milk with sugar", 30, "Something sweet that still has protein", ["oats", "eggs", "milk"]),
+      opt("b-shake", "Milk, oat and peanut smoothie", 22, "For days when you're not hungry", ["milk", "oats", "peanut"]),
     ],
   },
   {
     meal: "lunch",
-    name: "Almuerzo",
+    name: "Lunch",
     fromMinute: 12 * 60,
     target: 40,
-    tip: "Plato guía: una palma de proteína, un puño de carbohidrato y verdura.",
+    tip: "Your plate: a palm of protein, a fist of carbs, and vegetables.",
     options: [
-      opt("l-chicken-rice", "Pollo con arroz", 40, "El clásico para crecer", ["chicken"]),
-      opt("l-milanesa", "Milanesa con puré", 35, "Proteína y energía para la tarde", ["beef", "eggs", "milk"]),
-      opt("l-roast", "Carne al horno con papas", 40, "Mucha proteína y hierro", ["beef"]),
-      opt("l-pasta", "Fideos con tuco y carne", 30, "Carbohidratos para entrenar después", ["beef"]),
-      opt("l-fish", "Pescado con arroz o ensalada", 35, "Proteína liviana", ["fish"]),
-      opt("l-burger", "Hamburguesa casera con ensalada", 30, "Fácil de hacer", ["beef"]),
-      opt("l-lentils", "Guiso de lentejas", 25, "Proteína vegetal y fibra", ["legumes", "beef"]),
-      opt("l-tart", "Tarta de jamón y queso + ensalada", 22, "Si sobró de la noche", ["ham", "cheese", "eggs"]),
+      opt("l-chicken-rice", "Chicken with rice", 40, "The classic for growing", ["chicken"]),
+      opt("l-milanesa", "Milanesa with mashed potatoes", 35, "Protein and energy for the afternoon", ["beef", "eggs", "milk"]),
+      opt("l-roast", "Roast beef with potatoes", 40, "Lots of protein and iron", ["beef"]),
+      opt("l-pasta", "Pasta with meat sauce", 30, "Carbs to train later", ["beef"]),
+      opt("l-fish", "Fish with rice or salad", 35, "Light protein", ["fish"]),
+      opt("l-burger", "Homemade burger with salad", 30, "Easy to make", ["beef"]),
+      opt("l-lentils", "Lentil stew", 25, "Plant protein and fiber", ["legumes", "beef"]),
+      opt("l-tart", "Ham and cheese pie + salad", 22, "Good for leftovers", ["ham", "cheese", "eggs"]),
     ],
   },
   {
     meal: "snack",
-    name: "Merienda",
+    name: "Snack",
     fromMinute: 15 * 60,
     target: 30,
-    tip: "Siempre con algo para tomar: leche, yogur o un licuado suman proteína.",
+    tip: "Always have a drink with it: milk, yogurt or a smoothie adds protein.",
     options: [
-      opt("s-sandwich", "Sándwich de jamón y queso + leche", 30, "Llegás cargado a la tarde de trabajo", ["ham", "cheese", "milk"]),
-      opt("s-chicken", "Sándwich de pollo + leche con azúcar", 36, "Aprovechá el pollo del almuerzo", ["chicken", "milk"]),
-      opt("s-tuna", "Atún con pan o galletas + yogur bebible", 34, "Mucha proteína, liviano", ["tuna", "yogurt"]),
-      opt("s-cheese-egg", "Tostadas con queso y un huevo + café con leche", 26, "Rápido y salado", ["cheese", "eggs", "milk"]),
-      opt("s-shake", "Licuado de leche, banana y maní", 20, "Fácil de llevar", ["milk", "peanut"]),
-      opt("s-coffee", "Café con leche y tostadas con queso", 18, "La merienda de siempre, un poco mejor", ["milk", "cheese"]),
-      opt("s-yogurt", "Yogur bebible con granola y fruta", 15, "Liviano; sumale un huevo si podés", ["yogurt"]),
-      opt("s-eggs", "2 huevos duros, una fruta y leche con azúcar", 21, "Para llevar a cualquier lado", ["eggs", "milk"]),
+      opt("s-sandwich", "Ham and cheese sandwich + milk", 30, "Fuel for the afternoon", ["ham", "cheese", "milk"]),
+      opt("s-chicken", "Chicken sandwich + milk with sugar", 36, "Use the chicken from lunch", ["chicken", "milk"]),
+      opt("s-tuna", "Tuna with bread or crackers + drinkable yogurt", 34, "Lots of protein, light", ["tuna", "yogurt"]),
+      opt("s-cheese-egg", "Cheese on toast with an egg + latte", 26, "Quick and savory", ["cheese", "eggs", "milk"]),
+      opt("s-shake", "Milk, banana and peanut smoothie", 20, "Easy to take with you", ["milk", "peanut"]),
+      opt("s-coffee", "Latte and cheese on toast", 18, "The usual snack, a bit better", ["milk", "cheese"]),
+      opt("s-yogurt", "Drinkable yogurt with granola and fruit", 15, "Light; add an egg if you can", ["yogurt"]),
+      opt("s-eggs", "2 boiled eggs, a piece of fruit and milk with sugar", 21, "Take it anywhere", ["eggs", "milk"]),
     ],
   },
   {
     meal: "dinner",
-    name: "Cena",
+    name: "Dinner",
     fromMinute: 20 * 60,
     target: 35,
-    tip: "Después de entrenar: proteína para recuperar.",
+    tip: "After training: protein to recover.",
     options: [
-      opt("d-chicken", "Pollo al horno con ensalada", 40, "Ideal después del gym", ["chicken"]),
-      opt("d-beef", "Carne con verduras salteadas", 38, "Recuperación completa", ["beef"]),
-      opt("d-milanesa", "Milanesa con ensalada", 33, "Siempre funciona", ["beef", "eggs"]),
-      opt("d-pasta-chicken", "Fideos con pollo", 32, "Recarga para el día siguiente", ["chicken"]),
-      opt("d-rice-chicken", "Arroz con pollo", 30, "Plato único y rendidor", ["chicken"]),
-      opt("d-pizza", "Pizza casera (3 porciones)", 25, "El gustito, con queso", ["cheese", "milk"]),
-      opt("d-empanadas", "Empanadas de carne (3)", 24, "Rápido si no hay tiempo", ["beef", "eggs"]),
-      opt("d-tortilla", "Tortilla de papas", 20, "Liviana para la noche", ["eggs"]),
+      opt("d-chicken", "Roast chicken with salad", 40, "Ideal after the gym", ["chicken"]),
+      opt("d-beef", "Beef with stir-fried vegetables", 38, "Full recovery", ["beef"]),
+      opt("d-milanesa", "Milanesa with salad", 33, "Always works", ["beef", "eggs"]),
+      opt("d-pasta-chicken", "Pasta with chicken", 32, "Recharge for tomorrow", ["chicken"]),
+      opt("d-rice-chicken", "Rice with chicken", 30, "One pot, and it goes a long way", ["chicken"]),
+      opt("d-pizza", "Homemade pizza (3 slices)", 25, "A treat, with cheese", ["cheese", "milk"]),
+      opt("d-empanadas", "Beef empanadas (3)", 24, "Quick when there's no time", ["beef", "eggs"]),
+      opt("d-tortilla", "Potato omelette", 20, "Light for the evening", ["eggs"]),
     ],
   },
   {
     meal: "dessert",
-    name: "Postre",
+    name: "Dessert",
     fromMinute: 21 * 60 + 30,
     target: 12,
-    tip: "Algo con proteína antes de dormir suma.",
+    tip: "Some protein before bed helps.",
     options: [
-      opt("ds-yogurt", "Yogur griego o bebible", 12, "Proteína lenta para la noche", ["yogurt"]),
-      opt("ds-cheese", "Queso fresco + dulce de batata", 12, "El clásico, suma calorías", ["cheese"]),
-      opt("ds-fruit-yogurt", "Fruta con yogur", 10, "Fresco para el verano", ["yogurt"]),
-      opt("ds-cocoa", "Leche con cacao", 9, "Simple y calórico", ["milk"]),
-      opt("ds-rice", "Arroz con leche", 8, "Dulce y casero", ["milk"]),
-      opt("ds-flan", "Flan o postre de leche", 8, "Si querés algo dulce", ["milk", "eggs"]),
+      opt("ds-yogurt", "Greek or drinkable yogurt", 12, "Slow protein for the night", ["yogurt"]),
+      opt("ds-cheese", "Fresh cheese + sweet potato jam", 12, "The classic, adds calories", ["cheese"]),
+      opt("ds-fruit-yogurt", "Fruit with yogurt", 10, "Fresh for summer", ["yogurt"]),
+      opt("ds-cocoa", "Cocoa milk", 9, "Simple and high in calories", ["milk"]),
+      opt("ds-rice", "Rice pudding", 8, "Sweet and homemade", ["milk"]),
+      opt("ds-flan", "Flan or milk pudding", 8, "When you want something sweet", ["milk", "eggs"]),
     ],
   },
 ];
@@ -171,17 +171,6 @@ export function choiceName(choice: Partial<ChoiceFields> | undefined): string | 
 export function choiceProtein(choice: Partial<ChoiceFields>): number {
   if (choice.customName) return choice.customProtein ?? 0;
   return findOption(choice.optionKey ?? null)?.protein ?? 0;
-}
-
-/** Qué comida es un bloque del horario según su nombre ("Cena y postre" cuenta como cena). */
-export function mealFromTitle(title: string): Meal | null {
-  const t = title.toLowerCase();
-  if (t.includes("desayuno")) return "breakfast";
-  if (t.includes("almuerzo")) return "lunch";
-  if (t.includes("merienda")) return "snack";
-  if (t.includes("cena")) return "dinner";
-  if (t.includes("postre")) return "dessert";
-  return null;
 }
 
 export function findMeal(meal: Meal): MealDef {

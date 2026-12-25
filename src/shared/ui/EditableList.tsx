@@ -37,7 +37,7 @@ export function EditableRow({ value, label, onRename, onRemove, leading, trailin
         className="h-11 min-w-0 flex-1 bg-transparent text-[15px] outline-none"
       />
       {trailing}
-      <button type="button" aria-label={`Quitar ${value}`} onClick={onRemove} className="flex size-11 flex-none cursor-pointer items-center justify-center text-muted">
+      <button type="button" aria-label={`Remove ${value}`} onClick={onRemove} className="flex size-11 flex-none cursor-pointer items-center justify-center text-muted">
         <Icon name="close" size={16} />
       </button>
     </div>
@@ -52,7 +52,7 @@ interface AddFormProps {
 }
 
 /** Campo para agregar un elemento a una lista. */
-export function AddForm({ label, placeholder, onAdd, buttonLabel = "Agregar" }: AddFormProps) {
+export function AddForm({ label, placeholder, onAdd, buttonLabel = "Add" }: AddFormProps) {
   const [draft, setDraft] = useState("");
   return (
     <form

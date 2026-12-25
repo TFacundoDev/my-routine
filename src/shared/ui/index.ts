@@ -1,4 +1,7 @@
 export { Button, type ButtonProps } from "./Button";
+export { Cells, type Cell } from "./Cells";
+export { Confetti } from "./Confetti";
+export { TONES, type Tone } from "./tones";
 export { CheckButton } from "./CheckButton";
 export { ChipGroup } from "./ChipGroup";
 export { ConfirmProvider, useConfirm, type ConfirmOptions } from "./Confirm";

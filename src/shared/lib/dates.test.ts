@@ -24,9 +24,9 @@ describe("dates", () => {
   });
 
   it("formatea para la interfaz", () => {
-    expect(formatDayShort("2026-11-30")).toBe("Lunes 30/11");
-    expect(formatWeekRange("2026-11-23")).toBe("23 al 29 de noviembre");
-    expect(formatWeekRange("2026-11-30")).toBe("30 de noviembre al 6 de diciembre");
+    expect(formatDayShort("2026-11-30")).toBe("Mon, Nov 30");
+    expect(formatWeekRange("2026-11-23")).toBe("Nov 23 – 29");
+    expect(formatWeekRange("2026-11-30")).toBe("Nov 30 – Dec 6");
   });
 
   it("convierte horas a minutos y rechaza formatos inválidos", () => {

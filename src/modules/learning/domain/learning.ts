@@ -81,12 +81,12 @@ export type StudyLog = z.infer<typeof studyLogSchema>;
 export function describeStudyLog(log: StudyLog, data: { topics: Topic[]; items: TopicItem[]; projects: Project[] }): { title: string; context: string } | null {
   if (log.target === "project") {
     const project = data.projects.find((p) => p.id === log.refId);
-    return project ? { title: project.name, context: "Proyecto" } : null;
+    return project ? { title: project.name, context: "Project" } : null;
   }
   const item = data.items.find((i) => i.id === log.refId);
   if (!item) return null;
   const topic = data.topics.find((t) => t.id === item.topicId);
-  return { title: item.title, context: topic ? `Tema · ${topic.name}` : "Tema" };
+  return { title: item.title, context: topic ? `Topic · ${topic.name}` : "Topic" };
 }
 
 /** Última vez que viste cada concepto antes de `today` (id → fecha). */
@@ -100,9 +100,9 @@ export function lastSeen(logs: Array<Pick<StudyLog, "target" | "refId" | "date">
 }
 
 export const STATUS_LABELS: Record<ItemStatus, string> = {
-  0: "por aprender",
-  1: "en curso",
-  2: "aprendido",
+  0: "to learn",
+  1: "in progress",
+  2: "learned",
 };
 
 export function nextStatus(status: ItemStatus): ItemStatus {

@@ -38,7 +38,7 @@ export function TopicsMap({ topics, items, categories, onOpen }: TopicsMapProps)
 
   if (categories.length === 0) return grid(topicsIn(topics, null));
 
-  const groups = [...categories.map((c) => ({ id: c.id, name: c.name, topics: topicsIn(topics, c.id) })), { id: "none", name: "Sin categoría", topics: topicsIn(topics, null) }];
+  const groups = [...categories.map((c) => ({ id: c.id, name: c.name, topics: topicsIn(topics, c.id) })), { id: "none", name: "No category", topics: topicsIn(topics, null) }];
   return (
     <div className="flex flex-col gap-2.5">
       {groups
@@ -61,7 +61,7 @@ export function TopicsMap({ topics, items, categories, onOpen }: TopicsMapProps)
               </button>
               {expanded && (
                 <div className="animate-[fade-in_160ms_ease-out] px-3 pb-3">
-                  {group.topics.length > 0 ? grid(group.topics) : <p className="px-1 pb-1 text-sm text-muted">Sin temas todavía.</p>}
+                  {group.topics.length > 0 ? grid(group.topics) : <p className="px-1 pb-1 text-sm text-muted">No topics yet.</p>}
                 </div>
               )}
             </section>

@@ -7,9 +7,9 @@ import { wordStatus, type Word, type WordStatus } from "../domain/english";
 import { WordSheet } from "./WordSheet";
 
 const FILTERS: Array<{ value: WordStatus; label: string }> = [
-  { value: "pending", label: "Incompletas" },
-  { value: "review", label: "Practicando" },
-  { value: "learned", label: "Aprendidas" },
+  { value: "pending", label: "Incomplete" },
+  { value: "review", label: "Practicing" },
+  { value: "learned", label: "Learned" },
 ];
 
 /** Tus palabras, como en un diccionario: la palabra y su traducción en un renglón. Tocar una la edita. */
@@ -29,15 +29,15 @@ export function WordsPanel({ onComplete }: { onComplete: () => void }) {
   if (words.length === 0) return null;
 
   const deleteWord = async (w: Word) => {
-    if (!(await confirm({ title: `¿Borrar «${w.word}»?`, message: "Se borra de tus palabras.", confirmLabel: "Borrar" }))) return;
+    if (!(await confirm({ title: `Delete “${w.word}”?`, message: "It will be removed from your words.", confirmLabel: "Delete" }))) return;
     remove.mutate(w.id);
     setEditing(null);
-    toast.showUndo(`«${w.word}» borrada`, () => restore.mutate(w.id));
+    toast.showUndo(`“${w.word}” deleted`, () => restore.mutate(w.id));
   };
 
   return (
-    <section aria-label="Mis palabras" className="flex flex-col gap-2.5">
-      <ChipGroup label="Filtrar palabras" compact value={filter} onChange={setPicked} options={FILTERS.map((f) => ({ value: f.value, label: `${f.label} ${counts[f.value]}` }))} />
+    <section aria-label="My words" className="flex flex-col gap-2.5">
+      <ChipGroup label="Filter words" compact value={filter} onChange={setPicked} options={FILTERS.map((f) => ({ value: f.value, label: `${f.label} ${counts[f.value]}` }))} />
       {filtered.length > 0 && (
         <ul className="flex flex-col divide-y divide-line-soft rounded-2xl bg-surface px-4">
           {filtered.map((w) => (
@@ -55,7 +55,7 @@ export function WordsPanel({ onComplete }: { onComplete: () => void }) {
           ))}
         </ul>
       )}
-      {filter === "pending" && filtered.length > 0 && <Button onClick={onComplete}>Completar con Claude</Button>}
+      {filter === "pending" && filtered.length > 0 && <Button onClick={onComplete}>Complete with Claude</Button>}
       <WordSheet
         word={editing}
         onClose={() => setEditing(null)}
@@ -64,7 +64,7 @@ export function WordsPanel({ onComplete }: { onComplete: () => void }) {
           setEditing(null);
           const before = editing ? wordStatus(editing) : null;
           const after = wordStatus(next);
-          if (before !== after) toast.show({ message: `«${next.word}» pasó a ${FILTERS.find((f) => f.value === after)?.label}` });
+          if (before !== after) toast.show({ message: `“${next.word}” moved to ${FILTERS.find((f) => f.value === after)?.label}` });
         }}
         onDelete={deleteWord}
       />

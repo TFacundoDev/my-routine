@@ -24,15 +24,15 @@ export function RoutineSetup({ initialWeekday, onDone }: RoutineSetupProps) {
   const saveRoutine = useSaveRoutine();
   const exampleRoutine = useExampleRoutine();
   const [weekdayChoice, setWeekdayChoice] = useState<number | null>(initialWeekday ?? null);
-  if (!routine) return <p className="text-sm text-muted">Cargando…</p>;
+  if (!routine) return <p className="text-sm text-muted">Loading…</p>;
   const days = routine;
   const day = days.find((d) => d.weekday === weekdayChoice) ?? days[0];
 
   const toggleDay = async (weekday: number) => {
     const existing = days.find((d) => d.weekday === weekday);
     if (existing) {
-      const message = existing.exercises.length > 0 ? `Se quitan sus ${existing.exercises.length} ejercicios de la rutina. Tu historial no se borra.` : undefined;
-      if (!(await confirm({ title: `¿Dejar de entrenar el ${existing.name.toLowerCase()}?`, message, confirmLabel: "Quitar día" }))) return;
+      const message = existing.exercises.length > 0 ? `Its ${existing.exercises.length} exercises will be removed from your routine. Your history won't be deleted.` : undefined;
+      if (!(await confirm({ title: `Stop training on ${existing.name}?`, message, confirmLabel: "Remove day" }))) return;
       saveRoutine.mutate(days.filter((d) => d.weekday !== weekday));
     } else {
       saveRoutine.mutate([...days, trainingDay(weekday)].sort((a, b) => a.weekday - b.weekday));
@@ -42,8 +42,8 @@ export function RoutineSetup({ initialWeekday, onDone }: RoutineSetupProps) {
 
   return (
     <div className="flex flex-col gap-3">
-      <section aria-label="Días de entrenamiento" className="flex flex-col gap-1.5">
-        <span className="text-[13px] font-semibold text-muted">¿Qué días entrenás?</span>
+      <section aria-label="Training days" className="flex flex-col gap-1.5">
+        <span className="text-[13px] font-semibold text-muted">Which days do you train?</span>
         <div className="grid grid-cols-5 gap-1.5">
           {TRAINING_WEEKDAYS.map((d) => {
             const active = days.some((x) => x.weekday === d.weekday);
@@ -67,14 +67,14 @@ export function RoutineSetup({ initialWeekday, onDone }: RoutineSetupProps) {
 
       {days.length === 0 || !day ? (
         <div className="flex flex-col gap-2">
-          <p className="text-[13px] text-muted">Tocá los días en los que vas al gym. Después elegís cada día y le agregás los ejercicios.</p>
+          <p className="text-[13px] text-muted">Tap the days you go to the gym. Then choose each day and add its exercises.</p>
           <div className="flex flex-wrap items-center justify-between gap-2">
             <Button variant="link" className="self-start" onClick={() => exampleRoutine.mutate()}>
-              Usar una rutina de ejemplo
+              Use an example
             </Button>
             {onDone && (
               <Button variant="primary" onClick={onDone}>
-                Listo
+                Done
               </Button>
             )}
           </div>
@@ -82,8 +82,8 @@ export function RoutineSetup({ initialWeekday, onDone }: RoutineSetupProps) {
       ) : (
         <>
           <div className="flex flex-col gap-1.5 border-t border-line-soft pt-3">
-            <span className="text-[13px] font-semibold text-muted">Ejercicios de cada día: elegí cuál editar</span>
-            <ChipGroup label="Día a editar" value={day.weekday} onChange={setWeekdayChoice} options={days.map((d) => ({ value: d.weekday, label: d.label }))} />
+            <span className="text-[13px] font-semibold text-muted">Exercises: choose a day to edit</span>
+            <ChipGroup label="Day to edit" value={day.weekday} onChange={setWeekdayChoice} options={days.map((d) => ({ value: d.weekday, label: d.label }))} />
           </div>
           <RoutineEditor
             key={day.weekday}

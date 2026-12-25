@@ -54,7 +54,7 @@ async function seedApp(page: Page, seed: Seed) {
     { settings: [settings()], ...seed },
   );
   await page.reload();
-  await expect(page.getByRole("heading", { level: 1, name: "Hoy" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Today" })).toBeVisible();
 }
 
 export const test = base.extend<{ start: (seed?: Seed) => Promise<void>; noErrors: void }>({
@@ -85,6 +85,6 @@ export async function openBlock(page: Page, title: string): Promise<Locator> {
 }
 
 /** La casilla de un bloque en la lista de Hoy: "Desmarcar" quiere decir que está hecho. */
-export const doneBlock = (page: Page, title: string) => page.getByLabel(`Desmarcar ${title}`, { exact: true });
+export const doneBlock = (page: Page, title: string) => page.getByLabel(`Unmark ${title}`, { exact: true });
 
 export { expect };

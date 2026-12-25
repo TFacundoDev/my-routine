@@ -6,11 +6,11 @@ export type DateKey = string;
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-const WEEKDAYS_LONG = ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"] as const;
-const WEEKDAYS_SHORT = ["L", "M", "X", "J", "V", "S", "D"] as const;
+const WEEKDAYS_LONG = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"] as const;
+const WEEKDAYS_SHORT = ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"] as const;
 const MONTHS = [
-  "enero", "febrero", "marzo", "abril", "mayo", "junio",
-  "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre",
+  "Jan", "Feb", "Mar", "Apr", "May", "Jun",
+  "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
 ] as const;
 
 const pad = (n: number) => String(n).padStart(2, "0");
@@ -67,7 +67,7 @@ export function weekdayShort(key: DateKey): string {
 /** "Lunes 30/11" */
 export function formatDayShort(key: DateKey): string {
   const d = parseDateKey(key);
-  return `${weekdayLong(key)} ${d.getDate()}/${d.getMonth() + 1}`;
+  return `${weekdayLong(key).slice(0, 3)}, ${MONTHS[d.getMonth()] ?? ""} ${d.getDate()}`;
 }
 
 /** "23 al 29 de noviembre" */
@@ -77,8 +77,8 @@ export function formatWeekRange(weekStart: DateKey): string {
   const monthA = MONTHS[a.getMonth()];
   const monthB = MONTHS[b.getMonth()];
   return monthA === monthB
-    ? `${a.getDate()} al ${b.getDate()} de ${monthB}`
-    : `${a.getDate()} de ${monthA} al ${b.getDate()} de ${monthB}`;
+    ? `${monthA} ${a.getDate()} – ${b.getDate()}`
+    : `${monthA} ${a.getDate()} – ${monthB} ${b.getDate()}`;
 }
 
 /** "HH:MM" → minutos desde la medianoche. Devuelve null si el formato es inválido. */

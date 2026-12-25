@@ -32,7 +32,7 @@ export function InlineText({ value, label, onSave, onDelete, className, children
       <button
         type="button"
         onClick={() => setEditing(true)}
-        aria-label={`${label}: ${value}. Tocá para editar`}
+        aria-label={`${label}: ${value}. Tap to edit`}
         className={cn("min-h-11 min-w-0 flex-1 cursor-text py-2 text-left", className)}
       >
         {children ?? value}
@@ -64,7 +64,7 @@ export function InlineText({ value, label, onSave, onDelete, className, children
       {onDelete && (
         <button
           type="button"
-          aria-label={`Borrar ${value}`}
+          aria-label={`Delete ${value}`}
           // mousedown: que borrar gane antes de que el campo pierda el foco y se cierre.
           onMouseDown={(e) => e.preventDefault()}
           onClick={() => {

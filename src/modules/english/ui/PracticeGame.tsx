@@ -17,9 +17,9 @@ interface PracticeGameProps {
 }
 
 const ANSWERS: Array<{ value: PracticeAnswer; label: string; hint: string; className: string }> = [
-  { value: "missed", label: "No me salió", hint: "Vuelve al final", className: "border-line bg-surface text-ink" },
-  { value: "keep", label: "Practicar más", hint: "Sigue en práctica", className: "border-line bg-surface text-ink" },
-  { value: "known", label: "¡Ya la sé!", hint: "Pasa a aprendidas", className: "border-ok bg-ok text-white" },
+  { value: "missed", label: "Missed it", hint: "Comes back later", className: "border-line bg-surface text-ink" },
+  { value: "keep", label: "Practice more", hint: "Stays in practice", className: "border-line bg-surface text-ink" },
+  { value: "known", label: "I know it!", hint: "Moves to learned", className: "border-ok bg-ok text-white" },
 ];
 
 /**
@@ -51,29 +51,34 @@ export function PracticeGame({ words, onAnswer, onPlayAgain, onClose }: Practice
   };
 
   return createPortal(
-    <div role="dialog" aria-modal="true" aria-label="Juego de palabras" className="fixed inset-0 z-50 flex flex-col bg-bg">
+    <div role="dialog" aria-modal="true" aria-label="Word game" className="fixed inset-0 z-50 flex flex-col bg-bg">
       <div className="mx-auto flex w-full max-w-md flex-1 flex-col gap-4 px-5 pt-[max(env(safe-area-inset-top),16px)] pb-[max(env(safe-area-inset-bottom),20px)]">
         <div className="flex items-center gap-3">
           <button
             type="button"
-            aria-label="Salir del juego"
+            aria-label="Leave the game"
             onClick={onClose}
             className="-ml-2 flex size-11 cursor-pointer items-center justify-center rounded-xl text-muted hover:bg-surface-muted"
           >
             <Icon name="close" />
           </button>
-          <ProgressBar value={Math.min(round.index, round.cards.length)} max={round.cards.length} tone="accent" label="Avance de la ronda" className="h-2 flex-1" />
+          <ProgressBar value={Math.min(round.index, round.cards.length)} max={round.cards.length} tone="accent" label="Round progress" className="h-2 flex-1" />
           <span className="w-12 text-right text-[13px] font-semibold text-muted">{card ? `${round.index + 1}/${round.cards.length}` : ""}</span>
         </div>
 
         {card ? (
           <>
             <button
+              // key: cada tarjeta entra desde la derecha, y al ver la respuesta se da vuelta.
+              key={`${round.index}-${String(revealed)}`}
               type="button"
               onClick={() => setRevealed(true)}
               disabled={revealed}
-              aria-label={revealed ? undefined : `${card.word}. Tocá para ver la respuesta`}
-              className="flex flex-1 cursor-pointer flex-col items-center justify-center gap-4 rounded-3xl bg-surface p-6 text-center shadow-md disabled:cursor-default"
+              aria-label={revealed ? undefined : `${card.word}. Tap to see the answer`}
+              className={cn(
+                "flex flex-1 cursor-pointer flex-col items-center justify-center gap-4 rounded-3xl p-6 text-center disabled:cursor-default",
+                revealed ? "animate-[flip-in_260ms_ease-out] bg-surface" : "animate-[step-forward_220ms_ease-out] bg-accent text-bg",
+              )}
             >
               <span className="font-display text-[40px] leading-tight font-bold break-words">{card.word}</span>
               {revealed ? (
@@ -82,7 +87,7 @@ export function PracticeGame({ words, onAnswer, onPlayAgain, onClose }: Practice
                   <span className="text-[15px] text-muted italic">“{card.sentence}”</span>
                 </span>
               ) : (
-                <span className="text-sm text-muted">¿Qué significa? Decí una oración en voz alta y tocá para ver la respuesta.</span>
+                <span className="text-sm opacity-80">What does it mean? Say a sentence aloud, then tap to see the answer.</span>
               )}
             </button>
 
@@ -102,7 +107,7 @@ export function PracticeGame({ words, onAnswer, onPlayAgain, onClose }: Practice
               </div>
             ) : (
               <Button variant="primary" size="lg" onClick={() => setRevealed(true)}>
-                Ver respuesta
+                Show answer
               </Button>
             )}
           </>
@@ -118,16 +123,16 @@ export function PracticeGame({ words, onAnswer, onPlayAgain, onClose }: Practice
 function RoundEnd({ round, onPlayAgain, onClose }: { round: ReturnType<typeof startRound>; onPlayAgain: (() => void) | null; onClose: () => void }) {
   const summary = roundSummary(round);
   const rows: Array<[string, number, string]> = [
-    ["Ya las sabías", summary.known, "text-ok-ink"],
-    ["Para practicar más", summary.keep, "text-ink"],
-    ["No te salieron", summary.missed, "text-ink"],
+    ["You knew them", summary.known, "text-ok-ink"],
+    ["To practice more", summary.keep, "text-ink"],
+    ["Missed", summary.missed, "text-ink"],
   ];
   return (
     <div className="flex flex-1 flex-col justify-center gap-5">
       <div className="flex flex-col gap-1 text-center">
-        <p className="font-display text-3xl font-bold">¡Ronda terminada!</p>
+        <p className="font-display text-3xl font-bold">Round complete!</p>
         <p className="text-sm text-muted">
-          Repasaste {Object.keys(round.results).length} {Object.keys(round.results).length === 1 ? "palabra" : "palabras"}.
+          You reviewed {Object.keys(round.results).length} {Object.keys(round.results).length === 1 ? "word" : "words"}.
         </p>
       </div>
       <ul className="flex flex-col gap-2 rounded-2xl bg-surface p-4">
@@ -141,13 +146,13 @@ function RoundEnd({ round, onPlayAgain, onClose }: { round: ReturnType<typeof st
       <div className="flex flex-col gap-2">
         {onPlayAgain ? (
           <Button variant="primary" size="lg" onClick={onPlayAgain}>
-            Jugar otra ronda
+            Play another round
           </Button>
         ) : (
-          <p className="text-center text-sm text-muted">No quedan más palabras para practicar. ¡Bien ahí!</p>
+          <p className="text-center text-sm text-muted">No more words to practice. Nice work!</p>
         )}
         <Button variant={onPlayAgain ? "secondary" : "primary"} size="lg" onClick={onClose}>
-          Terminar
+          Finish
         </Button>
       </div>
     </div>

@@ -8,7 +8,7 @@ import { countPending, signOut, syncNow } from "../application/sync-session";
 import { useSession } from "../application/use-session";
 import { SyncBadge } from "./SyncBadge";
 
-const formatTime = (iso: string) => new Date(iso).toLocaleString("es-AR", { day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit" });
+const formatTime = (iso: string) => new Date(iso).toLocaleString("en-US", { day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit" });
 
 /** Sección de Ajustes: con qué cuenta entraste, el estado de la sincronización y cerrar sesión. */
 export function AccountSection() {
@@ -46,7 +46,7 @@ function Account() {
             setBusy(false);
           }}
         >
-          Sincronizar ahora
+          Sync now
         </Button>
         <Button
           variant="ghost"
@@ -54,20 +54,20 @@ function Account() {
           onClick={async () => {
             const pending = await countPending();
             const ok = await confirm({
-              title: "¿Cerrar sesión?",
+              title: "Sign out?",
               message:
                 pending > 0
-                  ? `Tenés ${pending} cambios sin subir: si cerrás sesión ahora se pierden. Conectate y sincronizá antes.`
-                  : "Se borran los datos de este dispositivo. Todo lo sincronizado queda en tu cuenta.",
-              confirmLabel: "Cerrar sesión",
+                  ? `You have ${pending} changes that haven't been synced. If you sign out now, you'll lose them. Connect and sync first.`
+                  : "The data on this device will be deleted. Everything synced stays in your account.",
+              confirmLabel: "Sign out",
               tone: "neutral",
             });
             if (!ok) return;
             await signOut();
-            toast.show({ message: "Sesión cerrada" });
+            toast.show({ message: "Signed out" });
           }}
         >
-          Cerrar sesión
+          Sign out
         </Button>
       </div>
     </div>

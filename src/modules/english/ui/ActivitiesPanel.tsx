@@ -31,7 +31,7 @@ export function ActivitiesPanel({ inset = false }: { inset?: boolean }) {
 
   return (
     <div className="flex flex-col gap-3">
-      <div role="group" aria-label="Tipos de práctica" className="grid grid-cols-4 gap-2">
+      <div role="group" aria-label="Practice types" className="grid grid-cols-4 gap-2">
         {CATEGORIES.map(({ value, label }) => {
           const done = day?.doneCategories.has(value) ?? false;
           const active = open === value;
@@ -40,7 +40,7 @@ export function ActivitiesPanel({ inset = false }: { inset?: boolean }) {
               key={value}
               type="button"
               aria-expanded={active}
-              aria-label={done ? `${label}, hecho hoy` : label}
+              aria-label={done ? `${label}, done today` : label}
               onClick={() => setPicked(active ? null : value)}
               className={cn(
                 "relative flex min-h-22 cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border-2 transition-colors",
@@ -72,7 +72,7 @@ export function ActivitiesPanel({ inset = false }: { inset?: boolean }) {
           ))}
           {shown.length === 0 && DEFAULT_ACTIVITIES.some((a) => a.category === open) && (
             <Button className="m-1.5" onClick={() => addSuggested.mutate(open)}>
-              Agregar actividades sugeridas
+              Add suggested activities
             </Button>
           )}
         </div>
@@ -87,7 +87,7 @@ function ActivityRow({ activity, done, onToggle }: { activity: Activity; done: b
   return (
     <div className="flex flex-col">
       <div className="flex items-center gap-3 p-1.5">
-        <CheckButton checked={done} label={`${done ? "Desmarcar" : "Marcar"} ${activity.title}`} onToggle={() => onToggle(!done)} />
+        <CheckButton checked={done} label={`${done ? "Unmark" : "Mark"} ${activity.title}`} onToggle={() => onToggle(!done)} />
         <button
           type="button"
           aria-expanded={open}

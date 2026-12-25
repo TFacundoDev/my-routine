@@ -9,10 +9,10 @@ import { useSettings } from "@/modules/settings";
 import { useDayResults, useDayReview, type ReviewStatus } from "@/modules/today";
 import { addDays, formatDayShort } from "@/shared/lib/dates";
 import { cn } from "@/shared/lib/cn";
-import { Dialog, Icon, ProgressBar, type IconName } from "@/shared/ui";
+import { Dialog, Icon, ProgressBar, TONES, type IconName, type Tone } from "@/shared/ui";
 import { endOfMonth, monthGrid, monthLabel, shiftMonth, startOfMonth } from "../domain/progress";
 
-const WEEKDAY_LETTERS = ["L", "M", "X", "J", "V", "S", "D"];
+const WEEKDAY_LETTERS = ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"];
 
 /**
  * Calendario por mes: cada día pintado según lo que hiciste (igual que Tu semana).
@@ -31,11 +31,11 @@ export function CalendarCard({ today }: { today: string }) {
   };
 
   return (
-    <section aria-label="Calendario" className="flex flex-col gap-3 rounded-2xl bg-surface p-4">
+    <section aria-label="Calendar" className="flex flex-col gap-3 rounded-2xl bg-surface p-4">
       <div className="flex items-center justify-between gap-2">
         <button
           type="button"
-          aria-label="Mes anterior"
+          aria-label="Previous month"
           onClick={() => setMonth((m) => shiftMonth(m, -1))}
           className="flex size-11 cursor-pointer items-center justify-center rounded-xl hover:bg-surface-muted"
         >
@@ -44,7 +44,7 @@ export function CalendarCard({ today }: { today: string }) {
         <span className="text-[15px] font-semibold first-letter:uppercase">{monthLabel(month)}</span>
         <button
           type="button"
-          aria-label="Mes siguiente"
+          aria-label="Next month"
           disabled={isCurrentMonth}
           onClick={() => setMonth((m) => shiftMonth(m, 1))}
           className="flex size-11 cursor-pointer items-center justify-center rounded-xl hover:bg-surface-muted disabled:cursor-default disabled:opacity-30 disabled:hover:bg-transparent"
@@ -53,7 +53,7 @@ export function CalendarCard({ today }: { today: string }) {
         </button>
       </div>
 
-      <div role="grid" aria-label={`Días de ${monthLabel(month)}`} className="flex flex-col gap-1.5">
+      <div role="grid" aria-label={`Days in ${monthLabel(month)}`} className="flex flex-col gap-1.5">
         <div role="row" className="grid grid-cols-7 gap-1.5">
           {WEEKDAY_LETTERS.map((d) => (
             <span key={d} role="columnheader" className="text-center text-xs font-semibold text-muted">
@@ -74,7 +74,7 @@ export function CalendarCard({ today }: { today: string }) {
                   type="button"
                   role="gridcell"
                   disabled={future}
-                  aria-label={`${formatDayShort(date)}${r && r.total > 0 ? `: ${r.done} de ${r.total}` : ""}. Ver el día`}
+                  aria-label={`${formatDayShort(date)}${r && r.total > 0 ? `: ${r.done} of ${r.total}` : ""}. See the day`}
                   onClick={() => select(date)}
                   className={cn(
                     "relative flex h-10 cursor-pointer items-center justify-center rounded-lg text-sm font-semibold transition-colors disabled:cursor-default sm:h-11",
@@ -91,22 +91,22 @@ export function CalendarCard({ today }: { today: string }) {
       </div>
 
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted">
-        <Legend className="bg-ok" label="Completo" />
-        <Legend className="bg-ok/30" label="Parcial" />
-        <Legend className="bg-bg ring-1 ring-line" label="Sin anotar" />
-        <span>Tocá un día para ver el detalle.</span>
+        <Legend className="bg-ok" label="Complete" />
+        <Legend className="bg-ok/30" label="Partial" />
+        <Legend className="bg-bg ring-1 ring-line" label="Empty" />
+
       </div>
 
       <Dialog
         open={selected !== null}
         onClose={() => setSelected(null)}
-        title={selected === today ? "Hoy" : selected ? formatDayShort(selected) : ""}
+        title={selected === today ? "Today" : selected ? formatDayShort(selected) : ""}
         actions={
           selected && (
             <div className="flex flex-none">
               <button
                 type="button"
-                aria-label="Día anterior"
+                aria-label="Previous day"
                 onClick={() => select(addDays(selected, -1))}
                 className="flex size-11 cursor-pointer items-center justify-center rounded-xl text-muted hover:bg-surface-muted"
               >
@@ -114,7 +114,7 @@ export function CalendarCard({ today }: { today: string }) {
               </button>
               <button
                 type="button"
-                aria-label="Día siguiente"
+                aria-label="Next day"
                 disabled={selected >= today}
                 onClick={() => select(addDays(selected, 1))}
                 className="flex size-11 cursor-pointer items-center justify-center rounded-xl text-muted hover:bg-surface-muted disabled:cursor-default disabled:opacity-30"
@@ -149,25 +149,25 @@ function DayDetail({ date, today }: { date: string; today: string }) {
   const newWords = useNewWordsBetween(date, date);
   const workout = useWorkoutSummary(date);
   const { data: meals } = useMealChoices(date);
-  if (!review || !study || !meals) return <p className="text-sm text-muted">Cargando…</p>;
+  if (!review || !study || !meals) return <p className="text-sm text-muted">Loading…</p>;
 
   const eaten = meals.filter(hasChoice);
   const exercisesDone = workout?.exercises.filter((e) => e.sets.length > 0) ?? [];
-  const learned = [...study.entries.map((e) => ({ text: e.title, hint: e.context.replace("Tema · ", "") })), ...study.notes.map((n) => ({ text: n.text, hint: "Nota del día" }))];
+  const learned = [...study.entries.map((e) => ({ text: e.title, hint: e.context.replace("Topic · ", "") })), ...study.notes.map((n) => ({ text: n.text, hint: "Note" }))];
   const counted = review.blocks.filter((b) => b.status !== "skipped");
   const doneBlocks = counted.filter((b) => b.status === "done").length;
   const notOpened = !review.logged && date !== today;
 
   return (
     <div className="flex flex-col gap-3">
-      <Part icon="today" title="Bloques" aside={counted.length > 0 && !notOpened ? `${doneBlocks} de ${counted.length}` : undefined}>
+      <Part icon="today" title="Blocks" aside={counted.length > 0 && !notOpened ? `${doneBlocks} of ${counted.length}` : undefined}>
         {notOpened ? (
-          <Empty text="Ese día no abriste la app." />
+          <Empty text="You didn't open the app that day." />
         ) : review.blocks.length === 0 ? (
-          <Empty text="No había nada planeado." />
+          <Empty text="Nothing was planned." />
         ) : (
           <>
-            <ProgressBar value={doneBlocks} max={counted.length} label="Bloques hechos" className="mb-1" />
+            <ProgressBar value={doneBlocks} max={counted.length} label="Blocks done" className="mb-1" />
             <ul className="flex flex-col gap-1.5">
               {review.blocks.map((b) => (
                 <li key={b.id} className="flex items-center gap-2.5 text-sm">
@@ -182,7 +182,7 @@ function DayDetail({ date, today }: { date: string; today: string }) {
       </Part>
 
       <div className="grid gap-3 sm:grid-cols-2">
-        <Part icon="learn" title="Aprendizaje">
+        <Part tone="learn" icon="learn" title="Learning">
           {learned.length === 0 ? (
             <Empty />
           ) : (
@@ -197,25 +197,25 @@ function DayDetail({ date, today }: { date: string; today: string }) {
           )}
         </Part>
 
-        <Part icon="talk" title="Inglés">
+        <Part icon="talk" title="English">
           {!english || (english.minutes === 0 && !newWords) ? (
             <Empty />
           ) : (
             <div className="flex gap-4">
-              <Stat value={`${english.minutes}`} label="min de práctica" />
-              {newWords ? <Stat value={`${newWords}`} label={newWords === 1 ? "palabra nueva" : "palabras nuevas"} /> : null}
+              <Stat value={`${english.minutes}`} label="min of practice" />
+              {newWords ? <Stat value={`${newWords}`} label={newWords === 1 ? "new word" : "new words"} /> : null}
             </div>
           )}
         </Part>
 
-        <Part icon="gym" title="Gym">
+        <Part tone="gym" icon="gym" title="Gym">
           {exercisesDone.length === 0 ? (
-            <Empty text="No entrenaste." />
+            <Empty text="No workout." />
           ) : (
             <div className="flex flex-col gap-1.5">
               {workout && (
                 <span className="text-sm">
-                  <span className="font-semibold">Rutina del {workout.name.toLowerCase()}</span>
+                  <span className="font-semibold">{workout.name}</span>
                   <span className="text-muted"> · {workout.focus}</span>
                 </span>
               )}
@@ -224,7 +224,7 @@ function DayDetail({ date, today }: { date: string; today: string }) {
                   <li key={e.key} className="flex justify-between gap-2 text-sm">
                     <span className="min-w-0">{e.name}</span>
                     <span className="flex-none text-xs text-muted">
-                      {e.sets.length} {e.sets.length === 1 ? "serie" : "series"}
+                      {e.sets.length} {e.sets.length === 1 ? "set" : "sets"}
                       {e.sets.some((s) => s.kg) ? ` · ${Math.max(...e.sets.map((s) => s.kg ?? 0))} kg` : ""}
                     </span>
                   </li>
@@ -234,9 +234,9 @@ function DayDetail({ date, today }: { date: string; today: string }) {
           )}
         </Part>
 
-        <Part icon="food" title="Comidas">
+        <Part tone="food" icon="food" title="Meals">
           {eaten.length === 0 ? (
-            <Empty text="No anotaste comidas." />
+            <Empty text="No meals logged." />
           ) : (
             <ul className="flex flex-col gap-1">
               {eaten.map((c) => (
@@ -253,11 +253,11 @@ function DayDetail({ date, today }: { date: string; today: string }) {
   );
 }
 
-function Part({ icon, title, aside, children }: { icon: IconName; title: string; aside?: string; children: ReactNode }) {
+function Part({ icon, tone = "accent", title, aside, children }: { icon: IconName; tone?: Tone; title: string; aside?: string; children: ReactNode }) {
   return (
     <section className="flex flex-col gap-2 rounded-2xl bg-bg p-3.5">
       <h3 className="flex items-center gap-2">
-        <span className="flex size-7 flex-none items-center justify-center rounded-lg bg-accent-soft text-accent-ink">
+        <span className={cn("flex size-7 flex-none items-center justify-center rounded-lg", TONES[tone].soft)}>
           <Icon name={icon} size={16} />
         </span>
         <span className="flex-1 text-[15px] font-semibold">{title}</span>
@@ -277,17 +277,17 @@ function Stat({ value, label }: { value: string; label: string }) {
   );
 }
 
-function Empty({ text = "Nada anotado." }: { text?: string }) {
+function Empty({ text = "Nothing logged." }: { text?: string }) {
   return <p className="text-sm text-muted">{text}</p>;
 }
 
 function StatusIcon({ status }: { status: ReviewStatus }) {
   if (status === "done")
     return (
-      <span aria-label="Hecho" className="flex size-5 flex-none items-center justify-center rounded-full bg-ok text-white">
+      <span aria-label="Done" className="flex size-5 flex-none items-center justify-center rounded-full bg-ok text-white">
         <Icon name="check" size={12} strokeWidth={3} />
       </span>
     );
-  if (status === "skipped") return <span aria-label="Ese día no tocaba" className="size-5 flex-none rounded-full border-2 border-dashed border-line" />;
-  return <span aria-label="Sin hacer" className="size-5 flex-none rounded-full border-2 border-line" />;
+  if (status === "skipped") return <span aria-label="Skipped that day" className="size-5 flex-none rounded-full border-2 border-dashed border-line" />;
+  return <span aria-label="Not done" className="size-5 flex-none rounded-full border-2 border-line" />;
 }

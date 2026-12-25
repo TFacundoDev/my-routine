@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { baseEntitySchema } from "@/shared/domain/entity";
+import { nameInEnglish } from "./legacy-names";
 import type { ExerciseDef } from "./plan";
 
 /** Una serie registrada. `setIndex` empieza en 1. */
@@ -11,14 +12,14 @@ export const setLogSchema = baseEntitySchema.extend({
   reps: z.number().int().min(0).nullable(),
   done: z.boolean(),
   /** Nombre del ejercicio de reemplazo, si se hizo otro. */
-  performedAs: z.string().nullable(),
+  performedAs: z.string().transform(nameInEnglish).nullable(),
 });
 export type SetLog = z.infer<typeof setLogSchema>;
 
 /** Reemplazo elegido para un ejercicio (se recuerda para las próximas veces). */
 export const exerciseSwapSchema = baseEntitySchema.extend({
   exerciseKey: z.string().min(1),
-  replacement: z.string().min(1),
+  replacement: z.string().min(1).transform(nameInEnglish),
 });
 export type ExerciseSwap = z.infer<typeof exerciseSwapSchema>;
 
@@ -51,14 +52,22 @@ export function hasSetData(set: Pick<SetLog, "kg" | "reps">): boolean {
   return set.kg !== null || set.reps !== null;
 }
 
-export function describeLastSession(lastSession: SetLog[], unit: string): string | null {
-  const sets = lastSession.filter((s) => s.done && hasSetData(s)).sort((a, b) => a.setIndex - b.setIndex);
-  if (sets.length === 0) return null;
-  const kg = sets.find((s) => s.kg !== null)?.kg;
-  const reps = sets.map((s) => s.reps ?? 0).join(", ");
-  return kg !== undefined && kg !== null ? `${formatKg(kg)} kg × ${reps}` : `${reps} ${unit}`;
+/** Kilos de la última sesión (null si fue sin peso o no hay). */
+export function lastSessionKg(lastSession: SetLog[]): number | null {
+  const kgs = lastSession.filter((s) => s.done && s.kg !== null).map((s) => s.kg ?? 0);
+  return kgs.length > 0 ? Math.max(...kgs) : null;
+}
+
+/** Cuántas series del ejercicio están hechas (sin pasarse de las que tiene). */
+export function doneSets(exercise: ExerciseDef, sets: SetLog[]): number {
+  return sets.filter((s) => s.exerciseKey === exercise.key && s.done && s.setIndex <= exercise.sets).length;
+}
+
+/** Kilos totales movidos: peso por repeticiones de todas las series hechas. */
+export function trainingVolume(sets: SetLog[]): number {
+  return sets.filter((s) => s.done).reduce((sum, s) => sum + (s.kg ?? 0) * (s.reps ?? 0), 0);
 }
 
 export function formatKg(kg: number): string {
-  return Number.isInteger(kg) ? String(kg) : kg.toFixed(1).replace(".", ",");
+  return Number.isInteger(kg) ? String(kg) : String(Math.round(kg * 100) / 100);
 }

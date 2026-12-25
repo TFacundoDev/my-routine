@@ -14,13 +14,13 @@ export function LearningSetup() {
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-col gap-1.5">
-        <h3 className="text-[15px] font-semibold">Temas</h3>
+        <h3 className="text-[15px] font-semibold">Topics</h3>
         <TopicsFolder topics={data.topics} items={data.items} categories={data.categories} />
       </div>
       <div className="flex flex-col gap-1.5">
-        <h3 className="text-[15px] font-semibold">Proyectos</h3>
+        <h3 className="text-[15px] font-semibold">Projects</h3>
         <ProjectsPanel projects={data.projects} adding={adding} onAdding={setAdding} />
-        {data.projects.length > 0 && <Button onClick={() => setAdding(true)}>Agregar un proyecto</Button>}
+        {data.projects.length > 0 && <Button onClick={() => setAdding(true)}>Add a project</Button>}
       </div>
     </div>
   );

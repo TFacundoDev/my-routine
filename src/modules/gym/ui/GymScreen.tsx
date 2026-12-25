@@ -2,224 +2,116 @@
 
 import { useState } from "react";
 import { useToday } from "@/shared/hooks/use-today";
-import { useIsDesktop } from "@/shared/hooks/use-media-query";
 import { cn } from "@/shared/lib/cn";
 import { weekdayIndex } from "@/shared/lib/dates";
-import { Button, CheckButton, ChipGroup, Icon, MasterDetail, MasterItem, PageHeader } from "@/shared/ui";
+import { Button, Icon, PageHeader, type IconName } from "@/shared/ui";
 import { defaultWeekday, resolvePlanForDate, useDaySets, useExampleRoutine, useRoutine } from "../application/use-workout";
-import { describeScheme, nextPlanAfter, trainingDay, type DayPlan } from "../domain/plan";
-import { isExerciseComplete } from "../domain/workout";
-import { ExerciseCard } from "./ExerciseCard";
+import { nextPlanAfter, trainingDay } from "../domain/plan";
 import { RoutineSetup } from "./RoutineSetup";
 import { TrainingTips } from "./TrainingTips";
-import { useExerciseCards } from "./use-exercise-cards";
+import { WorkoutPlayer } from "./WorkoutPlayer";
 
+/** Gym: los días de tu rutina arriba y el entrenamiento elegido, un ejercicio a la vez. */
 export function GymScreen() {
   const date = useToday();
   const { data: sets = [], isPending } = useDaySets(date);
-  const [weekdayChoice, setWeekdayChoice] = useState<number | null>(null);
   const routine = useRoutine();
-  const days = routine ?? [];
-  // El día que te toca hoy; si hoy no toca entrenar, el próximo de tu rutina.
-  const todayPlan = resolvePlanForDate(date, sets, days);
-  const nextPlan = todayPlan ? undefined : nextPlanAfter(weekdayIndex(date), days);
-  const weekday = weekdayChoice ?? todayPlan?.weekday ?? nextPlan?.weekday ?? defaultWeekday(date);
-  // Sin rutina todavía, un día vacío para que la pantalla tenga algo que mostrar mientras se arma.
-  const plan = days.find((p) => p.weekday === weekday) ?? days[0] ?? trainingDay(weekday);
-
-  const { cardProps, rest } = useExerciseCards(date, plan);
-  const [open, setOpen] = useState<number | null>(null);
+  const exampleRoutine = useExampleRoutine();
+  const [weekdayChoice, setWeekdayChoice] = useState<number | null>(null);
   const [editing, setEditing] = useState(false);
   const [tipsOpen, setTipsOpen] = useState(false);
-  const isDesktop = useIsDesktop();
-  const exampleRoutine = useExampleRoutine();
 
-  const done = plan.exercises.filter((e) => isExerciseComplete(e, sets)).length;
+  if (!routine || isPending) return <p className="pt-10 text-sm text-muted">Loading…</p>;
 
-  if (!routine) return <p className="pt-10 text-sm text-muted">Cargando…</p>;
-
-  // Todavía no hay rutina: se explica qué es y se ofrece armarla o usar una de ejemplo.
-  if (days.length === 0 && !editing) {
-    return (
-      <div className="flex flex-col gap-3 pb-28">
-        <PageHeader eyebrow="Gym" title="Tu rutina" />
-        <section className="flex flex-col gap-3 rounded-2xl bg-surface p-4">
-          <p className="text-[15px] font-semibold">Todavía no armaste tu rutina.</p>
-          <p className="text-sm text-muted">
-            Elegí qué días entrenás y qué ejercicios hacés cada día. Después, acá vas a anotar el peso y las repeticiones de cada serie, y la app te sugiere cuándo subir de peso.
-          </p>
-          <div className="flex flex-wrap gap-2">
-            <Button variant="primary" onClick={() => setEditing(true)}>
-              Armar mi rutina
-            </Button>
-            <Button onClick={() => exampleRoutine.mutate()}>Usar una rutina de ejemplo</Button>
-          </div>
-        </section>
-        <Button className="gap-1.5 self-start" aria-haspopup="dialog" onClick={() => setTipsOpen(true)}>
-          <Icon name="tip" size={16} />
-          Consejos para entrenar
-        </Button>
-        <TrainingTips open={tipsOpen} onClose={() => setTipsOpen(false)} />
-      </div>
-    );
-  }
+  // El día que te toca hoy; si hoy no toca entrenar, el próximo de tu rutina.
+  const todayPlan = resolvePlanForDate(date, sets, routine);
+  const weekday = weekdayChoice ?? (todayPlan ?? nextPlanAfter(weekdayIndex(date), routine))?.weekday ?? defaultWeekday(date);
+  const plan = routine.find((p) => p.weekday === weekday) ?? routine[0] ?? trainingDay(weekday);
 
   if (editing) {
     return (
       <div className="flex flex-col gap-3 pb-44 lg:pb-28">
-        <PageHeader eyebrow="Editando" title="Tu rutina" />
+        <PageHeader title="Edit routine" />
         <RoutineSetup initialWeekday={plan.weekday} onDone={() => setEditing(false)} />
       </div>
     );
   }
 
-  return (
-    <div className="flex flex-col gap-3 pb-44 lg:pb-28">
-      <PageHeader eyebrow={`${plan.name} · ${done} de ${plan.exercises.length} ejercicios`} title={plan.focus} />
-      <div className="-mt-1 flex gap-2">
-        <Button className="gap-1.5" aria-haspopup="dialog" onClick={() => setTipsOpen(true)}>
-          <Icon name="tip" size={16} />
-          Consejos
-        </Button>
-        <Button className="gap-1.5" onClick={() => setEditing(true)}>
-          <Icon name="edit" size={16} />
-          Editar rutina
-        </Button>
+  // Todavía no hay rutina: se ofrece armarla o usar una de ejemplo.
+  if (routine.length === 0) {
+    return (
+      <div className="flex flex-col gap-3 pb-28">
+        <PageHeader title="Gym" />
+        <section className="flex min-h-64 flex-col items-center justify-center gap-5 rounded-3xl bg-gym p-6 text-center text-bg">
+          <Icon name="gym" size={44} />
+          <p className="font-display text-2xl font-bold">Set up your week</p>
+          <div className="flex flex-wrap justify-center gap-2">
+            <Button size="lg" onClick={() => setEditing(true)}>
+              Build my routine
+            </Button>
+            <Button size="lg" className="border-2 border-bg bg-transparent text-bg hover:bg-transparent" onClick={() => exampleRoutine.mutate()}>
+              Use an example
+            </Button>
+          </div>
+        </section>
       </div>
-      <TrainingTips open={tipsOpen} onClose={() => setTipsOpen(false)} />
-      {days.length > 0 && (
-        <ChipGroup
-          label="Día de la rutina"
-          value={weekday}
-          onChange={(w) => {
-            setWeekdayChoice(w);
-            setOpen(null);
-          }}
-          options={days.map((p) => ({ value: p.weekday, label: p.weekday === todayPlan?.weekday ? "Hoy" : p.label }))}
-        />
-      )}
-      {days.length > 0 && (
-        <TodayFocus
-          viewing={plan}
-          today={todayPlan}
-          next={nextPlan}
-          onBackToToday={() => {
-            setWeekdayChoice(null);
-            setOpen(null);
-          }}
-        />
-      )}
-      {isPending ? (
-        <p className="text-sm text-muted">Cargando…</p>
-      ) : (
-        (() => {
-          if (isDesktop) {
-            // Compu: la lista del día a la izquierda (con sus casillas) y el ejercicio elegido a la derecha.
-            const firstPending = plan.exercises.findIndex((e) => !isExerciseComplete(e, sets));
-            const index = Math.min(open ?? (firstPending === -1 ? 0 : firstPending), plan.exercises.length - 1);
-            const selected = plan.exercises[index];
-            return (
-              <MasterDetail
-                listWidth="320px"
-                list={plan.exercises.map((exercise, i) => {
-                  const props = cardProps(exercise, i);
-                  const complete = isExerciseComplete(exercise, sets);
-                  return (
-                    <MasterItem
-                      key={exercise.key}
-                      title={
-                        <span className={cn(complete && "text-muted line-through")}>
-                          {i + 1}. {props.replacement ?? exercise.name}
-                        </span>
-                      }
-                      subtitle={describeScheme(exercise)}
-                      active={i === index}
-                      onSelect={() => setOpen(i)}
-                      leading={
-                        <CheckButton
-                          checked={complete}
-                          label={`${complete ? "Desmarcar" : "Marcar"} ${props.replacement ?? exercise.name}`}
-                          onToggle={() => props.onToggleComplete(!complete)}
-                        />
-                      }
-                    />
-                  );
-                })}
-              >
-                {selected ? (
-                  <ExerciseCard key={selected.key} {...cardProps(selected, index)} open onToggle={() => undefined} variant="panel" />
-                ) : (
-                  <p className="text-sm text-muted">Este día no tiene ejercicios. Agregalos con Editar rutina.</p>
-                )}
-              </MasterDetail>
-            );
-          }
+    );
+  }
 
+  return (
+    <div className="flex flex-col gap-4 pb-32 lg:pb-12">
+      <PageHeader
+        title={plan.focus}
+        aside={
+          <div className="flex flex-none gap-2">
+            <HeaderButton icon="tip" label="Training tips" onClick={() => setTipsOpen(true)} />
+            <HeaderButton icon="edit" label="Edit routine" onClick={() => setEditing(true)} />
+          </div>
+        }
+      />
+      <div role="group" aria-label="Routine days" className="flex gap-2">
+        {routine.map((day) => {
+          const active = day.weekday === plan.weekday;
+          const isToday = day.weekday === todayPlan?.weekday;
           return (
-            <div className="flex flex-col gap-2">
-              {plan.exercises.length === 0 && <p className="text-sm text-muted">Este día no tiene ejercicios. Agregalos con Editar rutina.</p>}
-              {plan.exercises.map((exercise, i) => (
-                <ExerciseCard key={exercise.key} {...cardProps(exercise, i)} open={open === i} onToggle={() => setOpen((current) => (current === i ? null : i))} />
-              ))}
-            </div>
+            <button
+              key={day.weekday}
+              type="button"
+              aria-pressed={active}
+              onClick={() => setWeekdayChoice(day.weekday)}
+              className={cn(
+                "relative min-h-12 flex-1 cursor-pointer rounded-2xl text-sm font-bold transition-[background-color,transform] active:scale-95",
+                active ? "bg-gym text-bg" : isToday ? "bg-gym-soft text-gym-ink" : "bg-surface text-muted",
+              )}
+            >
+              {isToday ? "Today" : day.label}
+            </button>
           );
-        })()
+        })}
+      </div>
+      {plan.exercises.length === 0 ? (
+        <Button size="lg" onClick={() => setEditing(true)}>
+          Add exercises
+        </Button>
+      ) : (
+        // key: cada día arranca en su primer ejercicio pendiente.
+        <WorkoutPlayer key={plan.weekday} date={date} plan={plan} />
       )}
-      {rest.running && (
-        <div
-          role="status"
-          className="fixed inset-x-4 bottom-24 z-30 mx-auto flex max-w-lg lg:bottom-8 lg:left-[calc(15rem_+_max(0px,(100vw_-_79rem)/2)_+_2.5rem)] items-center justify-between gap-2.5 rounded-2xl bg-inverse py-2 pl-4 pr-2 text-inverse-ink shadow-lg"
-        >
-          <span className="flex items-baseline gap-2.5">
-            <span className="text-[13px] opacity-75">Descanso</span>
-            <span className="font-display text-[26px] font-bold tabular-nums">{rest.label}</span>
-          </span>
-          <Button variant="ghost" className="text-inverse-ink" onClick={rest.stop}>
-            Saltar
-          </Button>
-        </div>
-      )}
+      <TrainingTips open={tipsOpen} onClose={() => setTipsOpen(false)} />
     </div>
   );
 }
 
-/**
- * Aviso de qué día de la rutina te toca: el de hoy resaltado; si mirás otro, cómo volver;
- * si hoy no se entrena, cuál es el próximo.
- */
-function TodayFocus({ viewing, today, next, onBackToToday }: { viewing: DayPlan; today: DayPlan | null; next: DayPlan | undefined; onBackToToday: () => void }) {
-  if (today && viewing.weekday === today.weekday) {
-    return (
-      <p className="flex items-center gap-2 rounded-xl bg-accent-soft px-3 py-2.5 text-sm text-accent-ink">
-        <span className="size-2 flex-none rounded-full bg-accent" />
-        <span>
-          <span className="font-semibold">Hoy te toca este día</span> · {today.focus}
-        </span>
-      </p>
-    );
-  }
-  if (today) {
-    return (
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-bg px-3 py-2 text-sm">
-        <span className="text-muted">
-          Estás viendo {viewing.name}. Hoy te toca <span className="font-semibold text-ink">{today.name}</span>.
-        </span>
-        <Button variant="link" onClick={onBackToToday}>
-          Volver a hoy
-        </Button>
-      </div>
-    );
-  }
+function HeaderButton({ icon, label, onClick }: { icon: IconName; label: string; onClick: () => void }) {
   return (
-    <p className="rounded-xl bg-bg px-3 py-2.5 text-sm text-muted">
-      Hoy no te toca entrenar.
-      {next && (
-        <>
-          {" "}
-          El próximo es <span className="font-semibold text-ink">{next.name}</span>
-          {next.weekday === viewing.weekday ? ", que es el que ves abajo." : "."}
-        </>
-      )}
-    </p>
+    <button
+      type="button"
+      aria-label={label}
+      title={label}
+      onClick={onClick}
+      className="flex size-11 cursor-pointer items-center justify-center rounded-xl bg-surface text-gym transition-transform active:scale-90"
+    >
+      <Icon name={icon} size={20} />
+    </button>
   );
 }

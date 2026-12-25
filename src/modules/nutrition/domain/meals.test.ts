@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { choiceName, currentMeal, mealInSchedule, findMeal, mealFromTitle, MEALS, proteinForDay, visibleOptions } from "./meals";
+import { choiceName, currentMeal, mealInSchedule, findMeal, MEALS, proteinForDay, visibleOptions } from "./meals";
 
 describe("comidas", () => {
   it("tiene las cinco comidas del día", () => {
@@ -38,12 +38,6 @@ describe("lo que comiste", () => {
     expect(proteinForDay([custom, { optionKey: "b-eggs" }])).toBe(53);
     expect(proteinForDay([{ ...custom, customProtein: null }])).toBe(0);
     expect(choiceName(custom)).toBe("Empanadas");
-  });
-
-  it("reconoce la comida de un bloque de Hoy por su nombre", () => {
-    expect(mealFromTitle("Desayuno")).toBe("breakfast");
-    expect(mealFromTitle("Cena y postre")).toBe("dinner");
-    expect(mealFromTitle("Bootcamp")).toBeNull();
   });
 });
 

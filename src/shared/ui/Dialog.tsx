@@ -78,7 +78,7 @@ export function Dialog({ open, onClose, title, subtitle, actions, children }: Di
             type="button"
             data-autofocus
             onClick={onClose}
-            aria-label="Cerrar"
+            aria-label="Close"
             className="flex size-11 flex-none cursor-pointer items-center justify-center rounded-xl text-muted hover:bg-surface-muted"
           >
             <Icon name="close" />

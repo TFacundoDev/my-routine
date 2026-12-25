@@ -25,7 +25,7 @@ export function EnglishScreen() {
 
   return (
     <div className="flex flex-col gap-5 pb-44 lg:pb-28">
-      <PageHeader title="Idiomas" aside={<ProgressRing value={day?.minutes ?? 0} max={goal} label="Minutos de inglés de hoy" />} />
+      <PageHeader title="Languages" aside={<ProgressRing value={day?.minutes ?? 0} max={goal} label="English minutes today" />} />
       <div className="flex flex-col gap-6 lg:grid lg:grid-cols-2 lg:items-start lg:gap-8">
         <div className="flex flex-col gap-6">
           <ActivitiesPanel />
@@ -34,11 +34,11 @@ export function EnglishScreen() {
         <WordsPanel onComplete={() => setSheet("complete")} />
       </div>
 
-      <Fab label="Anotar una palabra" onClick={() => setSheet("add")} />
-      <Sheet open={sheet === "add"} onClose={close} title="Nueva palabra">
+      <Fab tone="accent" label="Add a word" onClick={() => setSheet("add")} />
+      <Sheet open={sheet === "add"} onClose={close} title="New word">
         <AddWord onDone={close} />
       </Sheet>
-      <Sheet open={sheet === "choose"} onClose={close} title="Pocas palabras, muchas veces">
+      <Sheet open={sheet === "choose"} onClose={close} title="A few words, many times">
         <DrillSetup
           onStart={(ids) => {
             close();
@@ -46,7 +46,7 @@ export function EnglishScreen() {
           }}
         />
       </Sheet>
-      <Sheet open={sheet === "complete"} onClose={close} title="Completar con Claude">
+      <Sheet open={sheet === "complete"} onClose={close} title="Complete with Claude">
         <CompleteWords words={words.filter((w) => wordStatus(w) === "pending")} onDone={close} />
       </Sheet>
       <WordGame mode={game} onClose={() => setGame(null)} />
@@ -66,13 +66,13 @@ function AddWord({ onDone }: { onDone: () => void }) {
         e.preventDefault();
         if (!value) return;
         // mutateAsync: el aviso sale aunque la ventana ya se haya cerrado.
-        void add.mutateAsync(value).then((created) => toast.showUndo(`«${created.word}» anotada`, () => remove.mutate(created.id)));
+        void add.mutateAsync(value).then((created) => toast.showUndo(`“${created.word}” saved`, () => remove.mutate(created.id)));
         onDone();
       }}
     >
-      <TextField label="Palabra o frase en inglés" placeholder="Ej. bottleneck" autoCapitalize="none" autoFocus value={text} onChange={(e) => setText(e.target.value)} />
+      <TextField label="English word or phrase" placeholder="e.g. bottleneck" autoCapitalize="none" autoFocus value={text} onChange={(e) => setText(e.target.value)} />
       <Button type="submit" variant="primary" size="lg" disabled={!value}>
-        Anotar
+        Add
       </Button>
     </form>
   );

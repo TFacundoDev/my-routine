@@ -33,8 +33,8 @@ import {
 type Tab = "stages" | "weekend";
 
 const TABS: Array<{ value: Tab; label: string }> = [
-  { value: "stages", label: "Etapas" },
-  { value: "weekend", label: "Finde" },
+  { value: "stages", label: "Stages" },
+  { value: "weekend", label: "Weekend" },
 ];
 
 /** Acciones que se pueden asignar a un bloque, con lo que hacen en Hoy. */
@@ -42,7 +42,7 @@ const ACTIONS = BLOCK_ACTIONS;
 const MEALS = MEAL_SLOTS;
 
 /** Texto corto de la acción para mostrar en la fila del bloque. */
-const actionShort = (b: Block) => (b.kind === "meal" && b.meal ? (MEALS.find((m) => m.value === b.meal)?.label ?? "Comida") : (ACTIONS.find((a) => a.value === b.kind)?.short ?? ""));
+const actionShort = (b: Block) => (b.kind === "meal" && b.meal ? (MEALS.find((m) => m.value === b.meal)?.label ?? "Meal") : (ACTIONS.find((a) => a.value === b.kind)?.short ?? ""));
 
 /** Cambia la acción de un bloque. Al pasar a comida, sugiere cuál según el nombre (o almuerzo). */
 function withAction(b: Block, kind: BlockKind, meal?: MealSlot): Block {
@@ -63,7 +63,7 @@ export function ScheduleSection() {
 
   return (
     <div className="flex flex-col gap-2">
-      <ChipGroup label="Horario a editar" value={tab} onChange={setTab} options={TABS} className="mb-2" />
+      <ChipGroup label="Schedule to edit" value={tab} onChange={setTab} options={TABS} className="mb-2" />
       {tab === "stages" ? (
         <StagesEditor />
       ) : (
@@ -112,7 +112,7 @@ function StagesEditor() {
         ...s.stages,
         {
           id,
-          name: "Nueva etapa",
+          name: "New stage",
           perDay: false,
           blocks: copyBlocks(base),
           week: emptyWeek(),
@@ -126,9 +126,9 @@ function StagesEditor() {
   const removeStage = async () => {
     if (
       !(await confirm({
-        title: `¿Borrar la etapa «${stage.name}»?`,
-        message: "Se borra su horario.",
-        confirmLabel: "Borrar",
+        title: `Delete the stage “${stage.name}”?`,
+        message: "Its schedule will be deleted.",
+        confirmLabel: "Delete",
       }))
     )
       return;
@@ -158,9 +158,9 @@ function StagesEditor() {
     if (
       dayBlocks.length > 0 &&
       !(await confirm({
-        title: `¿Reemplazar ${CLASS_DAYS[day]} con ${CLASS_DAYS[source]}?`,
-        message: "Se borran los bloques que tiene ahora.",
-        confirmLabel: "Reemplazar",
+        title: `Replace ${CLASS_DAYS[day]} with ${CLASS_DAYS[source]}?`,
+        message: "Its current blocks will be deleted.",
+        confirmLabel: "Replace",
       }))
     ) {
       return;
@@ -172,8 +172,8 @@ function StagesEditor() {
 
   return (
     <div className="flex flex-col gap-5">
-      <FieldGroup title="Etapas">
-        <ul aria-label="Etapas" className="flex flex-col gap-1.5">
+      <FieldGroup title="Stages">
+        <ul aria-label="Stages" className="flex flex-col gap-1.5">
           {settings.stages.map((s) => {
             const selected = s.id === stage.id;
             const activeRow = s.id === active.id;
@@ -194,10 +194,10 @@ function StagesEditor() {
                   <span className="truncate">{s.name}</span>
                 </button>
                 {activeRow ? (
-                  <span className="flex-none rounded-full bg-accent-soft px-2.5 py-1 text-[11px] font-bold tracking-wider text-accent-ink">ACTIVA</span>
+                  <span className="flex-none rounded-full bg-accent-soft px-2.5 py-1 text-[11px] font-bold tracking-wider text-accent-ink">Active</span>
                 ) : (
                   <Button className="min-h-9 flex-none px-3 text-[13px]" onClick={() => update.mutate((x) => ({ ...x, activeStageId: s.id }))}>
-                    Usar
+                    Use
                   </Button>
                 )}
               </li>
@@ -210,14 +210,14 @@ function StagesEditor() {
           className="flex min-h-11 cursor-pointer items-center justify-center gap-1.5 rounded-xl border-2 border-dashed border-line text-sm font-semibold text-muted hover:bg-surface-muted"
         >
           <Icon name="plus" size={16} />
-          Nueva etapa
+          New stage
         </button>
       </FieldGroup>
 
-      <FieldGroup title={`Horario de ${stage.name}`} aside={isActive ? <span className="text-[13px] font-medium text-accent">En uso</span> : null}>
+      <FieldGroup title={`Schedule for ${stage.name}`} aside={isActive ? <span className="text-[13px] font-medium text-accent">In use</span> : null}>
         <div className="grid gap-2.5">
           <label className="flex flex-col gap-1 text-[13px] text-muted">
-            Nombre
+            Name
             <input
               key={`${stage.id}-${stage.name}`}
               defaultValue={stage.name}
@@ -233,14 +233,14 @@ function StagesEditor() {
             />
           </label>
           <div className="flex flex-col gap-1 text-[13px] text-muted">
-            <span>Lunes a viernes</span>
+            <span>Monday to Friday</span>
             <ChipGroup
-              label="Tipo de horario"
+              label="Schedule type"
               value={stage.perDay ? "perDay" : "same"}
               onChange={(v) => setPerDay(v === "perDay")}
               options={[
-                { value: "same", label: "Mismo horario" },
-                { value: "perDay", label: "Uno por día" },
+                { value: "same", label: "Same every day" },
+                { value: "perDay", label: "One per day" },
               ]}
             />
           </div>
@@ -248,12 +248,12 @@ function StagesEditor() {
 
         {stage.perDay ? (
           <>
-            <ChipGroup label="Día" value={day} onChange={setDay} options={CLASS_DAYS.map((label, i) => ({ value: i, label }))} />
-            {day === 5 && <p className="text-[13px] text-muted">Vacío: usa el de Finde.</p>}
+            <ChipGroup label="Day" value={day} onChange={setDay} options={CLASS_DAYS.map((label, i) => ({ value: i, label }))} />
+            {day === 5 && <p className="text-[13px] text-muted">Empty: uses the weekend schedule.</p>}
             <BlockListEditor key={`${stage.id}-${day}`} blocks={dayBlocks} onChange={(next) => writeDay(day, next)} />
             {CLASS_DAYS.some((_, i) => i !== day && (stage.week[i] ?? []).length > 0) && (
               <div className="flex flex-wrap items-center gap-1.5">
-                <span className="text-[13px] text-muted">Copiar de:</span>
+                <span className="text-[13px] text-muted">Copy from:</span>
                 {CLASS_DAYS.map((label, i) =>
                   i === day || (stage.week[i] ?? []).length === 0 ? null : (
                     <Button key={label} className="min-h-9 px-2.5 text-[13px]" onClick={() => copyFrom(i)}>
@@ -270,7 +270,7 @@ function StagesEditor() {
 
         {settings.stages.length > 1 && (
           <Button variant="link" className="mt-2 self-start text-danger" onClick={removeStage}>
-            Borrar etapa
+            Delete stage
           </Button>
         )}
       </FieldGroup>
@@ -307,14 +307,14 @@ function BlockListEditor({ blocks, onChange }: { blocks: Block[]; onChange: (nex
 
   return (
     <>
-      {sorted.length === 0 && <p className="py-1 text-sm text-muted">Sin bloques todavía.</p>}
+      {sorted.length === 0 && <p className="py-1 text-sm text-muted">No blocks yet.</p>}
       <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
         <SortableContext items={sorted.map((b) => b.id)} strategy={rectSwappingStrategy}>
           {sorted.map((b, i) => (
             <div key={`slot-${i}`} className="grid grid-cols-[minmax(0,104px)_minmax(0,1fr)] items-center gap-1.5">
               <button
                 type="button"
-                aria-label={`Horario de ${b.title}: de ${b.time} a ${ends[i]}`}
+                aria-label={`Time of ${b.title}: ${b.time} to ${ends[i]}`}
                 onClick={() => setTimesFor(b.id)}
                 className="flex h-14 min-w-0 cursor-pointer items-center justify-center rounded-xl border border-line bg-surface px-1 text-sm tabular-nums"
               >
@@ -333,8 +333,8 @@ function BlockListEditor({ blocks, onChange }: { blocks: Block[]; onChange: (nex
                 onRemove={async () => {
                   if (
                     await confirm({
-                      title: `¿Quitar «${b.title}»?`,
-                      confirmLabel: "Quitar",
+                      title: `Remove “${b.title}”?`,
+                      confirmLabel: "Remove",
                     })
                   )
                     write(sorted.filter((x) => x.id !== b.id));
@@ -367,7 +367,7 @@ function BlockListEditor({ blocks, onChange }: { blocks: Block[]; onChange: (nex
             {
               id,
               time: nextBlockTime(sorted),
-              title: "Nuevo bloque",
+              title: "New block",
               kind: "generic",
             },
           ]);
@@ -383,19 +383,19 @@ function BlockListEditor({ blocks, onChange }: { blocks: Block[]; onChange: (nex
 function ActionSheet({ block, onClose, onChange }: { block: Block | null; onClose: () => void; onChange: (kind: BlockKind, meal?: MealSlot) => void }) {
   const action = ACTIONS.find((a) => a.value === block?.kind);
   return (
-    <Sheet open={block !== null} onClose={onClose} title={block ? `Qué hace «${block.title}»` : ""}>
+    <Sheet open={block !== null} onClose={onClose} title={block ? `What “${block.title}” does` : ""}>
       {block && (
         <div className="flex flex-col gap-3">
-          <ChipGroup label="Acción" value={block.kind} onChange={(kind) => onChange(kind)} options={ACTIONS} columns={3} />
+          <ChipGroup label="Action" value={block.kind} onChange={(kind) => onChange(kind)} options={ACTIONS} columns={3} />
           {block.kind === "meal" && (
             <div className="flex flex-col gap-1.5">
-              <span className="text-[13px] text-muted">¿Qué comida es?</span>
-              <ChipGroup label="Comida" value={block.meal ?? "lunch"} onChange={(meal) => onChange("meal", meal)} options={MEALS} columns={3} />
+              <span className="text-[13px] text-muted">Which meal is it?</span>
+              <ChipGroup label="Meal" value={block.meal ?? "lunch"} onChange={(meal) => onChange("meal", meal)} options={MEALS} columns={3} />
             </div>
           )}
           {action && <p className="text-[13px] text-muted">{action.hint}</p>}
           <Button variant="primary" size="lg" onClick={onClose}>
-            Listo
+            Done
           </Button>
         </div>
       )}
@@ -406,7 +406,7 @@ function ActionSheet({ block, onClose, onChange }: { block: Block | null; onClos
 /** Panel para cambiar el inicio y el fin de un bloque. Sin fin, termina cuando empieza el siguiente. */
 function TimeSheet({ block, autoEnd, onClose, onSave }: { block: Block | null; autoEnd: string; onClose: () => void; onSave: (time: string, end: string | null) => void }) {
   return (
-    <Sheet open={block !== null} onClose={onClose} title={block ? `Horario de ${block.title}` : ""}>
+    <Sheet open={block !== null} onClose={onClose} title={block ? `Time of ${block.title}` : ""}>
       {block && <TimeForm key={block.id} block={block} autoEnd={autoEnd} onSave={onSave} />}
     </Sheet>
   );
@@ -429,25 +429,25 @@ function TimeForm({ block, autoEnd, onSave }: { block: Block; autoEnd: string; o
     >
       <div className="grid grid-cols-2 gap-2">
         <label className="flex flex-col gap-1 text-[13px] text-muted">
-          Empieza
+          Starts
           <input type="time" value={time} onChange={(e) => setTime(e.target.value)} className="h-13 rounded-xl border border-line bg-surface px-3 text-base text-ink" />
         </label>
         <label className="flex flex-col gap-1 text-[13px] text-muted">
-          Termina
+          Ends
           <input type="time" value={end} onChange={(e) => setEnd(e.target.value)} className="h-13 rounded-xl border border-line bg-surface px-3 text-base text-ink" />
         </label>
       </div>
       {!endValid ? (
-        <p className="text-[13px] text-warn-ink">La hora de fin tiene que ser después del inicio.</p>
+        <p className="text-[13px] text-warn-ink">The end time must be after the start.</p>
       ) : finish === null ? (
-        <p className="text-[13px] text-muted">Sin fin: hasta las {autoEnd}, cuando empieza el siguiente.</p>
+        <p className="text-[13px] text-muted">No end time: until {autoEnd}, when the next one starts.</p>
       ) : (
         <Button variant="link" className="self-start text-muted" onClick={() => setEnd("")}>
-          Quitar hora de fin
+          Remove end time
         </Button>
       )}
       <Button type="submit" variant="primary" size="lg" disabled={!startValid || !endValid}>
-        Listo
+        Done
       </Button>
     </form>
   );
@@ -479,7 +479,7 @@ function ActivityCard({
       <button
         type="button"
         ref={setActivatorNodeRef}
-        aria-label={`Mover ${b.title}`}
+        aria-label={`Move ${b.title}`}
         className="flex h-full w-9 flex-none cursor-grab touch-none items-center justify-center text-muted active:cursor-grabbing"
         {...attributes}
         {...listeners}
@@ -490,7 +490,7 @@ function ActivityCard({
         <input
           // Se vuelve a montar si el nombre cambia desde afuera.
           key={b.title}
-          aria-label={`Nombre del bloque ${b.title}`}
+          aria-label={`Name of the block ${b.title}`}
           defaultValue={b.title}
           autoFocus={autoFocus}
           onFocus={(e) => autoFocus && e.target.select()}
@@ -503,14 +503,14 @@ function ActivityCard({
         />
         <button
           type="button"
-          aria-label={`Acción de ${b.title}: ${short || "ninguna"}`}
+          aria-label={`Action of ${b.title}: ${short || "none"}`}
           onClick={onAction}
           className={cn("flex h-6 max-w-full cursor-pointer items-center gap-0.5 truncate rounded-md px-1 text-xs font-semibold", short ? "text-accent" : "text-muted")}
         >
-          {short ? `${b.kind === "meal" ? "Comida · " : ""}${short}` : "+ Elegir acción"}
+          {short ? `${b.kind === "meal" ? "Meal · " : ""}${short}` : "+ Choose action"}
         </button>
       </div>
-      <button type="button" aria-label={`Quitar ${b.title}`} onClick={onRemove} className="flex h-full w-10 flex-none cursor-pointer items-center justify-center text-muted">
+      <button type="button" aria-label={`Remove ${b.title}`} onClick={onRemove} className="flex h-full w-10 flex-none cursor-pointer items-center justify-center text-muted">
         <Icon name="close" size={16} />
       </button>
     </div>

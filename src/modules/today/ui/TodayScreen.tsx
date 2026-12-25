@@ -2,11 +2,10 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import type { BlockKind } from "@/modules/settings";
 import { useNow } from "@/shared/hooks/use-now";
 import { cn } from "@/shared/lib/cn";
 import { formatClock, formatDayShort, minutesOfDay, timeToMinutes, todayKey } from "@/shared/lib/dates";
-import { Icon, PageHeader, useConfirm, useToast, type IconName } from "@/shared/ui";
+import { Confetti, Icon, PageHeader, useConfirm, useToast, type IconName } from "@/shared/ui";
 import { useUpdateDay } from "../application/use-day";
 import { useDayPlan } from "../application/use-day-plan";
 import { formatKm, type PlannedBlock } from "../domain/day";
@@ -19,14 +18,6 @@ import { BlockRow } from "./BlockRow";
 import { DayOverview } from "./DayOverview";
 import { ExtraBlockSheet } from "./ExtraBlockSheet";
 import { RunSheet } from "./RunSheet";
-
-/** Todo se completa desde Hoy; esto lleva a la sección para configurar o ver más. */
-const LINKS: Partial<Record<BlockKind, { href: string; label: string; tone: "accent" | "gym" }>> = {
-  english: { href: "/idiomas", label: "Ver más en Idiomas", tone: "accent" },
-  gym: { href: "/gym", label: "Ver más en Gym", tone: "gym" },
-  meal: { href: "/comida", label: "Ver más en Comida", tone: "accent" },
-  study: { href: "/aprendizaje/temas", label: "Ver más en Aprendizaje", tone: "accent" },
-};
 
 /** Qué ventana está abierta y sobre qué bloque (hay una sola a la vez). */
 type Open = { panel: "detail" | "options" | "run"; blockId: string } | { panel: "extra"; blockId: string | null };
@@ -41,7 +32,16 @@ export function TodayScreen() {
   const confirm = useConfirm();
   const [open, setOpen] = useState<Open | null>(null);
 
-  if (!plan) return <p className="pt-10 text-sm text-muted">Cargando…</p>;
+  // Festejo al completar el día (no al abrir un día ya completo).
+  const complete = plan ? plan.total > 0 && plan.done === plan.total : null;
+  const [wasComplete, setWasComplete] = useState<boolean | null>(null);
+  const [celebrate, setCelebrate] = useState(false);
+  if (complete !== null && complete !== wasComplete) {
+    setWasComplete(complete);
+    setCelebrate(complete && wasComplete === false);
+  }
+
+  if (!plan) return <p className="pt-10 text-sm text-muted">Loading…</p>;
 
   const { log, settings } = plan;
   const close = () => setOpen(null);
@@ -66,40 +66,39 @@ export function TodayScreen() {
     // Al marcar Correr se preguntan los km.
     if (block.kind === "run" && !done) return setOpen({ panel: "run", blockId: block.id });
     close();
-    change((l) => (block.kind === "run" ? setRun(l, block.id, null) : setBlockDone(l, block.id, !done)), `«${block.title}» ${done ? "desmarcado" : "marcado"}`);
+    change((l) => (block.kind === "run" ? setRun(l, block.id, null) : setBlockDone(l, block.id, !done)), `“${block.title}” ${done ? "unmarked" : "done"}`);
   };
 
   const skip = (block: PlannedBlock, skipped: boolean) => {
     close();
-    change((l) => setBlockSkipped(l, block.id, skipped), skipped ? `«${block.title}» hoy no` : `«${block.title}» vuelve a hoy`);
+    change((l) => setBlockSkipped(l, block.id, skipped), skipped ? `“${block.title}” skipped today` : `“${block.title}” is back`);
   };
 
   const removeExtra = async (block: PlannedBlock) => {
     close();
-    if (!(await confirm({ title: `¿Quitar «${block.title}» de hoy?`, confirmLabel: "Quitar" }))) return;
-    change((l) => removeExtraBlock(l, block.id), `«${block.title}» quitado de hoy`);
+    if (!(await confirm({ title: `Remove “${block.title}” from today?`, confirmLabel: "Remove" }))) return;
+    change((l) => removeExtraBlock(l, block.id), `“${block.title}” removed from today`);
   };
 
   const nowMinutes = minutesOfDay(now);
   const endOf = (block: PlannedBlock) => timeToMinutes(block.end) ?? 0;
-  const allDone = plan.total > 0 && plan.done === plan.total;
 
   return (
     <div className="flex flex-col gap-2 pb-44 lg:pb-28">
       <PageHeader
         eyebrow={`${formatDayShort(date)} · ${formatClock(now)}`}
-        title="Hoy"
+        title="Today"
         aside={
           <div className="flex items-center gap-2">
             <span
-              className={cn("flex items-center gap-1 pr-1 font-display text-[22px] font-bold lg:hidden", allDone && "text-ok")}
-              aria-label={`${plan.done} de ${plan.total} hechos`}
+              className={cn("flex items-center gap-1 pr-1 font-display text-[22px] font-bold lg:hidden", complete && "text-ok")}
+              aria-label={`${plan.done} of ${plan.total} done`}
             >
-              {allDone && <Icon name="check" size={20} strokeWidth={3} />}
+              {complete && <Icon name="check" size={20} strokeWidth={3} />}
               {plan.done}/{plan.total}
             </span>
-            <HeaderButton href="/progreso" icon="progress" label="Progreso" />
-            <HeaderButton href="/ajustes" icon="settings" label="Ajustes" />
+            <HeaderButton href="/progreso" icon="progress" label="Progress" />
+            <HeaderButton href="/ajustes" icon="settings" label="Settings" />
           </div>
         }
       />
@@ -112,10 +111,10 @@ export function TodayScreen() {
 
           {plan.blocks.length === 0 && (
             <section className="flex flex-col gap-2 rounded-2xl bg-surface px-4 py-3.5">
-              <p className="text-[15px] font-semibold">{plan.schedule.key === "weekend" ? "No armaste nada para el fin de semana." : "Todavía no armaste tu horario."}</p>
-              <p className="text-sm text-muted">Agregá los bloques de tu día (comidas, gym, inglés, estudio…) y acá los vas marcando.</p>
+              <p className="text-[15px] font-semibold">{plan.schedule.key === "weekend" ? "Nothing planned for the weekend." : "You haven't built your schedule yet."}</p>
+              <p className="text-sm text-muted">Add the blocks of your day (meals, gym, English, study…) and check them off here.</p>
               <Link href="/ajustes#schedule" className="self-start text-sm font-semibold text-accent">
-                Armar mi horario
+                Build my schedule
               </Link>
             </section>
           )}
@@ -147,18 +146,23 @@ export function TodayScreen() {
             className="flex min-h-13 cursor-pointer items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-line text-[15px] font-semibold text-muted"
           >
             <Icon name="plus" size={18} />
-            Agregar algo a hoy
+            Add something to today
           </button>
 
-          {allDone && (
-            <section aria-live="polite" className="mt-1 flex flex-col gap-1.5 rounded-2xl bg-ok-soft p-4 text-ok-ink">
-              <p className="font-display text-xl font-bold">Día completo</p>
-              <p className="text-sm">Hiciste todo lo que te propusiste. Eso es constancia.</p>
+          {complete && (
+            <section aria-live="polite" className="mt-1 flex animate-[bounce-in_420ms_ease-out] items-center gap-3 rounded-3xl bg-ok p-5 text-white">
+              <Icon name="check" size={28} strokeWidth={3} />
+              <p className="font-display text-2xl font-bold">Day complete</p>
             </section>
           )}
         </div>
       </div>
 
+      {celebrate && (
+        <div className="pointer-events-none fixed inset-0 z-[60]">
+          <Confetti />
+        </div>
+      )}
       <BlockDetail
         block={detail}
         date={date}
@@ -166,9 +170,7 @@ export function TodayScreen() {
         skipped={detail ? plan.isSkipped(detail) : false}
         current={detail !== null && detail.id === plan.current?.id}
         progress={detail ? plan.progressFor(detail.kind) : null}
-        tone={(detail && LINKS[detail.kind]?.tone) ?? "accent"}
         km={kmOf(detail) === null ? null : formatKm(km)}
-        link={(detail && LINKS[detail.kind]) ?? null}
         onClose={close}
         canMark={detail ? (plan.isDone(detail) ? plan.isManual(detail) : !plan.completesItself(detail)) : false}
         firstStudyId={plan.firstStudyId}
@@ -191,7 +193,7 @@ export function TodayScreen() {
         onClose={close}
         onSave={(ranKm) => {
           close();
-          if (running) change((l) => setRun(l, running.id, ranKm), `Corriste ${formatKm(ranKm)}`);
+          if (running) change((l) => setRun(l, running.id, ranKm), `You ran ${formatKm(ranKm)}`);
         }}
       />
       <ExtraBlockSheet
@@ -211,7 +213,12 @@ export function TodayScreen() {
 /** Acceso con solo un ícono a las pantallas que no están en el menú. */
 function HeaderButton({ href, icon, label }: { href: string; icon: IconName; label: string }) {
   return (
-    <Link href={href} aria-label={label} title={label} className="flex size-11 items-center justify-center rounded-xl bg-surface text-muted hover:text-ink">
+    <Link
+      href={href}
+      aria-label={label}
+      title={label}
+      className="flex size-11 items-center justify-center rounded-xl bg-surface text-muted transition-transform hover:text-ink active:scale-90"
+    >
       <Icon name={icon} size={20} />
     </Link>
   );

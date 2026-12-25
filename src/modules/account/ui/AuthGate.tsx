@@ -33,7 +33,7 @@ function Gate({ children }: { children: ReactNode }) {
       .then(() => alive && setPrep({ status: "ready" }))
       .catch((error: unknown) => {
         console.warn("[sync] no se pudo preparar el dispositivo", error);
-        if (alive) setPrep({ status: "failed", message: "Para entrar la primera vez en este dispositivo necesitás internet." });
+        if (alive) setPrep({ status: "failed", message: "You need internet to sign in on this device for the first time." });
       });
     return () => {
       alive = false;
@@ -41,9 +41,9 @@ function Gate({ children }: { children: ReactNode }) {
     };
   }, [userId, queryClient, attempt]);
 
-  if (session.status === "loading") return <Splash text="Cargando…" />;
+  if (session.status === "loading") return <Splash text="Loading…" />;
   if (session.status === "signedOut") return <LoginScreen />;
-  if (prep.status === "preparing") return <Splash text="Preparando tus datos…" />;
+  if (prep.status === "preparing") return <Splash text="Getting your data ready…" />;
   if (prep.status === "failed")
     return (
       <Splash text={prep.message}>

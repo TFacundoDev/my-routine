@@ -5,9 +5,9 @@ import type { IconName } from "@/shared/ui";
  * Progreso y Ajustes no están acá: se abren con los botones del encabezado de Hoy.
  */
 export const NAV_ITEMS: Array<{ href: string; match: string; label: string; icon: IconName; active: string }> = [
-  { href: "/hoy", match: "/hoy", label: "Hoy", icon: "today", active: "text-accent" },
-  { href: "/gym", match: "/gym", label: "Gym", icon: "gym", active: "text-accent" },
-  { href: "/comida", match: "/comida", label: "Comida", icon: "food", active: "text-accent" },
-  { href: "/idiomas", match: "/idiomas", label: "Idiomas", icon: "talk", active: "text-accent" },
-  { href: "/aprendizaje/temas", match: "/aprendizaje", label: "Aprendizaje", icon: "learn", active: "text-accent" },
+  { href: "/hoy", match: "/hoy", label: "Today", icon: "today", active: "text-accent" },
+  { href: "/gym", match: "/gym", label: "Gym", icon: "gym", active: "text-gym" },
+  { href: "/comida", match: "/comida", label: "Food", icon: "food", active: "text-food" },
+  { href: "/idiomas", match: "/idiomas", label: "Languages", icon: "talk", active: "text-accent" },
+  { href: "/aprendizaje/temas", match: "/aprendizaje", label: "Learning", icon: "learn", active: "text-learn" },
 ];

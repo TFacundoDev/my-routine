@@ -48,13 +48,13 @@ export function useSession(): SessionState {
 /** Traduce los errores de Supabase a algo entendible. */
 export function describeAuthError(message: string): string {
   const m = message.toLowerCase();
-  if (m.includes("invalid login credentials")) return "Mail o contraseña incorrectos.";
-  if (m.includes("already registered")) return "Ya hay una cuenta con ese mail. Entrá con tu contraseña.";
-  if (m.includes("email not confirmed")) return "Todavía no confirmaste tu mail. Revisá tu casilla.";
-  if (m.includes("password should be")) return "La contraseña tiene que tener al menos 6 caracteres.";
-  if (m.includes("rate limit") || m.includes("security purposes")) return "Demasiados intentos. Esperá un rato y probá de nuevo.";
-  if (m.includes("token has expired") || m.includes("otp") || m.includes("invalid token")) return "El código no es válido o ya venció. Pedí uno nuevo.";
-  if (m.includes("same password") || m.includes("different from the old")) return "La contraseña nueva tiene que ser distinta de la anterior.";
-  if (m.includes("fetch")) return "No hay conexión. Para entrar la primera vez necesitás internet.";
-  return "No se pudo completar. Probá de nuevo.";
+  if (m.includes("invalid login credentials")) return "Wrong email or password.";
+  if (m.includes("already registered")) return "There's already an account with that email. Sign in with your password.";
+  if (m.includes("email not confirmed")) return "You haven't confirmed your email yet. Check your inbox.";
+  if (m.includes("password should be")) return "Your password needs at least 6 characters.";
+  if (m.includes("rate limit") || m.includes("security purposes")) return "Too many attempts. Wait a while and try again.";
+  if (m.includes("token has expired") || m.includes("otp") || m.includes("invalid token")) return "That code isn't valid or has expired. Ask for a new one.";
+  if (m.includes("same password") || m.includes("different from the old")) return "Your new password must be different from the old one.";
+  if (m.includes("fetch")) return "No connection. You need internet to sign in for the first time.";
+  return "That didn't work. Try again.";
 }

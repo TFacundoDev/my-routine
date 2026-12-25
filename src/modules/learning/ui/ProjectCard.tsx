@@ -32,13 +32,13 @@ export function ProjectCard({ project }: { project: Project }) {
     const index = project.tasks.findIndex((t) => t.id === task.id);
     change((tasks) => tasks.filter((t) => t.id !== task.id));
     // Deshacer la vuelve a poner en su lugar.
-    toast.showUndo(`«${task.text}» borrada`, () => change((tasks) => [...tasks.slice(0, index), task, ...tasks.slice(index)]));
+    toast.showUndo(`“${task.text}” deleted`, () => change((tasks) => [...tasks.slice(0, index), task, ...tasks.slice(index)]));
   };
   const removeProject = async () => {
-    if (!(await confirm({ title: `¿Borrar «${project.name}»?`, message: project.tasks.length > 0 ? "Se borran también sus ideas." : "No tiene ideas.", confirmLabel: "Borrar" })))
+    if (!(await confirm({ title: `Delete “${project.name}”?`, message: project.tasks.length > 0 ? "Its ideas will be deleted too." : "It has no ideas.", confirmLabel: "Delete" })))
       return;
     actions.deleteProject.mutate(project.id);
-    toast.showUndo(`«${project.name}» borrado`, () => actions.restore.mutate({ kind: "project", id: project.id }));
+    toast.showUndo(`“${project.name}” deleted`, () => actions.restore.mutate({ kind: "project", id: project.id }));
   };
 
   const row = (task: ProjectTask) => (
@@ -47,7 +47,7 @@ export function ProjectCard({ project }: { project: Project }) {
         type="button"
         role="checkbox"
         aria-checked={task.done}
-        aria-label={`${task.text}: ${task.done ? "hecha" : "pendiente"}`}
+        aria-label={`${task.text}: ${task.done ? "done" : "pending"}`}
         onClick={() => update(task.id, { done: !task.done })}
         className="flex size-11 flex-none cursor-pointer items-center justify-center"
       >
@@ -76,7 +76,7 @@ export function ProjectCard({ project }: { project: Project }) {
         {renaming ? (
           <InlineText
             value={project.name}
-            label="Nombre del proyecto"
+            label="Project name"
             startEditing
             onEditingChange={(e) => !e && setRenaming(false)}
             onSave={(name) => actions.saveProject.mutate({ ...project, name })}
@@ -86,7 +86,7 @@ export function ProjectCard({ project }: { project: Project }) {
         )}
         <button
           type="button"
-          aria-label={`Opciones de ${project.name}`}
+          aria-label={`Options for ${project.name}`}
           onClick={() => setMenu(true)}
           className="flex size-11 flex-none cursor-pointer items-center justify-center rounded-xl text-muted hover:text-ink"
         >
@@ -95,7 +95,7 @@ export function ProjectCard({ project }: { project: Project }) {
       </div>
 
       <ul className="flex flex-col">{pending.slice(0, pending.length - hidden).map(row)}</ul>
-      {hidden > 0 && more(`Ver ${hidden} más`, () => setShowAll(true))}
+      {hidden > 0 && more(`Show ${hidden} more`, () => setShowAll(true))}
 
       <form
         className="flex min-h-11 items-center gap-0.5"
@@ -110,22 +110,22 @@ export function ProjectCard({ project }: { project: Project }) {
       >
         <button
           type="submit"
-          aria-label={`Agregar idea a ${project.name}`}
+          aria-label={`Add idea to ${project.name}`}
           disabled={!text.trim()}
           className="flex size-11 flex-none cursor-pointer items-center justify-center text-accent disabled:cursor-default disabled:text-muted"
         >
           <Icon name="plus" size={20} strokeWidth={2.5} />
         </button>
         <input
-          aria-label={`Nueva idea para ${project.name}`}
-          placeholder="Nueva idea"
+          aria-label={`New idea for ${project.name}`}
+          placeholder="New idea"
           value={text}
           onChange={(e) => setText(e.target.value)}
           className="h-11 min-w-0 flex-1 rounded-lg bg-transparent text-[15px] placeholder:text-muted"
         />
       </form>
 
-      {done.length > 0 && more(showDone ? "Ocultar hechas" : `${done.length} ${done.length === 1 ? "hecha" : "hechas"}`, () => setShowDone((s) => !s), showDone)}
+      {done.length > 0 && more(showDone ? "Hide done" : `${done.length} done`, () => setShowDone((s) => !s), showDone)}
       {showDone && <ul className="flex flex-col">{done.map(row)}</ul>}
 
       <OptionsSheet
@@ -133,8 +133,8 @@ export function ProjectCard({ project }: { project: Project }) {
         open={menu}
         onClose={() => setMenu(false)}
         options={[
-          { label: "Cambiar el nombre", onSelect: () => setRenaming(true) },
-          { label: "Borrar proyecto", danger: true, onSelect: () => void removeProject() },
+          { label: "Rename", onSelect: () => setRenaming(true) },
+          { label: "Delete project", danger: true, onSelect: () => void removeProject() },
         ]}
       />
     </li>

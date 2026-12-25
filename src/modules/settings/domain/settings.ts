@@ -16,20 +16,20 @@ export type MealSlot = z.infer<typeof mealSlotSchema>;
 
 /** Acciones que puede tener un bloque (las mismas en tu horario y en lo que agregás a un día). */
 export const BLOCK_ACTIONS: Array<{ value: BlockKind; label: string; short: string; hint: string }> = [
-  { value: "generic", label: "Ninguna", short: "", hint: "Solo un recordatorio: lo marcás como hecho a mano." },
-  { value: "gym", label: "Gym", short: "Gym", hint: "Muestra la rutina del día y se completa cuando terminás los ejercicios." },
-  { value: "english", label: "Inglés", short: "Inglés", hint: "Muestra las actividades de inglés y se completa al llegar a los minutos del día." },
-  { value: "meal", label: "Comida", short: "Comida", hint: "Te deja elegir qué comer y se completa al elegirlo." },
-  { value: "run", label: "Correr", short: "Correr", hint: "Al marcarlo te pide los km que corriste." },
-  { value: "study", label: "Aprendizaje", short: "Aprendizaje", hint: "Te deja elegir qué hiciste: un concepto de un tema o un proyecto. Se completa al anotarlo." },
+  { value: "generic", label: "None", short: "", hint: "Just a reminder: you check it off yourself." },
+  { value: "gym", label: "Gym", short: "Gym", hint: "Shows today's workout and completes when you finish the exercises." },
+  { value: "english", label: "English", short: "English", hint: "Shows your English activities and completes when you reach the daily minutes." },
+  { value: "meal", label: "Meal", short: "Meal", hint: "Lets you choose what to eat, and completes when you do." },
+  { value: "run", label: "Run", short: "Run", hint: "Asks how many km you ran when you check it off." },
+  { value: "study", label: "Learning", short: "Learning", hint: "Lets you log what you did: a concept or a project. Completes when you log it." },
 ];
 
 export const MEAL_SLOTS: Array<{ value: MealSlot; label: string }> = [
-  { value: "breakfast", label: "Desayuno" },
-  { value: "lunch", label: "Almuerzo" },
-  { value: "snack", label: "Merienda" },
-  { value: "dinner", label: "Cena" },
-  { value: "dessert", label: "Postre" },
+  { value: "breakfast", label: "Breakfast" },
+  { value: "lunch", label: "Lunch" },
+  { value: "snack", label: "Snack" },
+  { value: "dinner", label: "Dinner" },
+  { value: "dessert", label: "Dessert" },
 ];
 
 const timeSchema = z.string().regex(/^\d{1,2}:\d{2}$/);
@@ -66,7 +66,7 @@ export const blockSchema = z.preprocess(upgradeLegacyBlock, blockShape);
 export type Block = z.infer<typeof blockShape>;
 
 /** Días con horario propio en la cursada: lunes (0) a sábado (5). */
-export const CLASS_DAYS = ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"] as const;
+export const CLASS_DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat"] as const;
 
 export const emptyWeek = (): Block[][] => CLASS_DAYS.map(() => []);
 
@@ -254,11 +254,11 @@ export const SETTINGS_ID = "00000000-0000-4000-8000-000000000001";
 /** Cuál comida sugiere un nombre ("Cena liviana" → cena). null si no se reconoce. */
 export function inferMealSlot(title: string): MealSlot | null {
   const t = plain(title);
-  if (t.includes("desayuno")) return "breakfast";
-  if (t.includes("almuerzo")) return "lunch";
-  if (t.includes("merienda")) return "snack";
-  if (t.includes("cena")) return "dinner";
-  if (t.includes("postre")) return "dessert";
+  if (/desayuno|breakfast/.test(t)) return "breakfast";
+  if (/almuerzo|lunch/.test(t)) return "lunch";
+  if (/merienda|snack/.test(t)) return "snack";
+  if (/cena|dinner/.test(t)) return "dinner";
+  if (/postre|dessert/.test(t)) return "dessert";
   return null;
 }
 
@@ -268,11 +268,11 @@ export function inferMealSlot(title: string): MealSlot | null {
  */
 export function inferBlockKind(title: string): BlockKind | null {
   const t = plain(title);
-  if (/desayuno|almuerzo|merienda|cena|postre/.test(t)) return "meal";
-  if (/ingles|vocabulario/.test(t)) return "english";
-  if (/\bgym\b|gimnasio/.test(t)) return "gym";
-  if (/correr|running/.test(t)) return "run";
-  if (/estudi|aprender/.test(t)) return "study";
+  if (/desayuno|almuerzo|merienda|cena|postre|breakfast|lunch|snack|dinner|dessert/.test(t)) return "meal";
+  if (/ingles|vocabulario|english|vocabulary/.test(t)) return "english";
+  if (/\bgym\b|gimnasio|workout/.test(t)) return "gym";
+  if (/correr|\brun(ning)?\b/.test(t)) return "run";
+  if (/estudi|aprender|stud(y|ies)|learn|programming/.test(t)) return "study";
   return null;
 }
 

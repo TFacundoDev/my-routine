@@ -136,7 +136,7 @@ describe("arreglo de etapas (una sola vez)", () => {
 
   it("una cuenta nueva arranca vacía, sin etapas de ejemplo agregadas, y con la guía pendiente", () => {
     const parsed = settingsSchema.parse(defaultSettings());
-    expect(parsed.stages.map((s) => s.name)).toEqual(["Mi horario"]);
+    expect(parsed.stages.map((s) => s.name)).toEqual(["My schedule"]);
     expect(parsed.stages[0]?.blocks).toEqual([]);
     expect(parsed.calendar.milestones).toEqual([]);
     expect(parsed.onboarding).toBe("pending");

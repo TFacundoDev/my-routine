@@ -36,23 +36,23 @@ function WordForm({ word, onSave, onDelete }: { word: Word; onSave: (word: Word)
         if (valid) onSave({ ...word, word: text.trim(), translation: translation.trim(), sentence: sentence.trim(), learned });
       }}
     >
-      <TextField label="Palabra" value={text} onChange={(e) => setText(e.target.value)} autoCapitalize="none" />
-      <TextField label="Traducción" placeholder="¿Qué significa?" value={translation} onChange={(e) => setTranslation(e.target.value)} />
-      <TextAreaField label="Tu oración en inglés" rows={2} placeholder="Armá una oración tuya con la palabra" value={sentence} onChange={(e) => setSentence(e.target.value)} />
-      <Switch checked={learned} onChange={setLearned} label="Ya la aprendí" hint={learned ? "Si la apagás, vuelve a Practicando." : "Pasa a Aprendidas y sale del juego."} />
+      <TextField label="Word" value={text} onChange={(e) => setText(e.target.value)} autoCapitalize="none" />
+      <TextField label="Translation" placeholder="What does it mean?" value={translation} onChange={(e) => setTranslation(e.target.value)} />
+      <TextAreaField label="Your sentence in English" rows={2} placeholder="Write your own sentence with the word" value={sentence} onChange={(e) => setSentence(e.target.value)} />
+      <Switch checked={learned} onChange={setLearned} label="I've learned it" hint={learned ? "Turn it off to send it back to practice." : "Moves to Learned and leaves the game."} />
       <Button type="submit" variant="primary" size="lg" disabled={!valid}>
-        Guardar
+        Save
       </Button>
       <div className="flex items-center justify-between gap-2">
         <a href={dictionaryUrl(text || word.word)} target="_blank" rel="noopener noreferrer" className="flex min-h-11 items-center text-sm font-semibold text-accent">
-          Buscar en el diccionario
+          Look it up
         </a>
         <button
           type="button"
           onClick={() => onDelete(word)}
           className="flex min-h-11 cursor-pointer items-center rounded-xl px-3 text-sm font-semibold text-danger hover:bg-danger-soft"
         >
-          Borrar palabra
+          Delete word
         </button>
       </div>
     </form>

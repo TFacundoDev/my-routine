@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { baseEntitySchema } from "@/shared/domain/entity";
 import type { EnglishSession } from "./english";
+import { textInEnglish } from "./legacy-texts";
 
 export const activityCategorySchema = z.enum(["listening", "speaking", "writing", "vocabulary"]);
 export type ActivityCategory = z.infer<typeof activityCategorySchema>;
@@ -10,10 +11,10 @@ export const activitySchema = baseEntitySchema.extend({
   /** Identifica la actividad en lo anotado cada día; no cambia aunque se edite el nombre. */
   key: z.string().min(1),
   category: activityCategorySchema,
-  title: z.string().min(1),
+  title: z.string().min(1).transform(textInEnglish),
   minutes: z.number().int().positive(),
-  how: z.string(),
-  why: z.string(),
+  how: z.string().transform(textInEnglish),
+  why: z.string().transform(textInEnglish),
   position: z.number().int(),
 });
 export type Activity = z.infer<typeof activitySchema>;
@@ -22,29 +23,29 @@ export type Activity = z.infer<typeof activitySchema>;
 export type ActivityDraft = Pick<Activity, "key" | "category" | "title" | "minutes" | "how" | "why">;
 
 export const CATEGORIES: Array<{ value: ActivityCategory; label: string }> = [
-  { value: "listening", label: "Escuchar" },
-  { value: "speaking", label: "Hablar" },
-  { value: "writing", label: "Escribir" },
-  { value: "vocabulary", label: "Palabras" },
+  { value: "listening", label: "Listen" },
+  { value: "speaking", label: "Speak" },
+  { value: "writing", label: "Write" },
+  { value: "vocabulary", label: "Words" },
 ];
 
 /** Actividades sugeridas: no se cargan solas, solo si el usuario las pide. */
 export const DEFAULT_ACTIVITIES: ActivityDraft[] = [
-  { key: "tech-video", category: "listening", title: "Video o podcast de un tema que te guste", minutes: 20, how: "Mirá un video o escuchá un podcast en inglés, con subtítulos en inglés. Anotá con el + las palabras que no conocías.", why: "entender el inglés real, sobre cosas que te interesan" },
-  { key: "series", category: "listening", title: "Serie con subtítulos en inglés", minutes: 25, how: "Un capítulo de algo que te guste, sin subtítulos en español.", why: "acostumbrar el oído a la velocidad real" },
-  { key: "dictation", category: "listening", title: "Dictado", minutes: 15, how: "Escuchá una frase corta, pausá y escribila tal cual. Después compará.", why: "distinguir palabras que se pegan al hablar" },
-  { key: "docs-aloud", category: "listening", title: "Leer en voz alta", minutes: 15, how: "Leé en voz alta un artículo o una página en inglés de algo que te interese.", why: "vocabulario y pronunciación" },
-  { key: "shadowing", category: "speaking", title: "Shadowing", minutes: 15, how: "Elegí un audio de 1 minuto y repetilo en voz alta justo detrás, imitando el ritmo.", why: "soltar la boca y sonar más natural" },
-  { key: "pitch-project", category: "speaking", title: "Contá algo tuyo", minutes: 15, how: "Explicá en 2 minutos a qué te dedicás, un proyecto o cómo fue tu día. Grabate y escuchate una vez.", why: "hablar con fluidez de vos mismo" },
-  { key: "ai-chat", category: "speaking", title: "Charla por voz con una IA", minutes: 20, how: "Elegí un tema o pedí una entrevista de práctica y hablen solo en inglés.", why: "conversar sin miedo a equivocarte" },
-  { key: "exchange", category: "speaking", title: "Intercambio con una persona", minutes: 30, how: "Una llamada por Tandem o HelloTalk. Una o dos veces por semana alcanza.", why: "hablar con alguien real, que es lo que más mejora" },
-  { key: "think-aloud", category: "speaking", title: "Pensar en voz alta", minutes: 10, how: "Mientras caminás o cocinás, narrá en inglés lo que hacés.", why: "formar frases rápido, sin traducir" },
-  { key: "write-day", category: "writing", title: "Contá tu día por escrito", minutes: 15, how: "Escribí 5 oraciones sobre lo que hiciste hoy. Después pedile a una IA que te las corrija y explique cada error.", why: "armar oraciones sin apuro y ver tus errores" },
-  { key: "write-words", category: "writing", title: "Oraciones con mis palabras", minutes: 10, how: "Elegí 6 palabras de Mis palabras y escribí una oración nueva con cada una.", why: "usar las palabras, no solo reconocerlas" },
-  { key: "write-chat", category: "writing", title: "Chat escrito con una IA", minutes: 15, how: "Elegí un tema y conversá por escrito solo en inglés. Pedí que marque tus errores al final.", why: "escribir rápido, como en un trabajo" },
-  { key: "complete-words", category: "vocabulary", title: "Completar mis palabras", minutes: 10, how: "En Mis palabras → Incompletas: traducí cada palabra y escribí una oración tuya.", why: "que las palabras se queden" },
-  { key: "practice-words", category: "vocabulary", title: "Practicar mis palabras", minutes: 10, how: "En Idiomas, tocá Jugar en el mazo.", why: "no olvidar lo que ya anotaste" },
-  { key: "interview-phrases", category: "vocabulary", title: "Frases útiles", minutes: 10, how: "Aprendé 3 frases que te sirvan: para presentarte, para el trabajo o para viajar.", why: "tener respuestas listas" },
+  { key: "tech-video", category: "listening", title: "A video or podcast you like", minutes: 20, how: "Watch a video or listen to a podcast in English, with English subtitles. Save the words you didn't know with the + button.", why: "understand real English about things you care about" },
+  { key: "series", category: "listening", title: "A series with English subtitles", minutes: 25, how: "One episode of something you enjoy, without Spanish subtitles.", why: "get used to real speed" },
+  { key: "dictation", category: "listening", title: "Dictation", minutes: 15, how: "Listen to a short sentence, pause, and write down exactly what you heard. Then compare.", why: "tell apart words that run together" },
+  { key: "docs-aloud", category: "listening", title: "Read aloud", minutes: 15, how: "Read an article or a page aloud, in English, about something you're interested in.", why: "vocabulary and pronunciation" },
+  { key: "shadowing", category: "speaking", title: "Shadowing", minutes: 15, how: "Choose a 1-minute audio and repeat it aloud just behind the speaker, copying the rhythm.", why: "loosen up and sound more natural" },
+  { key: "pitch-project", category: "speaking", title: "Talk about yourself", minutes: 15, how: "In 2 minutes, explain what you do, a project, or how your day went. Record yourself and listen once.", why: "speak fluently about yourself" },
+  { key: "ai-chat", category: "speaking", title: "Voice chat with an AI", minutes: 20, how: "Choose a topic or ask for a practice interview, and speak only English.", why: "talk without being afraid of mistakes" },
+  { key: "exchange", category: "speaking", title: "Language exchange", minutes: 30, how: "A call on Tandem or HelloTalk. Once or twice a week is enough.", why: "talk to a real person, which helps the most" },
+  { key: "think-aloud", category: "speaking", title: "Think aloud", minutes: 10, how: "While you walk or cook, describe in English what you're doing.", why: "build sentences fast, without translating" },
+  { key: "write-day", category: "writing", title: "Write about your day", minutes: 15, how: "Write 5 sentences about what you did today. Then ask an AI to correct them and explain each mistake.", why: "build sentences at your own pace and see your mistakes" },
+  { key: "write-words", category: "writing", title: "Sentences with my words", minutes: 10, how: "Choose 6 of your words and write a new sentence with each one.", why: "use the words, not just recognize them" },
+  { key: "write-chat", category: "writing", title: "Text chat with an AI", minutes: 15, how: "Choose a topic and chat in writing, only in English. Ask it to point out your mistakes at the end.", why: "write fast, like at work" },
+  { key: "complete-words", category: "vocabulary", title: "Complete my words", minutes: 10, how: "In Languages → Incomplete: translate each word and write your own sentence.", why: "make the words stick" },
+  { key: "practice-words", category: "vocabulary", title: "Practice my words", minutes: 10, how: "In Languages, tap Play on the deck.", why: "remember what you've saved" },
+  { key: "interview-phrases", category: "vocabulary", title: "Useful phrases", minutes: 10, how: "Learn 3 phrases you can use: to introduce yourself, at work or when traveling.", why: "have answers ready" },
 ];
 
 export interface EnglishDay {

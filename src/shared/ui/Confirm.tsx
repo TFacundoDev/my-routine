@@ -62,7 +62,7 @@ function ConfirmDialog({ options, onFinish }: { options: ConfirmOptions; onFinis
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-6">
-      <button type="button" aria-label="Cancelar" tabIndex={-1} onClick={() => onFinish(false)} className="absolute inset-0 cursor-default bg-black/45 backdrop-blur-[2px]" />
+      <button type="button" aria-label="Cancel" tabIndex={-1} onClick={() => onFinish(false)} className="absolute inset-0 cursor-default bg-black/45 backdrop-blur-[2px]" />
       <div
         role="alertdialog"
         aria-modal="true"
@@ -83,10 +83,10 @@ function ConfirmDialog({ options, onFinish }: { options: ConfirmOptions; onFinis
         )}
         <div className="mt-3 flex w-full flex-col gap-1">
           <Button size="lg" variant={danger ? "danger" : "primary"} className="w-full" onClick={() => onFinish(true)}>
-            {options.confirmLabel ?? "Eliminar"}
+            {options.confirmLabel ?? "Delete"}
           </Button>
           <Button ref={cancelRef} size="lg" variant="ghost" className="w-full text-muted" onClick={() => onFinish(false)}>
-            Cancelar
+            Cancel
           </Button>
         </div>
       </div>

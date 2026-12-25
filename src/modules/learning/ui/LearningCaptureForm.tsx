@@ -34,7 +34,7 @@ export function LearningCaptureForm({ onBack, onDone, defaultTarget = "topic" }:
     const project = chosenProject ?? (await actions.addProject.mutateAsync(projectName.trim()));
     const id = newId();
     await actions.updateProjectTasks.mutateAsync({ id: project.id, updater: (tasks) => [...tasks, { id, text: value, done: false }] });
-    toast.showUndo(`Idea anotada en ${project.name}`, () => actions.updateProjectTasks.mutate({ id: project.id, updater: (tasks) => tasks.filter((t) => t.id !== id) }));
+    toast.showUndo(`Idea added to ${project.name}`, () => actions.updateProjectTasks.mutate({ id: project.id, updater: (tasks) => tasks.filter((t) => t.id !== id) }));
   };
 
   return (
@@ -47,9 +47,9 @@ export function LearningCaptureForm({ onBack, onDone, defaultTarget = "topic" }:
         else if (asConcept && chosenTopic) {
           void actions.addItem
             .mutateAsync({ topicId: chosenTopic.id, title: value })
-            .then((created) => toast.showUndo(`«${value}» anotado en ${chosenTopic.name}`, () => actions.deleteItem.mutate(created.id)));
+            .then((created) => toast.showUndo(`“${value}” added to ${chosenTopic.name}`, () => actions.deleteItem.mutate(created.id)));
         } else {
-          void actions.addTopic.mutateAsync({ name: value }).then((created) => toast.showUndo(`Nuevo tema: ${value}`, () => actions.deleteTopic.mutate(created.id)));
+          void actions.addTopic.mutateAsync({ name: value }).then((created) => toast.showUndo(`New topic: ${value}`, () => actions.deleteTopic.mutate(created.id)));
         }
         onDone();
       }}
@@ -57,26 +57,26 @@ export function LearningCaptureForm({ onBack, onDone, defaultTarget = "topic" }:
       {onBack && (
         <button type="button" onClick={onBack} className="-ml-1 flex min-h-11 cursor-pointer items-center gap-1 self-start text-sm font-semibold text-accent">
           <Icon name="chevronLeft" size={18} />
-          Volver
+          Back
         </button>
       )}
       {!asIdea && topics.length > 0 && (
         <ChipGroup
-          label="Qué es"
+          label="What it is"
           value={asConcept ? "concept" : "topic"}
           onChange={setTarget}
           options={[
-            { value: "topic" as const, label: "Tema" },
-            { value: "concept" as const, label: "Concepto" },
+            { value: "topic" as const, label: "Topic" },
+            { value: "concept" as const, label: "Concept" },
           ]}
         />
       )}
       {asIdea &&
         (projects.length === 0 ? (
-          <TextField label="Proyecto" placeholder="Ej. mi primera app" value={projectName} onChange={(e) => setProjectName(e.target.value)} />
+          <TextField label="Project" placeholder="e.g. my first app" value={projectName} onChange={(e) => setProjectName(e.target.value)} />
         ) : (
           <label className="flex flex-col gap-1 text-[13px] font-medium text-muted">
-            En qué proyecto
+            Which project
             <select
               value={chosenProject?.id ?? ""}
               onChange={(e) => setProjectId(e.target.value)}
@@ -91,15 +91,15 @@ export function LearningCaptureForm({ onBack, onDone, defaultTarget = "topic" }:
           </label>
         ))}
       <TextField
-        label={asIdea ? "Idea" : asConcept ? "Concepto" : "Tema"}
-        placeholder={asIdea ? "Ej. agregar modo oscuro" : asConcept ? "Ej. volúmenes, hooks, índices…" : "Ej. Docker, React, SQL…"}
+        label={asIdea ? "Idea" : asConcept ? "Concept" : "Topic"}
+        placeholder={asIdea ? "e.g. add dark mode" : asConcept ? "e.g. volumes, hooks, indexes…" : "e.g. Docker, React, SQL…"}
         autoFocus
         value={text}
         onChange={(e) => setText(e.target.value)}
       />
       {asConcept && (
         <label className="flex flex-col gap-1 text-[13px] font-medium text-muted">
-          En qué tema
+          Which topic
           <select value={chosenTopic?.id ?? ""} onChange={(e) => setTopicId(e.target.value)} className="h-11 rounded-xl border border-line bg-surface px-3 text-base text-ink">
             {topics.map((t) => (
               <option key={t.id} value={t.id}>
@@ -110,7 +110,7 @@ export function LearningCaptureForm({ onBack, onDone, defaultTarget = "topic" }:
         </label>
       )}
       <Button type="submit" variant="primary" size="lg" disabled={!valid}>
-        Anotar
+        Add
       </Button>
     </form>
   );

@@ -65,25 +65,25 @@ export function StudyToday({ date, block }: { date: string; block?: StudyBlockRe
         }}
       >
         <label htmlFor="study-note" className="text-[15px] font-semibold">
-          ¿Qué aprendiste o hiciste hoy?
+          What did you learn or do today?
         </label>
         <div className="flex gap-2">
           <input
             id="study-note"
             value={text}
             onChange={(e) => setText(e.target.value)}
-            placeholder="Ej. entendí cómo funcionan los índices"
+            placeholder="e.g. I understood how indexes work"
             className="h-12 min-w-0 flex-1 rounded-xl border border-line bg-surface px-3 text-[15px]"
           />
           <Button type="submit" variant="primary" className="h-12" disabled={!text.trim()}>
-            Anotar
+            Add
           </Button>
         </div>
       </form>
 
       {!nothingYet && (
-        <section className="flex flex-col gap-1.5" aria-label="Lo que hiciste hoy">
-          <h3 className="text-[13px] font-bold tracking-wider text-muted uppercase">Hoy</h3>
+        <section className="flex flex-col gap-1.5" aria-label="What you did today">
+          <h3 className="text-[13px] font-bold tracking-wider text-muted uppercase">Today</h3>
           <ul className="flex flex-col divide-y divide-line-soft rounded-xl bg-bg">
             {day.entries.map((e) => (
               <DoneRow key={e.log.id} title={e.title} context={e.context} onRemove={() => toggle.mutate({ target: e.log.target, refId: e.log.refId })} />
@@ -92,11 +92,11 @@ export function StudyToday({ date, block }: { date: string; block?: StudyBlockRe
               <DoneRow
                 key={note.id}
                 title={note.text}
-                context="Nota del día"
-                action={data.topics.length > 0 ? { label: "Guardar en un tema", onClick: () => setSaving(note) } : undefined}
+                context="Note"
+                action={data.topics.length > 0 ? { label: "Save to a topic", onClick: () => setSaving(note) } : undefined}
                 onRemove={() => {
                   actions.deleteNote.mutate(note.id);
-                  toast.showUndo("Nota borrada", () => actions.restore.mutate({ kind: "note", id: note.id }));
+                  toast.showUndo("Note deleted", () => actions.restore.mutate({ kind: "note", id: note.id }));
                 }}
               />
             ))}
@@ -105,14 +105,14 @@ export function StudyToday({ date, block }: { date: string; block?: StudyBlockRe
       )}
 
       {(doing.length > 0 || data.projects.length > 0) && (
-        <section className="flex flex-col gap-1.5" aria-label="Marcar rápido">
-          <h3 className="text-[13px] font-bold tracking-wider text-muted uppercase">Marcar rápido</h3>
+        <section className="flex flex-col gap-1.5" aria-label="Quick add">
+          <h3 className="text-[13px] font-bold tracking-wider text-muted uppercase">Quick add</h3>
           <div className="flex flex-wrap gap-1.5">
             {doing.map(({ item, topic }) => (
               <QuickChip key={item.id} label={item.title} hint={topic.name} picked={isLogged("item", item.id)} onClick={() => toggle.mutate({ target: "item", refId: item.id })} />
             ))}
             {data.projects.map((p) => (
-              <QuickChip key={p.id} label={p.name} hint="Proyecto" picked={isLogged("project", p.id)} onClick={() => toggle.mutate({ target: "project", refId: p.id })} />
+              <QuickChip key={p.id} label={p.name} hint="Project" picked={isLogged("project", p.id)} onClick={() => toggle.mutate({ target: "project", refId: p.id })} />
             ))}
           </div>
         </section>
@@ -120,28 +120,28 @@ export function StudyToday({ date, block }: { date: string; block?: StudyBlockRe
 
       {data.topics.length > 0 ? (
         <Button variant="link" className="self-start" onClick={() => setPicking(true)}>
-          Elegir otro concepto de mis temas
+          Choose another concept from my topics
         </Button>
       ) : (
         <p className="text-[13px] text-muted">
-          Para marcar conceptos, creá temas en{" "}
+          To check off concepts, create topics in{" "}
           <Link href="/aprendizaje/temas" className="font-semibold text-accent">
-            Aprendizaje
+            Learning
           </Link>
           .
         </p>
       )}
 
       <OptionsSheet
-        title={saving ? `Guardar «${saving.text}» en…` : ""}
+        title={saving ? `Save “${saving.text}” to…` : ""}
         open={saving !== null}
         onClose={() => setSaving(null)}
         options={
           saving
             ? data.topics.map((t) => ({
                 label: t.name,
-                hint: "Queda como concepto aprendido de ese tema.",
-                onSelect: () => void actions.noteToConcept.mutateAsync({ note: saving, topicId: t.id }).then(() => toast.show({ message: `Guardado en ${t.name}` })),
+                hint: "It will be a learned concept in that topic.",
+                onSelect: () => void actions.noteToConcept.mutateAsync({ note: saving, topicId: t.id }).then(() => toast.show({ message: `Saved to ${t.name}` })),
               }))
             : []
         }
@@ -168,7 +168,7 @@ function DoneRow({ title, context, action, onRemove }: { title: string; context:
           )}
         </span>
       </span>
-      <button type="button" aria-label={`Quitar ${title} de hoy`} onClick={onRemove} className="flex size-11 flex-none cursor-pointer items-center justify-center text-muted">
+      <button type="button" aria-label={`Remove ${title} from today`} onClick={onRemove} className="flex size-11 flex-none cursor-pointer items-center justify-center text-muted">
         <Icon name="close" size={16} />
       </button>
     </li>
@@ -219,7 +219,7 @@ function ConceptPicker({ date, block, onDone }: { date: string; block?: StudyBlo
   const usesCategories = data.categories.length > 0;
   const groups = [
     ...data.categories.map((c) => ({ id: c.id as string | null, name: c.name, topics: topicsIn(data.topics, c.id) })),
-    ...(uncategorized.length > 0 ? [{ id: null, name: "Sin categoría", topics: uncategorized }] : []),
+    ...(uncategorized.length > 0 ? [{ id: null, name: "No category", topics: uncategorized }] : []),
   ].filter((g) => g.topics.length > 0);
 
   const topic = data.topics.find((t) => t.id === topicId);
@@ -259,31 +259,31 @@ function ConceptPicker({ date, block, onDone }: { date: string; block?: StudyBlo
         <button
           type="button"
           onClick={back}
-          aria-label={step === "categories" || (step === "topics" && !usesCategories) ? "Volver al bloque" : "Volver"}
+          aria-label={step === "categories" || (step === "topics" && !usesCategories) ? "Back to the block" : "Back"}
           className="-ml-2 flex size-10 flex-none cursor-pointer items-center justify-center rounded-xl text-muted transition-colors hover:bg-line-soft hover:text-ink"
         >
           <Icon name="chevronLeft" size={20} />
         </button>
         <div className="flex min-w-0 flex-col">
-          <h3 className="text-[15px] font-semibold">Marcar lo que estudiaste</h3>
+          <h3 className="text-[15px] font-semibold">Check off what you studied</h3>
           {crumbs && <p className="truncate text-xs text-muted">{crumbs}</p>}
         </div>
       </div>
       <label className="relative block">
-        <span className="sr-only">Buscar un concepto</span>
+        <span className="sr-only">Search for a concept</span>
         <Icon name="search" size={18} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
         <input
           type="search"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder="Buscar un concepto"
+          placeholder="Search for a concept"
           className="h-11 w-full rounded-xl border border-line bg-surface pl-10 pr-3 text-base text-ink placeholder:text-muted"
         />
       </label>
 
       {q ? (
         found.length === 0 ? (
-          <p className="py-2 text-sm text-muted">No hay conceptos con «{query.trim()}».</p>
+          <p className="py-2 text-sm text-muted">No concepts match “{query.trim()}”.</p>
         ) : (
           <ul className="flex flex-col gap-1.5">{found.map((c) => row(c, data.topics.find((t) => t.id === c.topicId)?.name ?? ""))}</ul>
         )
@@ -295,7 +295,7 @@ function ConceptPicker({ date, block, onDone }: { date: string; block?: StudyBlo
           >
             {step === "categories" && (
               <>
-                <p className="text-[13px] font-semibold uppercase tracking-wide text-muted">Categorías</p>
+                <p className="text-[13px] font-semibold uppercase tracking-wide text-muted">Categories</p>
                 <ul className="flex flex-col gap-1.5">
                   {groups.map((g) => {
                     const picked = g.topics.reduce((n, t) => n + pickedIn(t.id), 0);
@@ -303,7 +303,7 @@ function ConceptPicker({ date, block, onDone }: { date: string; block?: StudyBlo
                       <NavRow
                         key={g.id ?? "none"}
                         title={g.name}
-                        hint={`${g.topics.length} ${g.topics.length === 1 ? "tema" : "temas"}`}
+                        hint={`${g.topics.length} ${g.topics.length === 1 ? "topic" : "topics"}`}
                         picked={picked}
                         onClick={() => go(() => setCategoryId(g.id))}
                       />
@@ -315,14 +315,14 @@ function ConceptPicker({ date, block, onDone }: { date: string; block?: StudyBlo
 
             {step === "topics" && (
               <ul className="flex flex-col gap-1.5">
-                {topicsShown.length === 0 && <p className="text-sm text-muted">Todavía no tenés temas acá.</p>}
+                {topicsShown.length === 0 && <p className="text-sm text-muted">No topics here yet.</p>}
                 {topicsShown.map((t) => {
                   const { learned, total: n } = topicProgress(data.items.filter((i) => i.topicId === t.id));
                   return (
                     <NavRow
                       key={t.id}
                       title={t.name}
-                      hint={n === 0 ? "Sin conceptos" : `${learned} de ${n} ${n === 1 ? "aprendido" : "aprendidos"}`}
+                      hint={n === 0 ? "No concepts" : `${learned} of ${n} learned`}
                       picked={pickedIn(t.id)}
                       onClick={() => go(() => setTopicId(t.id))}
                     />
@@ -333,7 +333,7 @@ function ConceptPicker({ date, block, onDone }: { date: string; block?: StudyBlo
 
             {step === "concepts" && topic && (
               <ul className="flex flex-col gap-1.5">
-                {conceptsOf(topic.id).length === 0 && <p className="text-sm text-muted">Este tema todavía no tiene conceptos.</p>}
+                {conceptsOf(topic.id).length === 0 && <p className="text-sm text-muted">This topic has no concepts yet.</p>}
                 {conceptsOf(topic.id).map((c) => row(c, ""))}
               </ul>
             )}
@@ -342,7 +342,7 @@ function ConceptPicker({ date, block, onDone }: { date: string; block?: StudyBlo
       )}
 
       <Button variant={total > 0 ? "primary" : "secondary"} onClick={onDone} className="mt-1">
-        {total === 0 ? "Listo" : `Listo · ${total} ${total === 1 ? "marcado" : "marcados"}`}
+        {total === 0 ? "Done" : `Done · ${total} checked`}
       </Button>
     </div>
   );
@@ -361,7 +361,7 @@ function NavRow({ title, hint, picked, onClick }: { title: string; hint: string;
           <span className="truncate text-[15px] font-semibold">{title}</span>
           <span className="text-xs text-muted">{hint}</span>
         </span>
-        {picked > 0 && <span className="animate-[check-in_180ms_ease-out] rounded-full bg-ok-soft px-2 py-0.5 text-xs font-semibold text-ok">{picked} hoy</span>}
+        {picked > 0 && <span className="animate-[check-in_180ms_ease-out] rounded-full bg-ok-soft px-2 py-0.5 text-xs font-semibold text-ok">{picked} today</span>}
         <Icon name="chevronRight" size={18} className="flex-none text-muted" />
       </button>
     </li>
@@ -409,7 +409,7 @@ function ConceptRow({
           onClick={() => onLearned(!learned)}
           className="min-h-10 cursor-pointer self-start px-12 pb-1 text-left text-xs font-semibold text-accent"
         >
-          {learned ? "Todavía lo estoy aprendiendo" : "Ya lo aprendí"}
+          {learned ? "I'm still learning it" : "I've learned it"}
         </button>
       )}
     </li>

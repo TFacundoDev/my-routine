@@ -14,17 +14,17 @@ type Step = "choose" | "word" | "learning" | "idea";
 export function QuickCapture() {
   const [step, setStep] = useState<Step | null>(null);
   const close = () => setStep(null);
-  const title = step === "word" ? "Anotar una palabra" : step === "learning" ? "Anotar para aprender" : step === "idea" ? "Idea para un proyecto" : "¿Qué querés anotar?";
+  const title = step === "word" ? "Add a word" : step === "learning" ? "Add something to learn" : step === "idea" ? "Project idea" : "What do you want to add?";
 
   return (
     <>
-      <Fab label="Anotar algo" onClick={() => setStep("choose")} />
+      <Fab label="Add something" onClick={() => setStep("choose")} />
       <Sheet open={step !== null} onClose={close} title={title}>
         {step === "choose" && (
           <div className="flex flex-col gap-2">
-            <Choice icon="talk" title="Palabra de inglés" text="Va a Mis palabras para completarla después." onClick={() => setStep("word")} />
-            <Choice icon="learn" title="Algo para aprender" text="Un tema nuevo o un concepto dentro de un tema." onClick={() => setStep("learning")} />
-            <Choice icon="edit" title="Idea para un proyecto" text="Un cambio o algo para agregar." onClick={() => setStep("idea")} />
+            <Choice icon="talk" title="English word" text="Save it now, complete it later." onClick={() => setStep("word")} />
+            <Choice icon="learn" title="Something to learn" text="A new topic, or a concept in a topic." onClick={() => setStep("learning")} />
+            <Choice icon="edit" title="Project idea" text="A change or something to add." onClick={() => setStep("idea")} />
           </div>
         )}
         {step === "word" && <WordForm onBack={() => setStep("choose")} onDone={close} />}
@@ -58,7 +58,7 @@ function BackButton({ onClick }: { onClick: () => void }) {
   return (
     <button type="button" onClick={onClick} className="-ml-1 flex min-h-11 cursor-pointer items-center gap-1 self-start text-sm font-semibold text-accent">
       <Icon name="chevronLeft" size={18} />
-      Volver
+      Back
     </button>
   );
 }
@@ -76,12 +76,12 @@ function WordForm({ onBack, onDone }: { onBack: () => void; onDone: () => void }
         e.preventDefault();
         if (!value) return;
         // mutateAsync: el aviso sale aunque la ventana ya se haya cerrado.
-        void add.mutateAsync(value).then((created) => toast.showUndo(`«${created.word}» anotada en Mis palabras`, () => remove.mutate(created.id)));
+        void add.mutateAsync(value).then((created) => toast.showUndo(`“${created.word}” saved`, () => remove.mutate(created.id)));
         onDone();
       }}
     >
       <BackButton onClick={onBack} />
-      <TextField label="Palabra o frase en inglés" placeholder="Ej. bottleneck" autoCapitalize="none" autoFocus value={text} onChange={(e) => setText(e.target.value)} />
+      <TextField label="English word or phrase" placeholder="e.g. bottleneck" autoCapitalize="none" autoFocus value={text} onChange={(e) => setText(e.target.value)} />
       <Button type="submit" variant="primary" size="lg" disabled={!value}>
         Anotar
       </Button>

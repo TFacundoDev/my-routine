@@ -17,6 +17,8 @@ export interface DayPlan {
   schedule: DaySchedule;
   /** Todo lo del día, incluidos los salteados y reemplazados. */
   blocks: PlannedBlock[];
+  /** Los que cuentan para el avance. */
+  counted: PlannedBlock[];
   /** Cuántos de los que cuentan están hechos. */
   done: number;
   total: number;
@@ -41,7 +43,7 @@ export function useDayPlan(now: Date): DayPlan | undefined {
   const updateDay = useUpdateDay(date);
   const workout = useWorkoutProgress(date);
   const english = useEnglishDay(date, settings?.goals.englishMinutes ?? 60);
-  const { data: mealChoices = [] } = useMealChoices(date);
+  const { data: mealChoices } = useMealChoices(date);
 
   const schedule = settings ? scheduleForDate(date, settings) : null;
   const blocks = schedule && log ? buildDayPlan(schedule.blocks, log.extraBlocks) : [];
@@ -55,13 +57,13 @@ export function useDayPlan(now: Date): DayPlan | undefined {
       return { value: Math.min(english.minutes, english.goal), max: english.goal, unit: "min", complete: english.complete };
     }
     if (kind === "gym" && workout) {
-      return { value: workout.done, max: workout.total, unit: "ejercicios", complete: workout.total > 0 && workout.done >= workout.total };
+      return { value: workout.done, max: workout.total, unit: "exercises", complete: workout.total > 0 && workout.done >= workout.total };
     }
     return null;
   };
 
   const completedInside = (block: PlannedBlock): boolean => {
-    if (block.kind === "meal") return mealChoices.some((c) => c.meal === block.meal && hasChoice(c));
+    if (block.kind === "meal") return (mealChoices ?? []).some((c) => c.meal === block.meal && hasChoice(c));
     if (block.kind === "study") return studyDone?.has(block.id) ?? false;
     return progressFor(block.kind)?.complete ?? false;
   };
@@ -85,12 +87,14 @@ export function useDayPlan(now: Date): DayPlan | undefined {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- se sincroniza solo cuando cambia el resumen
   }, [summaryKey, log?.id]);
 
-  if (!settings || !log || !schedule) return undefined;
+  // Se espera a todo: si no, un día ya completo parecería completarse al abrir.
+  if (!settings || !log || !schedule || !mealChoices || !studyDone || !english) return undefined;
   return {
     settings,
     log,
     schedule,
     blocks,
+    counted,
     done,
     total,
     current: counted.find((b) => b.id === currentId) ?? null,

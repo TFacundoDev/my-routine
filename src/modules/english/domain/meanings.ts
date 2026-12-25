@@ -6,9 +6,9 @@ import type { Word } from "./english";
  */
 export function meaningPrompt(words: Array<Pick<Word, "word">>): string {
   return [
-    "Completá estas palabras en inglés. Respondé SOLO una línea por palabra, con este formato:",
-    "palabra | traducción al español | oración corta en inglés que la use",
-    "Sin títulos, sin numerar y sin texto extra.",
+    "Complete these English words. Answer with ONLY one line per word, in this format:",
+    "word | Spanish translation | short English sentence that uses it",
+    "No titles, no numbering and no extra text.",
     "",
     ...words.map((w) => w.word),
   ].join("\n");

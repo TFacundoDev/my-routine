@@ -29,15 +29,15 @@ const Points = ({ items }: { items: string[] }) => (
 const STEPS: Step[] = [
   {
     id: "welcome",
-    title: "Bienvenido a Mi Rutina",
+    title: "Welcome to My Routine",
     explain: (
       <>
-        <p className="text-[15px]">Tu cuenta arranca vacía: vamos a armar tu rutina paso a paso.</p>
+        <p className="text-[15px]">Your account starts empty. Let&apos;s build your routine step by step.</p>
         <Points
           items={[
-            "En cada paso te explico una parte de la app y la podés configurar ahí mismo.",
-            "Si algo no te interesa, pasá al siguiente. Todo se puede cambiar después en Ajustes.",
-            "Cuando no quieras configurar más, tocá «Salir de la guía».",
+            "Each step explains one part of the app, and you can set it up right there.",
+            "Not interested in something? Skip it. You can change everything later in Settings.",
+            "When you've had enough, tap “Leave the guide”.",
           ]}
         />
       </>
@@ -45,14 +45,14 @@ const STEPS: Step[] = [
   },
   {
     id: "schedule",
-    title: "Tu horario",
+    title: "Your schedule",
     explain: (
       <Points
         items={[
-          "La pantalla Hoy muestra los bloques de tu día (por ejemplo: desayuno, facultad, gym) y los vas marcando.",
-          "Cada bloque tiene un nombre libre y una acción: Gym, Inglés, Comida, Correr o Aprendizaje. La acción decide qué pasa al tocarlo en Hoy.",
-          "Las etapas son horarios distintos según la época (por ejemplo, Cursada y Vacaciones). Elegís cuál usar.",
-          "El fin de semana tiene su propio horario.",
+          "Today shows the blocks of your day (breakfast, classes, gym…) and you check them off.",
+          "Each block has any name you like and an action: Gym, English, Meal, Run or Learning. The action decides what happens when you tap it.",
+          "Stages are different schedules for different times of the year (term, holidays). You choose which one to use.",
+          "The weekend has its own schedule.",
         ]}
       />
     ),
@@ -64,9 +64,9 @@ const STEPS: Step[] = [
     explain: (
       <Points
         items={[
-          "Elegí qué días entrenás y los ejercicios de cada día, con sus series y repeticiones.",
-          "En Gym anotás el peso de cada serie y la app te sugiere cuándo subir.",
-          "Si no vas al gym, dejalo vacío y pasá al siguiente paso.",
+          "Choose your training days and the exercises for each one, with sets and reps.",
+          "In Gym you log the weight of each set, and the app tells you when to go up.",
+          "If you don't go to the gym, leave it empty and move on.",
         ]}
       />
     ),
@@ -74,13 +74,13 @@ const STEPS: Step[] = [
   },
   {
     id: "food",
-    title: "Comida",
+    title: "Food",
     explain: (
       <Points
         items={[
-          "En Comida elegís qué comer en cada comida del día, entre opciones con su proteína.",
-          "Desmarcá lo que no comés para que no aparezca en las opciones.",
-          "La meta de proteína diaria la ajustás en el paso «Tus metas».",
+          "In Food you choose what to eat for each meal, from options with their protein.",
+          "Uncheck what you don't eat so it doesn't show up.",
+          "You set your daily protein goal in the “Your goals” step.",
         ]}
       />
     ),
@@ -88,13 +88,13 @@ const STEPS: Step[] = [
   },
   {
     id: "english",
-    title: "Inglés",
+    title: "English",
     explain: (
       <Points
         items={[
-          "Armá tus actividades de práctica (escuchar, hablar, escribir y palabras), cada una con sus minutos.",
-          "Las marcás desde Hoy o en Idiomas cuando las hacés y se suman los minutos del día.",
-          "También podés anotar palabras nuevas y repasarlas con tarjetas.",
+          "Set up your practice activities (listening, speaking, writing and words), each with its minutes.",
+          "Check them off in Today or in Languages, and the minutes add up.",
+          "You can also save new words and review them with cards.",
         ]}
       />
     ),
@@ -102,14 +102,14 @@ const STEPS: Step[] = [
   },
   {
     id: "learning",
-    title: "Aprendizaje",
+    title: "Learning",
     explain: (
       <Points
         items={[
-          "Temas: lo que querés aprender, dividido en conceptos (por ejemplo, Docker → imágenes, volúmenes…). Podés agruparlos en categorías.",
-          "Proyectos: en lo que vas trabajando.",
-          "Todo esto después se edita en Aprendizaje.",
-          "En Hoy, el bloque de Aprendizaje te deja anotar qué estudiaste o qué proyecto avanzaste ese día.",
+          "Topics: what you want to learn, split into concepts (Docker → images, volumes…). You can group them into categories.",
+          "Projects: what you're working on.",
+          "You can edit all this later in Learning.",
+          "In Today, the Learning block lets you log what you studied or which project you worked on.",
         ]}
       />
     ),
@@ -117,25 +117,25 @@ const STEPS: Step[] = [
   },
   {
     id: "calendar",
-    title: "Fechas importantes",
-    explain: <Points items={["Entregas, finales o lo que quieras recordar.", "Aparecen en Hoy con los días que faltan."]} />,
+    title: "Important dates",
+    explain: <Points items={["Deadlines, exams or anything you want to remember.", "They show up in Today with the days left."]} />,
     content: <CalendarSection />,
   },
   {
     id: "goals",
-    title: "Tus metas",
+    title: "Your goals",
     explain: (
-      <Points items={["Proteína por día, minutos de inglés, descanso entre series y kilómetros para correr.", "Podés dejar los valores sugeridos y cambiarlos cuando quieras."]} />
+      <Points items={["Daily protein, English minutes, rest between sets and running distance.", "Keep the suggested values and change them whenever you want."]} />
     ),
     content: <GoalsSection />,
   },
   {
     id: "done",
-    title: "¡Listo!",
+    title: "All set!",
     explain: (
       <>
-        <p className="text-[15px]">Ya podés empezar a usar la app.</p>
-        <Points items={["Todo lo que armaste se cambia en Ajustes.", "Si querés volver a ver esta guía, está en Ajustes → Mis datos."]} />
+        <p className="text-[15px]">You&apos;re ready to use the app.</p>
+        <Points items={["You can change everything in Settings.", "Want to see this guide again? It's in Settings → My data."]} />
       </>
     ),
   },
@@ -168,15 +168,15 @@ function Onboarding() {
     <div className="flex flex-col gap-4 pt-4 pb-44 lg:pb-16">
       <div className="flex items-center justify-between gap-3">
         <span className="text-[13px] font-semibold text-muted">
-          Guía · paso {index + 1} de {STEPS.length}
+          Guide · step {index + 1} of {STEPS.length}
         </span>
         {!last && (
           <Button variant="link" className="text-muted" onClick={finish}>
-            Salir de la guía
+            Leave the guide
           </Button>
         )}
       </div>
-      <ProgressBar value={index + 1} max={STEPS.length} label="Avance de la guía" />
+      <ProgressBar value={index + 1} max={STEPS.length} label="Guide progress" />
 
       <section aria-labelledby="onboarding-title" className="flex flex-col gap-3">
         <h1 id="onboarding-title" className="font-display text-[28px] leading-tight font-bold">
@@ -189,20 +189,20 @@ function Onboarding() {
 
       {/* Navegación siempre a mano: abajo en el celular (sobre la barra de pestañas). */}
       <nav
-        aria-label="Pasos de la guía"
+        aria-label="Guide steps"
         className="fixed inset-x-0 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-20 border-t border-line bg-bg/95 px-5 py-3 backdrop-blur lg:static lg:border-0 lg:bg-transparent lg:p-0"
       >
         <div className="mx-auto flex max-w-lg items-center justify-between gap-2 sm:max-w-2xl lg:mx-0">
           <Button variant="ghost" disabled={index === 0} onClick={() => go(index - 1)}>
-            Atrás
+            Back
           </Button>
           {last ? (
             <Button variant="primary" size="lg" onClick={finish}>
-              Empezar a usar la app
+              Start using the app
             </Button>
           ) : (
             <Button variant="primary" size="lg" onClick={() => go(index + 1)}>
-              {index === 0 ? "Empezar" : "Siguiente"}
+              {index === 0 ? "Start" : "Next"}
             </Button>
           )}
         </div>

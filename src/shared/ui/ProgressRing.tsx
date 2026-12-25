@@ -1,15 +1,19 @@
+import { cn } from "../lib/cn";
+import { TONES, type Tone } from "./tones";
+
 interface ProgressRingProps {
   value: number;
   max: number;
   /** Qué mide, para los lectores de pantalla. */
   label: string;
+  tone?: Tone;
 }
 
 const RADIUS = 24;
 const LENGTH = 2 * Math.PI * RADIUS;
 
-/** Avance en forma de anillo con el número adentro. Se pone verde al llegar a la meta. */
-export function ProgressRing({ value, max, label }: ProgressRingProps) {
+/** Avance en forma de anillo con el número adentro. */
+export function ProgressRing({ value, max, label, tone = "accent" }: ProgressRingProps) {
   const ratio = max > 0 ? Math.min(value / max, 1) : 0;
   return (
     <div role="progressbar" aria-label={label} aria-valuenow={value} aria-valuemin={0} aria-valuemax={max} className="relative size-15 flex-none">
@@ -24,7 +28,7 @@ export function ProgressRing({ value, max, label }: ProgressRingProps) {
             strokeWidth="5"
             strokeLinecap="round"
             strokeDasharray={`${LENGTH * ratio} ${LENGTH}`}
-            className={ratio >= 1 ? "stroke-ok" : "stroke-accent"}
+            className={cn("animate-[ring-in_700ms_cubic-bezier(0.3,1,0.4,1)] transition-[stroke-dasharray] duration-500", TONES[tone].stroke)}
           />
         )}
       </svg>

@@ -23,24 +23,24 @@ export function BlockOptionsSheet({ block, skipped, km, onClose, onSkip, onRepla
       {block && (
         <div className="flex flex-col gap-2">
           {skipped ? (
-            <SheetAction title="Volver a sumarlo a hoy" text="Vuelve a contar en tu avance." onClick={() => onSkip(false)} />
+            <SheetAction title="Add it back to today" text="It counts toward your progress again." onClick={() => onSkip(false)} />
           ) : block.extra ? null : (
             <>
-              <SheetAction title="Hoy no lo hago" text="Se deja de contar solo por hoy. Mañana aparece como siempre." onClick={() => onSkip(true)} />
-              <SheetAction title="Reemplazarlo solo hoy" text="Ponés otra cosa en su horario. Mañana vuelve como siempre." onClick={onReplace} />
+              <SheetAction title="Not today" text="It doesn't count today. Tomorrow it's back as usual." onClick={() => onSkip(true)} />
+              <SheetAction title="Replace it just today" text="Put something else in its place. Tomorrow it's back as usual." onClick={onReplace} />
             </>
           )}
-          {km !== null && !skipped && <SheetAction title="Cambiar los km" text={`Anotaste ${formatKm(km)}.`} onClick={onEditKm} />}
+          {km !== null && !skipped && <SheetAction title="Change the km" text={`You logged ${formatKm(km)}.`} onClick={onEditKm} />}
           {block.extra && (
             <SheetAction
-              title="Quitar de hoy"
-              text={block.replaces ? `Se borra y «${block.replaces}» vuelve a su lugar.` : "Lo agregaste solo para hoy: se borra de la lista."}
+              title="Remove from today"
+              text={block.replaces ? `It's deleted, and “${block.replaces}” comes back.` : "You added it just for today: it's removed from the list."}
               onClick={onRemove}
             />
           )}
           {!block.extra && (
             <Link href="/ajustes" className="px-1 py-2 text-[13px] text-muted underline">
-              ¿Querés cambiarlo para todos los días? Editá tu horario en Ajustes.
+              Want to change it for every day? Edit your schedule in Settings.
             </Link>
           )}
         </div>

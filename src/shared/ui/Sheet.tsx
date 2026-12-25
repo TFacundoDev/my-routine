@@ -67,7 +67,7 @@ export function Sheet({ open, onClose, title, children, focusField = true }: She
           <h2 id={titleId} className="font-display text-xl font-bold">
             {title}
           </h2>
-          <button type="button" onClick={onClose} aria-label="Cerrar" className="flex size-11 cursor-pointer items-center justify-center rounded-xl text-muted">
+          <button type="button" onClick={onClose} aria-label="Close" className="flex size-11 cursor-pointer items-center justify-center rounded-xl text-muted">
             <Icon name="close" />
           </button>
         </div>

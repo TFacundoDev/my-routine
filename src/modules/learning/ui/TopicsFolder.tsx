@@ -116,13 +116,13 @@ export function TopicsFolder({ topics, items, categories }: TopicsFolderProps) {
   const deleteCategory = async (category: TopicCategory) => {
     const count = topicsIn(topics, category.id).length;
     const ok = await confirm({
-      title: `¿Borrar la categoría «${category.name}»?`,
-      message: count > 0 ? `Sus ${count} ${count === 1 ? "tema queda" : "temas quedan"} en Sin categoría.` : "No tiene temas.",
-      confirmLabel: "Borrar",
+      title: `Delete the category “${category.name}”?`,
+      message: count > 0 ? `Its ${count} ${count === 1 ? "topic moves" : "topics move"} to No category.` : "It has no topics.",
+      confirmLabel: "Delete",
     });
     if (!ok) return;
     const moved = await actions.deleteCategory.mutateAsync(category.id);
-    toast.showUndo(`Categoría «${category.name}» borrada`, () => {
+    toast.showUndo(`Category “${category.name}” deleted`, () => {
       actions.restore.mutate({ kind: "category", id: category.id });
       actions.saveTopics.mutate(topics.filter((t) => moved.includes(t.id)));
     });
@@ -153,12 +153,12 @@ export function TopicsFolder({ topics, items, categories }: TopicsFolderProps) {
         </SortableContext>
         {/* Mientras se arrastra un tema, "Sin categoría" aparece aunque esté vacía, para poder soltarlo ahí. */}
         {(loose.length > 0 || categories.length === 0 || preview !== null) && (
-          <CategorySection {...sectionProps} name={categories.length === 0 ? "Mis temas" : "Sin categoría"} categoryId={null} topics={loose} />
+          <CategorySection {...sectionProps} name={categories.length === 0 ? "My topics" : "No category"} categoryId={null} topics={loose} />
         )}
       </DndContext>
       <AddInline
-        label="Nueva categoría"
-        placeholder="Ej. Backend, Frontend, Bases de datos"
+        label="New category"
+        placeholder="e.g. Backend, Frontend, Databases"
         onAdd={(name) => actions.addCategory.mutate(name, { onSuccess: (c) => toggleExpanded(c.id) })}
       />
 
@@ -169,8 +169,8 @@ export function TopicsFolder({ topics, items, categories }: TopicsFolderProps) {
         options={
           menuFor
             ? [
-                { label: "Cambiar el nombre", onSelect: () => setRenaming(menuFor.id) },
-                { label: "Borrar categoría", hint: "Sus temas pasan a Sin categoría.", danger: true, onSelect: () => void deleteCategory(menuFor) },
+                { label: "Rename", onSelect: () => setRenaming(menuFor.id) },
+                { label: "Delete category", hint: "Its topics move to No category.", danger: true, onSelect: () => void deleteCategory(menuFor) },
               ]
             : []
         }
@@ -204,7 +204,7 @@ function SortableCategory({ category, children }: { category: TopicCategory; chi
   const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({ id: `${CAT}${category.id}` });
   return (
     <div ref={setNodeRef} style={{ transform: CSS.Transform.toString(transform), transition }} className={cn("rounded-xl", isDragging && "relative z-20 bg-surface shadow-lg")}>
-      {children({ attach: setActivatorNodeRef, props: { ...attributes, ...listeners }, label: `Mover la categoría ${category.name}` })}
+      {children({ attach: setActivatorNodeRef, props: { ...attributes, ...listeners }, label: `Move category ${category.name}` })}
     </div>
   );
 }
@@ -256,7 +256,7 @@ function CategorySection({
       <div className="flex items-center gap-0.5">
         {handle && <DragHandle {...handle} className="-ml-1" />}
         {onRename && renaming === categoryId ? (
-          <InlineText value={name} label="Nombre de la categoría" startEditing onEditingChange={(e) => !e && onRenamed()} onSave={onRename} />
+          <InlineText value={name} label="Category name" startEditing onEditingChange={(e) => !e && onRenamed()} onSave={onRename} />
         ) : (
           <button
             type="button"
@@ -268,14 +268,14 @@ function CategorySection({
             {categories.length > 0 && <Icon name={isCollapsed ? "chevronRight" : "chevronDown"} size={18} className="flex-none text-muted" />}
             <span className="min-w-0 flex-1 truncate text-[15px] font-bold">{name}</span>
             <span className="flex-none text-[13px] text-muted">
-              {topics.length} {topics.length === 1 ? "tema" : "temas"}
+              {topics.length} {topics.length === 1 ? "topic" : "topics"}
             </span>
           </button>
         )}
         {onMenu && (
           <button
             type="button"
-            aria-label="Opciones de la categoría"
+            aria-label="Category options"
             onClick={onMenu}
             className="flex size-10 flex-none cursor-pointer items-center justify-center rounded-lg text-muted hover:bg-surface-muted"
           >
@@ -286,7 +286,7 @@ function CategorySection({
       {!isCollapsed && (
         <SortableContext items={topics.map((t) => `${TOPIC}${t.id}`)} strategy={verticalListSortingStrategy}>
           <ul className={cn("flex min-h-12 flex-col gap-1.5 rounded-xl", topics.length === 0 && "border-2 border-dashed border-line-soft")}>
-            {topics.length === 0 && <li className="flex min-h-11 items-center justify-center px-3 text-[13px] text-muted">Arrastrá un tema acá o agregá uno</li>}
+            {topics.length === 0 && <li className="flex min-h-11 items-center justify-center px-3 text-[13px] text-muted">Drag a topic here or add one</li>}
             {topics.map((topic) => (
               <SortableTopic
                 key={topic.id}
@@ -301,7 +301,7 @@ function CategorySection({
           </ul>
         </SortableContext>
       )}
-      {!isCollapsed && <AddInline label="Agregar tema" placeholder="Ej. Docker, React, SQL" onAdd={(name) => actions.addTopic.mutate({ name, categoryId })} />}
+      {!isCollapsed && <AddInline label="Add topic" placeholder="e.g. Docker, React, SQL" onAdd={(name) => actions.addTopic.mutate({ name, categoryId })} />}
     </div>
   );
 }
@@ -329,13 +329,13 @@ function SortableTopic({ topic, allTopics, items, categories, open, onToggle }: 
 
   const deleteTopic = async () => {
     const ok = await confirm({
-      title: `¿Borrar «${topic.name}»?`,
-      message: total > 0 ? `Se borran también sus ${total} ${total === 1 ? "concepto" : "conceptos"}.` : "No tiene conceptos.",
-      confirmLabel: "Borrar",
+      title: `Delete “${topic.name}”?`,
+      message: total > 0 ? `Its ${total} ${total === 1 ? "concept" : "concepts"} will be deleted too.` : "It has no concepts.",
+      confirmLabel: "Delete",
     });
     if (!ok) return;
     actions.deleteTopic.mutate(topic.id);
-    toast.showUndo(`«${topic.name}» borrado`, () => actions.restore.mutate({ kind: "topic", id: topic.id }));
+    toast.showUndo(`“${topic.name}” deleted`, () => actions.restore.mutate({ kind: "topic", id: topic.id }));
   };
 
   const saveMove = (categoryId: string | null) => {
@@ -351,11 +351,11 @@ function SortableTopic({ topic, allTopics, items, categories, open, onToggle }: 
       className={cn("rounded-xl border border-line-soft bg-bg", isDragging && "relative z-10 shadow-lg")}
     >
       <div className="flex items-center">
-        <DragHandle attach={setActivatorNodeRef} props={{ ...attributes, ...listeners }} label={`Mover ${topic.name}`} className="size-11 rounded-none" />
+        <DragHandle attach={setActivatorNodeRef} props={{ ...attributes, ...listeners }} label={`Move ${topic.name}`} className="size-11 rounded-none" />
         {renaming ? (
           <InlineText
             value={topic.name}
-            label="Nombre del tema"
+            label="Topic name"
             startEditing
             onEditingChange={(e) => !e && setRenaming(false)}
             onSave={(name) => actions.saveTopic.mutate({ ...topic, name })}
@@ -368,12 +368,12 @@ function SortableTopic({ topic, allTopics, items, categories, open, onToggle }: 
                 {learned}/{total}
               </span>
             </span>
-            <ProgressBar value={learned} max={total} label={`Avance de ${topic.name}`} className="h-1.5" />
+            <ProgressBar value={learned} max={total} label={`Progress in ${topic.name}`} className="h-1.5" />
           </button>
         )}
         <button
           type="button"
-          aria-label={`Opciones de ${topic.name}`}
+          aria-label={`Options for ${topic.name}`}
           onClick={() => setMenuOpen(true)}
           className="flex size-11 flex-none cursor-pointer items-center justify-center text-muted"
         >
@@ -383,10 +383,10 @@ function SortableTopic({ topic, allTopics, items, categories, open, onToggle }: 
 
       {open && (
         <div className="flex flex-col pr-1 pb-2 pl-1">
-          {items.length === 0 && <p className="px-2 py-1 text-[13px] text-muted">Todavía no tiene conceptos.</p>}
+          {items.length === 0 && <p className="px-2 py-1 text-[13px] text-muted">No concepts yet.</p>}
           <ConceptList items={items} />
           <div className="pl-2">
-            <AddInline label="Agregar concepto" placeholder="Ej. volúmenes, hooks, índices" onAdd={(title) => actions.addItem.mutate({ topicId: topic.id, title })} />
+            <AddInline label="Add concept" placeholder="e.g. volumes, hooks, indexes" onAdd={(title) => actions.addItem.mutate({ topicId: topic.id, title })} />
           </div>
         </div>
       )}
@@ -396,31 +396,31 @@ function SortableTopic({ topic, allTopics, items, categories, open, onToggle }: 
         open={menuOpen}
         onClose={() => setMenuOpen(false)}
         options={[
-          { label: "Cambiar el nombre", onSelect: () => setRenaming(true) },
-          { label: "Mover a otra categoría", hint: "También podés arrastrarlo desde ⋮⋮.", onSelect: () => setMoving(true) },
-          { label: "Mis notas del tema", hint: topic.notes ? "Tenés notas guardadas." : "Lo que entendiste, links, dudas.", onSelect: () => setNotesOpen(true) },
-          { label: "Borrar tema", danger: true, onSelect: () => void deleteTopic() },
+          { label: "Rename", onSelect: () => setRenaming(true) },
+          { label: "Move to another category", hint: "You can also drag it from ⋮⋮.", onSelect: () => setMoving(true) },
+          { label: "My notes", hint: topic.notes ? "You have saved notes." : "What you understood, links, questions.", onSelect: () => setNotesOpen(true) },
+          { label: "Delete topic", danger: true, onSelect: () => void deleteTopic() },
         ]}
       />
       <OptionsSheet
-        title={`Mover «${topic.name}» a…`}
+        title={`Move “${topic.name}” to…`}
         open={moving}
         onClose={() => setMoving(false)}
         options={[
           ...categories.filter((c) => c.id !== topic.categoryId).map((c) => ({ label: c.name, onSelect: () => saveMove(c.id) })),
-          ...(topic.categoryId !== null ? [{ label: "Sin categoría", onSelect: () => saveMove(null) }] : []),
+          ...(topic.categoryId !== null ? [{ label: "No category", onSelect: () => saveMove(null) }] : []),
         ]}
       />
-      <Sheet open={notesOpen} onClose={() => setNotesOpen(false)} title={`Notas de ${topic.name}`}>
+      <Sheet open={notesOpen} onClose={() => setNotesOpen(false)} title={`Notes on ${topic.name}`}>
         <textarea
-          aria-label={`Notas de ${topic.name}`}
+          aria-label={`Notes on ${topic.name}`}
           rows={8}
           defaultValue={topic.notes}
-          placeholder="Lo que entendiste, links, dudas"
+          placeholder="What you understood, links, questions"
           onBlur={(e) => e.target.value !== topic.notes && actions.saveTopic.mutate({ ...topic, notes: e.target.value })}
           className="resize-y rounded-xl border border-line bg-surface px-3 py-2.5 text-[15px]"
         />
-        <p className="text-[13px] text-muted">Se guarda solo al salir del campo o cerrar.</p>
+        <p className="text-[13px] text-muted">Saves automatically when you leave or close.</p>
       </Sheet>
     </li>
   );
@@ -450,7 +450,7 @@ function SortableConcept({ item }: { item: TopicItem }) {
   const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({ id: item.id });
   return (
     <div ref={setNodeRef} style={{ transform: CSS.Transform.toString(transform), transition }} className={cn("rounded-lg", isDragging && "relative z-10 bg-surface shadow-md")}>
-      <ConceptRow item={item} handle={{ attach: setActivatorNodeRef, props: { ...attributes, ...listeners }, label: `Mover ${item.title}` }} />
+      <ConceptRow item={item} handle={{ attach: setActivatorNodeRef, props: { ...attributes, ...listeners }, label: `Move ${item.title}` }} />
     </div>
   );
 }
@@ -464,11 +464,11 @@ export function ConceptRow({ item, handle }: { item: TopicItem; handle?: Handle 
       <StatusDot status={item.status} title={item.title} onCycle={() => actions.saveItem.mutate({ ...item, status: nextStatus(item.status) })} />
       <InlineText
         value={item.title}
-        label="Concepto"
+        label="Concept"
         onSave={(title) => actions.saveItem.mutate({ ...item, title })}
         onDelete={() => {
           actions.deleteItem.mutate(item.id);
-          toast.showUndo(`«${item.title}» borrado`, () => actions.restore.mutate({ kind: "item", id: item.id }));
+          toast.showUndo(`“${item.title}” deleted`, () => actions.restore.mutate({ kind: "item", id: item.id }));
         }}
         className={cn("text-[15px]", item.status === 2 && "text-muted", item.status === 1 && "font-semibold")}
       />

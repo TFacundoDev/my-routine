@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { createEntity } from "@/shared/domain/entity";
 import { editExercise, findExercise, newExercise, WEEK_PLAN, type ExerciseDef } from "./plan";
-import { describeLastSession, isExerciseComplete, suggestWeight, type SetLog } from "./workout";
+import { doneSets, isExerciseComplete, lastSessionKg, suggestWeight, trainingVolume, type SetLog } from "./workout";
 
 // Ejercicio propio de los tests (no depende de la rutina de ejemplo): 4 series de 6 a 8, sube de a 2,5 kg.
 const bench: ExerciseDef = { key: "bench", name: "Press banca con barra", sets: 4, min: 6, max: 8, measure: "reps", increment: 2.5, alternatives: ["Press banca con mancuernas"] };
@@ -37,10 +37,16 @@ describe("ejercicio completo", () => {
   });
 });
 
-describe("resumen de la última sesión", () => {
-  it("muestra kilos y repeticiones", () => {
-    expect(describeLastSession([set(1, 40, 8), set(2, 40, 7)], "reps")).toBe("40 kg × 8, 7");
-    expect(describeLastSession([set(1, 42.5, 6)], "reps")).toBe("42,5 kg × 6");
+describe("avance del entrenamiento", () => {
+  it("cuenta las series hechas y los kilos movidos", () => {
+    const sets = [set(1, 40, 8), set(2, 40, 7), { ...set(3, 40, 8), done: false }];
+    expect(doneSets(bench, sets)).toBe(2);
+    expect(trainingVolume(sets)).toBe(40 * 15);
+  });
+
+  it("de la última sesión toma el peso más alto, si hubo", () => {
+    expect(lastSessionKg([set(1, 40, 8), set(2, 42.5, 6)])).toBe(42.5);
+    expect(lastSessionKg([])).toBeNull();
   });
 });
 

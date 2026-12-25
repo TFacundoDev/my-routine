@@ -4,13 +4,13 @@ import { useSettings, useUpdateSettings } from "../../application/use-settings";
 import { goalsSchema, type Goals } from "../../domain/settings";
 
 const FIELDS: Array<{ key: keyof Goals; label: string; unit: string; decimal?: boolean }> = [
-  { key: "proteinGrams", label: "Proteína por día", unit: "g" },
-  { key: "englishMinutes", label: "Inglés por día", unit: "min" },
-  { key: "restSeconds", label: "Descanso entre series", unit: "seg" },
-  { key: "runKm", label: "Correr", unit: "km", decimal: true },
+  { key: "proteinGrams", label: "Protein per day", unit: "g" },
+  { key: "englishMinutes", label: "English per day", unit: "min" },
+  { key: "restSeconds", label: "Rest between sets", unit: "sec" },
+  { key: "runKm", label: "Run", unit: "km", decimal: true },
 ];
 
-const show = (value: number) => String(value).replace(".", ",");
+const show = (value: number) => String(value);
 
 export function GoalsSection() {
   const { data: settings } = useSettings();

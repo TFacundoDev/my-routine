@@ -19,12 +19,12 @@ export function scheduleForDate(date: DateKey, settings: Pick<Settings, "schedul
   const stage = currentStage(settings);
   const blocks = weekday <= 5 ? stageBlocks(stage, weekday) : [];
   if (!isWeekend(date) || blocks.length > 0) {
-    const day = stage.perDay ? ` · ${weekdayLong(date).toLowerCase()}` : "";
+    const day = stage.perDay ? ` · ${weekdayLong(date)}` : "";
     return { key: "stage", title: `${stage.name}${day}`, blocks };
   }
   return {
     key: "weekend",
-    title: "Fin de semana",
+    title: "Weekend",
     blocks: settings.schedules.weekend,
   };
 }
@@ -49,15 +49,15 @@ export function nextMilestone(date: DateKey, milestones: Milestone[]): { label: 
 
 /** "hoy", "mañana" o "en N días". */
 export function describeDaysLeft(days: number): string {
-  if (days === 0) return "hoy";
-  if (days === 1) return "mañana";
-  return `en ${days} días`;
+  if (days === 0) return "today";
+  if (days === 1) return "tomorrow";
+  return `in ${days} days`;
 }
 
 export function describeMilestone(m: { label: string; days: number }): string {
-  if (m.days === 0) return `Hoy: ${m.label}`;
-  if (m.days === 1) return `${m.label}: mañana`;
-  return `${m.label} en ${m.days} días`;
+  if (m.days === 0) return `Today: ${m.label}`;
+  if (m.days === 1) return `${m.label}: tomorrow`;
+  return `${m.label} in ${m.days} days`;
 }
 
 export interface PlannedBlock {
@@ -165,5 +165,5 @@ export function parseKm(raw: string): number | null {
 }
 
 export function formatKm(km: number): string {
-  return (Number.isInteger(km) ? String(km) : km.toFixed(1).replace(".", ",")) + " km";
+  return (Number.isInteger(km) ? String(km) : km.toFixed(1)) + " km";
 }

@@ -20,39 +20,39 @@ test("las categorías arrancan plegadas y el buscador llega directo al concepto"
   await expect(page.getByRole("button", { name: /^Backend/ })).toHaveAttribute("aria-expanded", "false");
   await expect(page.getByRole("button", { name: /^Docker/ })).toHaveCount(0);
   await page.getByRole("button", { name: /^Backend/ }).click();
-  await expect(page.getByRole("button", { name: /^Docker.*1 de 4 aprendidos/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Docker.*1 of 4 learned/ })).toBeVisible();
 
-  await page.getByPlaceholder("Buscar").fill("volu");
-  await expect(page.getByRole("button", { name: /Concepto: Volúmenes/ })).toBeVisible();
-  await expect(page.getByRole("button", { name: /Concepto: Compose/ })).toHaveCount(0);
+  await page.getByPlaceholder("Search").fill("volu");
+  await expect(page.getByRole("button", { name: /Concept: Volúmenes/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /Concept: Compose/ })).toHaveCount(0);
 });
 
 test("en Hoy se distingue lo aprendido, lo que está en curso y lo ya visto", async ({ page, start }) => {
   await start(learning());
   const dialog = await openBlock(page, "Programar");
-  await dialog.getByRole("button", { name: "Elegir otro concepto de mis temas" }).click();
+  await dialog.getByRole("button", { name: "Choose another concept from my topics" }).click();
   await dialog.getByRole("button", { name: /^Backend/ }).click();
   await dialog.getByRole("button", { name: /^Docker/ }).click();
-  await expect(dialog.getByRole("button", { name: "Imágenes Aprendido" })).toBeVisible();
-  await expect(dialog.getByRole("button", { name: "Volúmenes En curso" })).toBeVisible();
-  await expect(dialog.getByRole("button", { name: /^Redes Visto .*18\/12/ })).toBeVisible();
+  await expect(dialog.getByRole("button", { name: "Imágenes Learned" })).toBeVisible();
+  await expect(dialog.getByRole("button", { name: "Volúmenes In progress" })).toBeVisible();
+  await expect(dialog.getByRole("button", { name: /^Redes Seen .*Dec 18/ })).toBeVisible();
 
   await dialog.getByRole("button", { name: "Compose" }).click();
-  await dialog.getByRole("button", { name: "Ya lo aprendí" }).click();
-  await expect(dialog.getByRole("button", { name: "Compose Aprendido" })).toHaveAttribute("aria-pressed", "true");
+  await dialog.getByRole("button", { name: "I've learned it" }).click();
+  await expect(dialog.getByRole("button", { name: "Compose Learned" })).toHaveAttribute("aria-pressed", "true");
 });
 
 test("anotar una idea desde Hoy aparece en el proyecto", async ({ page, start }) => {
   await start(learning());
-  await page.getByRole("button", { name: "Anotar algo", exact: true }).click();
-  await page.getByRole("button", { name: /^Idea para un proyecto/ }).click();
+  await page.getByRole("button", { name: "Add something", exact: true }).click();
+  await page.getByRole("button", { name: /^Project idea/ }).click();
   await page.getByLabel("Idea", { exact: true }).fill("Modo oscuro");
-  await page.getByRole("button", { name: "Anotar", exact: true }).click();
-  await expect(page.getByText("Idea anotada en Mi Rutina")).toBeVisible();
+  await page.getByRole("button", { name: "Add", exact: true }).click();
+  await expect(page.getByText("Idea added to Mi Rutina")).toBeVisible();
 
   await page.goto("/aprendizaje/proyectos");
-  await page.getByRole("checkbox", { name: "Modo oscuro: pendiente" }).click();
-  await expect(page.getByRole("button", { name: "1 hecha" })).toBeVisible();
+  await page.getByRole("checkbox", { name: "Modo oscuro: pending" }).click();
+  await expect(page.getByRole("button", { name: "1 done" })).toBeVisible();
 });
 
 test("dentro de un tema se cambia el estado de un concepto y se agregan otros", async ({ page, start }) => {
@@ -61,32 +61,32 @@ test("dentro de un tema se cambia el estado de un concepto y se agregan otros", 
   await page.getByRole("button", { name: /^Backend/ }).click();
   await page.getByRole("button", { name: /^Docker/ }).click();
   const topic = page.getByRole("dialog", { name: "Docker" });
-  await topic.getByRole("button", { name: /^Volúmenes: en curso/ }).click();
-  await expect(topic.getByRole("button", { name: /^Volúmenes: aprendido/ })).toBeVisible();
-  await topic.getByLabel("Nuevo concepto").fill("Swarm");
-  await topic.getByLabel("Agregar concepto").click();
-  await expect(topic.getByRole("button", { name: /^Swarm: por aprender/ })).toBeVisible();
-  await topic.getByLabel("Cerrar").click();
-  await expect(page.getByRole("button", { name: /^Docker.*2 de 5 aprendidos/ })).toBeVisible();
+  await topic.getByRole("button", { name: /^Volúmenes: in progress/ }).click();
+  await expect(topic.getByRole("button", { name: /^Volúmenes: learned/ })).toBeVisible();
+  await topic.getByLabel("New concept").fill("Swarm");
+  await topic.getByLabel("Add concept").click();
+  await expect(topic.getByRole("button", { name: /^Swarm: to learn/ })).toBeVisible();
+  await topic.getByLabel("Close").click();
+  await expect(page.getByRole("button", { name: /^Docker.*2 of 5 learned/ })).toBeVisible();
 });
 
 test("las manijas y los menús aparecen solo al editar", async ({ page, start }) => {
   await start(learning());
   await page.goto("/aprendizaje/temas");
-  const handle = page.getByRole("button", { name: "Mover la categoría Backend" });
+  const handle = page.getByRole("button", { name: "Move category Backend" });
   await expect(page.getByRole("button", { name: /^Backend/ })).toBeVisible();
   await expect(handle).toHaveCount(0);
-  await page.getByRole("button", { name: "Editar temas" }).click();
+  await page.getByRole("button", { name: "Edit topics" }).click();
   await expect(handle).toBeVisible();
-  await page.getByRole("button", { name: "Listo" }).click();
+  await page.getByRole("button", { name: "Done" }).click();
   await expect(handle).toHaveCount(0);
 });
 
 test("en Proyectos las ideas se ven y se agregan sin abrir nada", async ({ page, start }) => {
   await start(learning());
   await page.goto("/aprendizaje/proyectos");
-  await page.getByLabel("Nueva idea para Mi Rutina").fill("Arreglar el login");
+  await page.getByLabel("New idea for Mi Rutina").fill("Arreglar el login");
   await page.keyboard.press("Enter");
-  await expect(page.getByRole("checkbox", { name: "Arreglar el login: pendiente" })).toBeVisible();
-  await expect(page.getByLabel("Nueva idea para Mi Rutina")).toHaveValue("");
+  await expect(page.getByRole("checkbox", { name: "Arreglar el login: pending" })).toBeVisible();
+  await expect(page.getByLabel("New idea for Mi Rutina")).toHaveValue("");
 });
