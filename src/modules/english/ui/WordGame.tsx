@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useWordMutations, useWords } from "../application/use-english";
-import { practiceQueue, type Word } from "../domain/english";
+import { drillCards, practiceQueue, type Word } from "../domain/english";
 import { PracticeGame } from "./PracticeGame";
 
 /** Cuántas palabras hay para jugar (las que estás practicando). */
@@ -11,33 +11,40 @@ export function usePlayableWords(): number {
   return practiceQueue(words, Infinity).length;
 }
 
+/** Qué se juega: una ronda común, o unas pocas palabras elegidas repetidas muchas veces. */
+export type GameMode = { kind: "normal" } | { kind: "drill"; ids: string[] };
+
 /**
  * Juego de flashcards con las palabras que estás practicando. Se abre desde el botón de abajo a la derecha.
  * La ronda se arma al empezar: responder no cambia las tarjetas que vienen.
  */
-export function WordGame({ open, onClose }: { open: boolean; onClose: () => void }) {
+export function WordGame({ mode, onClose }: { mode: GameMode | null; onClose: () => void }) {
   const { data: words = [] } = useWords();
   const { save } = useWordMutations();
   const [round, setRound] = useState<{ id: number; words: Word[] } | null>(null);
-  const ready = practiceQueue(words, Infinity).length;
+  const cardsFor = (m: GameMode) => {
+    const playable = practiceQueue(words, Infinity);
+    return m.kind === "drill" ? drillCards(playable.filter((w) => m.ids.includes(w.id))) : practiceQueue(words);
+  };
 
   // Al abrir, arma la primera ronda (se guarda en el estado para que no cambie mientras se juega).
-  if (open && round === null) {
-    const queue = practiceQueue(words);
-    if (queue.length) setRound({ id: 1, words: queue });
+  if (mode && round === null) {
+    const cards = cardsFor(mode);
+    if (cards.length) setRound({ id: 1, words: cards });
   }
-  if (!open || !round) return null;
+  if (!mode || !round) return null;
 
   const close = () => {
     setRound(null);
     onClose();
   };
+  const again = cardsFor(mode);
   return (
     <PracticeGame
       key={round.id}
       words={round.words}
       onAnswer={(word, answer) => save.mutate(answer === "known" ? { ...word, learned: true } : word)}
-      onPlayAgain={ready > 0 ? () => setRound({ id: round.id + 1, words: practiceQueue(words) }) : null}
+      onPlayAgain={again.length > 0 ? () => setRound({ id: round.id + 1, words: cardsFor(mode) }) : null}
       onClose={close}
     />
   );

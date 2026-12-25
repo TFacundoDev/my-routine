@@ -54,7 +54,7 @@ function ActivitiesEditor() {
       {activities.length === 0 && (
         <div className="flex flex-col gap-2 rounded-xl bg-bg p-3">
           <p className="text-sm text-muted">Todavía no tenés actividades. Creá las tuyas abajo o empezá con algunas sugeridas y después las ajustás.</p>
-          <Button className="self-start" onClick={() => addSuggested.mutate()}>
+          <Button className="self-start" onClick={() => addSuggested.mutate(undefined)}>
             Agregar actividades sugeridas
           </Button>
         </div>

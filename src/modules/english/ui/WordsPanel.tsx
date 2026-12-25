@@ -1,9 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import { Button, ChipGroup, useConfirm, useToast } from "@/shared/ui";
+import { Button, ChipGroup, Sheet, useConfirm, useToast } from "@/shared/ui";
 import { useWordMutations, useWords } from "../application/use-english";
 import { wordStatus, type Word, type WordStatus } from "../domain/english";
+import { CompleteWords } from "./CompleteWords";
 import { WordItem } from "./WordItem";
 import { WordSheet } from "./WordSheet";
 
@@ -30,6 +31,7 @@ export function WordsPanel({ filter, onFilterChange, onAdd }: WordsPanelProps) {
   const confirm = useConfirm();
   const [editing, setEditing] = useState<Word | null>(null);
   const [draft, setDraft] = useState("");
+  const [completing, setCompleting] = useState(false);
 
   const counts: Record<WordFilter, number> = { pending: 0, review: 0, learned: 0 };
   for (const w of words) counts[wordStatus(w)]++;
@@ -73,11 +75,19 @@ export function WordsPanel({ filter, onFilterChange, onAdd }: WordsPanelProps) {
         onChange={onFilterChange}
         options={FILTERS.map((f) => ({ value: f.value, label: `${f.label} ${counts[f.value]}` }))}
       />
+      {filter === "pending" && counts.pending > 0 && (
+        <Button variant="secondary" onClick={() => setCompleting(true)}>
+          Completar varias con Claude
+        </Button>
+      )}
       {filtered.length === 0 ? (
         <p className="px-0.5 py-3 text-sm text-muted">{FILTERS.find((f) => f.value === filter)?.empty}</p>
       ) : (
         filtered.map((w) => <WordItem key={w.id} word={w} onOpen={() => setEditing(w)} />)
       )}
+      <Sheet open={completing} onClose={() => setCompleting(false)} title="Completar con Claude">
+        {completing && <CompleteWords words={words.filter((w) => wordStatus(w) === "pending")} onDone={() => setCompleting(false)} />}
+      </Sheet>
       <WordSheet
         word={editing}
         onClose={() => setEditing(null)}
