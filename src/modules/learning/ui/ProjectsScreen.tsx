@@ -5,7 +5,7 @@ import { Fab } from "@/shared/ui";
 import { useLearning } from "../application/use-learning";
 import { ProjectsPanel } from "./ProjectsPanel";
 
-/** Aprendizaje → Proyectos: cada uno con sus ideas a la vista. En cuál avanzaste hoy se marca desde Hoy. */
+/** Aprendizaje → Proyectos: cada uno se toca para ver sus ideas. En cuál avanzaste hoy se marca desde Hoy. */
 export function ProjectsScreen() {
   const { data } = useLearning();
   const [adding, setAdding] = useState(false);

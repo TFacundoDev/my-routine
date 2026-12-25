@@ -9,22 +9,23 @@ import type { Project, ProjectTask } from "../domain/learning";
 import { InlineText } from "./InlineText";
 import { OptionsSheet } from "./OptionsSheet";
 
-/** Cuántas ideas pendientes se ven sin desplegar. */
-const PREVIEW = 4;
+interface ProjectCardProps {
+  project: Project;
+  expanded: boolean;
+  onToggle: () => void;
+}
 
-/** Un proyecto como una lista de papel: las ideas a la vista y, al final, un renglón para anotar otra. */
-export function ProjectCard({ project }: { project: Project }) {
+/** Un proyecto como bloque: cerrado muestra cuántas ideas quedan; al tocarlo se despliegan, con un renglón para anotar otra. */
+export function ProjectCard({ project, expanded, onToggle }: ProjectCardProps) {
   const actions = useLearningActions();
   const toast = useToast();
   const confirm = useConfirm();
   const [menu, setMenu] = useState(false);
   const [renaming, setRenaming] = useState(false);
-  const [showAll, setShowAll] = useState(false);
   const [showDone, setShowDone] = useState(false);
   const [text, setText] = useState("");
   const pending = project.tasks.filter((t) => !t.done);
   const done = project.tasks.filter((t) => t.done);
-  const hidden = showAll ? 0 : Math.max(0, pending.length - PREVIEW);
 
   const change = (updater: (tasks: ProjectTask[]) => ProjectTask[]) => actions.updateProjectTasks.mutate({ id: project.id, updater });
   const update = (id: string, changes: Partial<ProjectTask>) => change((tasks) => tasks.map((t) => (t.id === id ? { ...t, ...changes } : t)));
@@ -64,69 +65,87 @@ export function ProjectCard({ project }: { project: Project }) {
       />
     </li>
   );
-  const more = (label: string, onClick: () => void, expanded?: boolean) => (
-    <button type="button" aria-expanded={expanded} onClick={onClick} className="min-h-10 cursor-pointer self-start px-3 text-[13px] font-semibold text-muted hover:text-ink">
-      {label}
-    </button>
-  );
-
   return (
-    <li className="flex flex-col rounded-3xl bg-surface p-2">
-      <div className="flex items-center gap-1 pl-2">
+    <li className="flex flex-col rounded-3xl bg-surface">
+      <div className="flex items-center">
         {renaming ? (
-          <InlineText
-            value={project.name}
-            label="Project name"
-            startEditing
-            onEditingChange={(e) => !e && setRenaming(false)}
-            onSave={(name) => actions.saveProject.mutate({ ...project, name })}
-          />
+          <div className="flex min-w-0 flex-1 py-2.5 pl-2">
+            <InlineText
+              value={project.name}
+              label="Project name"
+              startEditing
+              onEditingChange={(e) => !e && setRenaming(false)}
+              onSave={(name) => actions.saveProject.mutate({ ...project, name })}
+            />
+          </div>
         ) : (
-          <h2 className="min-w-0 flex-1 truncate py-2 font-display text-xl font-bold">{project.name}</h2>
+          <h2 className="min-w-0 flex-1">
+            <button type="button" aria-expanded={expanded} onClick={onToggle} className="flex min-h-16 w-full cursor-pointer items-center gap-3 rounded-3xl py-3 pl-4 text-left">
+              <span className="min-w-0 flex-1 truncate font-display text-xl font-bold">{project.name}</span>
+              {pending.length > 0 && (
+                <span className="flex h-7 min-w-7 flex-none items-center justify-center rounded-full bg-learn-soft px-2 text-sm font-bold text-learn-ink tabular-nums">
+                  {pending.length}
+                  <span className="sr-only"> {pending.length === 1 ? "idea" : "ideas"} to do</span>
+                </span>
+              )}
+              <Icon name={expanded ? "chevronUp" : "chevronDown"} size={20} className={cn("flex-none text-muted", !expanded && "mr-4")} />
+            </button>
+          </h2>
         )}
-        <button
-          type="button"
-          aria-label={`Options for ${project.name}`}
-          onClick={() => setMenu(true)}
-          className="flex size-11 flex-none cursor-pointer items-center justify-center rounded-xl text-muted hover:text-ink"
-        >
-          <Icon name="more" size={18} />
-        </button>
+        {expanded && (
+          <button
+            type="button"
+            aria-label={`Options for ${project.name}`}
+            onClick={() => setMenu(true)}
+            className="mr-1 flex size-11 flex-none cursor-pointer items-center justify-center rounded-xl text-muted hover:text-ink"
+          >
+            <Icon name="more" size={18} />
+          </button>
+        )}
       </div>
 
-      <ul className="flex flex-col">{pending.slice(0, pending.length - hidden).map(row)}</ul>
-      {hidden > 0 && more(`Show ${hidden} more`, () => setShowAll(true))}
-
-      <form
-        className="flex min-h-11 items-center gap-0.5"
-        onSubmit={(e) => {
-          e.preventDefault();
-          const value = text.trim();
-          if (!value) return;
-          change((tasks) => [...tasks, { id: newId(), text: value, done: false }]);
-          setText("");
-          setShowAll(true);
-        }}
-      >
-        <button
-          type="submit"
-          aria-label={`Add idea to ${project.name}`}
-          disabled={!text.trim()}
-          className="flex size-11 flex-none cursor-pointer items-center justify-center text-accent disabled:cursor-default disabled:text-muted"
-        >
-          <Icon name="plus" size={20} strokeWidth={2.5} />
-        </button>
-        <input
-          aria-label={`New idea for ${project.name}`}
-          placeholder="New idea"
-          value={text}
-          onChange={(e) => setText(e.target.value)}
-          className="h-11 min-w-0 flex-1 rounded-lg bg-transparent text-[15px] placeholder:text-muted"
-        />
-      </form>
-
-      {done.length > 0 && more(showDone ? "Hide done" : `${done.length} done`, () => setShowDone((s) => !s), showDone)}
-      {showDone && <ul className="flex flex-col">{done.map(row)}</ul>}
+      {expanded && (
+        <div className="flex animate-[fade-in_160ms_ease-out] flex-col px-2 pb-2">
+          <ul className="flex flex-col">{pending.map(row)}</ul>
+          <form
+            className="flex min-h-11 items-center gap-0.5"
+            onSubmit={(e) => {
+              e.preventDefault();
+              const value = text.trim();
+              if (!value) return;
+              change((tasks) => [...tasks, { id: newId(), text: value, done: false }]);
+              setText("");
+            }}
+          >
+            <button
+              type="submit"
+              aria-label={`Add idea to ${project.name}`}
+              disabled={!text.trim()}
+              className="flex size-11 flex-none cursor-pointer items-center justify-center text-learn disabled:cursor-default disabled:text-muted"
+            >
+              <Icon name="plus" size={20} strokeWidth={2.5} />
+            </button>
+            <input
+              aria-label={`New idea for ${project.name}`}
+              placeholder="New idea"
+              value={text}
+              onChange={(e) => setText(e.target.value)}
+              className="h-11 min-w-0 flex-1 rounded-lg bg-transparent text-[15px] placeholder:text-muted"
+            />
+          </form>
+          {done.length > 0 && (
+            <button
+              type="button"
+              aria-expanded={showDone}
+              onClick={() => setShowDone((shown) => !shown)}
+              className="min-h-10 cursor-pointer self-start px-3 text-[13px] font-semibold text-muted hover:text-ink"
+            >
+              {showDone ? "Hide done" : `${done.length} done`}
+            </button>
+          )}
+          {showDone && <ul className="flex flex-col">{done.map(row)}</ul>}
+        </div>
+      )}
 
       <OptionsSheet
         title={project.name}
