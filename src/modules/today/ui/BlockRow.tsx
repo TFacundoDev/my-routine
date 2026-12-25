@@ -2,15 +2,6 @@ import { cn } from "@/shared/lib/cn";
 import { CheckButton, Icon, type IconName } from "@/shared/ui";
 import type { PlannedBlock } from "../domain/day";
 
-export interface BlockProgress {
-  value: number;
-  max: number;
-  unit: string;
-  /** Lo que falta además del número, si hay algo. */
-  note: string | null;
-  complete: boolean;
-}
-
 interface BlockRowProps {
   block: PlannedBlock;
   done: boolean;

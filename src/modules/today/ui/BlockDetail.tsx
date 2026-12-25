@@ -7,8 +7,7 @@ import { StudyToday } from "@/modules/learning";
 import { MealOptions } from "@/modules/nutrition";
 import { cn } from "@/shared/lib/cn";
 import { Button, Icon, ProgressBar, Sheet } from "@/shared/ui";
-import type { PlannedBlock } from "../domain/day";
-import type { BlockProgress } from "./BlockRow";
+import type { BlockProgress, PlannedBlock } from "../domain/day";
 
 interface BlockDetailProps {
   block: PlannedBlock | null;

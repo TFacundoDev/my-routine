@@ -137,6 +137,16 @@ export function isBlockDone(block: PlannedBlock, manualDone: ReadonlySet<string>
   return manualDone.has(block.id) || autoDone.has(block.id);
 }
 
+/** Avance de un bloque que se completa solo (inglés o gym). */
+export interface BlockProgress {
+  value: number;
+  max: number;
+  unit: string;
+  /** Lo que falta además del número, si hay algo. */
+  note: string | null;
+  complete: boolean;
+}
+
 export type DayResult = "complete" | "partial" | "empty" | "free";
 
 /**
