@@ -131,19 +131,6 @@ export function findExercise(key: string, days: DayPlan[]): ExerciseDef | undefi
   return undefined;
 }
 
-/**
- * Ejercicios para el gráfico de fuerza en Progreso: el primero de cada día de tu rutina
- * (suele ser el principal), sin repetir y hasta tres.
- */
-export function keyLifts(days: ReadonlyArray<Pick<DayPlan, "exercises">>): Array<{ key: string; label: string }> {
-  const lifts: Array<{ key: string; label: string }> = [];
-  for (const day of days) {
-    const first = day.exercises[0];
-    if (first && !lifts.some((l) => l.key === first.key)) lifts.push({ key: first.key, label: first.name });
-  }
-  return lifts.slice(0, 3);
-}
-
 /** Ejercicio nuevo agregado a mano, con una clave propia para su historial. */
 export function newExercise(name = "Nuevo ejercicio"): ExerciseDef {
   return { key: newId(), name, sets: 3, min: 8, max: 12, measure: "reps", increment: 2, alternatives: [] };

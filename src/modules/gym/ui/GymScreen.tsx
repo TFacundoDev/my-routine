@@ -31,8 +31,17 @@ export function GymScreen() {
   if (editing) {
     return (
       <div lang="es" className="flex flex-col gap-3 pb-44 lg:pb-28">
-        <PageHeader title="Editar rutina" />
-        <RoutineSetup initialWeekday={plan.weekday} onDone={() => setEditing(false)} />
+        <PageHeader
+          title="Editar rutina"
+          aside={
+            <Button variant="gym" className="mb-1" onClick={() => setEditing(false)}>
+              Listo
+            </Button>
+          }
+        />
+        <div className="lg:max-w-3xl">
+          <RoutineSetup initialWeekday={plan.weekday} />
+        </div>
       </div>
     );
   }

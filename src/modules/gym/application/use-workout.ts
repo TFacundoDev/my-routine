@@ -4,8 +4,9 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createEntity, touch } from "@/shared/domain/entity";
 import { addDays, isWeekend, weekdayIndex } from "@/shared/lib/dates";
 import { getRoutineRepository, getWorkoutRepository } from "../data";
-import { findExercise, keyLifts, planForWeekday, type DayPlan, type ExerciseDef } from "../domain/plan";
+import { findExercise, planForWeekday, type DayPlan, type ExerciseDef } from "../domain/plan";
 import { isExerciseComplete, type SetLog } from "../domain/workout";
+import { strengthSeries, type StrengthSeries } from "../domain/strength";
 
 export const gymKeys = {
   all: ["gym"] as const,
@@ -68,9 +69,7 @@ export function useLastSessions(date: string, plan: DayPlan, swaps: Record<strin
     queryKey: gymKeys.last(date, plan.weekday, swaps),
     queryFn: async () => {
       const repo = getWorkoutRepository();
-      const entries = await Promise.all(
-        plan.exercises.map(async (e) => [e.key, await repo.lastSession(e.key, date, swaps[e.key] ?? null)] as const),
-      );
+      const entries = await Promise.all(plan.exercises.map(async (e) => [e.key, await repo.lastSession(e.key, date, swaps[e.key] ?? null)] as const));
       return Object.fromEntries(entries) as Record<string, SetLog[]>;
     },
   });
@@ -90,9 +89,7 @@ export function useSaveSet() {
     mutationFn: async ({ date, exerciseKey, setIndex, patch }: SaveSetInput) => {
       const repo = getWorkoutRepository();
       const existing = (await repo.setsByDate(date)).find((s) => s.exerciseKey === exerciseKey && s.setIndex === setIndex);
-      const next = existing
-        ? touch(existing, patch)
-        : createEntity<SetLog>({ date, exerciseKey, setIndex, kg: null, reps: null, done: false, performedAs: null, ...patch });
+      const next = existing ? touch(existing, patch) : createEntity<SetLog>({ date, exerciseKey, setIndex, kg: null, reps: null, done: false, performedAs: null, ...patch });
       return repo.saveSet(next);
     },
     onSuccess: (_saved, { date }) => client.invalidateQueries({ queryKey: gymKeys.day(date) }),
@@ -102,8 +99,7 @@ export function useSaveSet() {
 export function useSetSwap() {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: ({ exerciseKey, replacement }: { exerciseKey: string; replacement: string | null }) =>
-      getWorkoutRepository().setSwap(exerciseKey, replacement),
+    mutationFn: ({ exerciseKey, replacement }: { exerciseKey: string; replacement: string | null }) => getWorkoutRepository().setSwap(exerciseKey, replacement),
     onSuccess: () => client.invalidateQueries({ queryKey: gymKeys.swaps() }),
   });
 }
@@ -167,32 +163,18 @@ export function useGymDaysBetween(from: string, to: string): number | undefined 
   return data ? new Set(data.filter((s) => s.done).map((s) => s.date)).size : undefined;
 }
 
-export interface StrengthSeries {
-  key: string;
-  label: string;
-  /** Kilos máximos por semana (null si no entrenó ese ejercicio). */
-  values: Array<number | null>;
-}
-
-/** Máximo de kilos por semana en los ejercicios principales. */
+/**
+ * Máximo de kilos por semana de cada ejercicio de tu rutina que tenga algo anotado en esas semanas.
+ * Primero los que más subieron.
+ */
 export function useStrengthHistory(weekStarts: string[]): StrengthSeries[] | undefined {
   const from = weekStarts[0] ?? "";
   const to = addDays(weekStarts.at(-1) ?? from, 6);
   const { data } = useSetsBetween(from, to);
   const routine = useRoutine();
   if (!data || !routine) return undefined;
-  return keyLifts(routine).map((lift) => ({
-    key: lift.key,
-    label: lift.label,
-    values: weekStarts.map((start) => {
-      const end = addDays(start, 6);
-      const kgs = data
-        // Solo el ejercicio original: los kilos de un reemplazo no son comparables.
-        .filter((s) => s.exerciseKey === lift.key && s.performedAs === null && s.done && s.kg !== null && s.date >= start && s.date <= end)
-        .map((s) => s.kg ?? 0);
-      return kgs.length ? Math.max(...kgs) : null;
-    }),
-  }));
+  return strengthSeries(routine, data, weekStarts);
 }
 
+export type { StrengthSeries };
 export { findExercise };

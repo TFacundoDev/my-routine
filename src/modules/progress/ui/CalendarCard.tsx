@@ -1,54 +1,39 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
-import { useEnglishDay, useNewWordsBetween } from "@/modules/english";
-import { useStudyDay } from "@/modules/learning";
-import { useWorkoutSummary } from "@/modules/gym";
-import { choiceName, findMeal, hasChoice, useMealChoices } from "@/modules/nutrition";
-import { useSettings } from "@/modules/settings";
-import { useDayResults, useDayReview, type ReviewStatus } from "@/modules/today";
-import { addDays, formatDayShort } from "@/shared/lib/dates";
+import { useDayResults } from "@/modules/today";
 import { cn } from "@/shared/lib/cn";
-import { Dialog, Icon, ProgressBar, TONES, type IconName, type Tone } from "@/shared/ui";
+import { formatDayShort } from "@/shared/lib/dates";
+import { Icon } from "@/shared/ui";
 import { endOfMonth, monthGrid, monthLabel, shiftMonth, startOfMonth } from "../domain/progress";
 
 const WEEKDAY_LETTERS = ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"];
 
-/**
- * Calendario por mes: cada día pintado según lo que hiciste (igual que Tu semana).
- * Tocar un día abre una ventana con todo lo de ese día, separado por partes.
- */
-export function CalendarCard({ today }: { today: string }) {
-  const [month, setMonth] = useState(startOfMonth(today));
-  const [selected, setSelected] = useState<string | null>(null);
+/** Cuatro verdes, de poco a todo: el día se pinta según cuánto hiciste. */
+const LEVELS = ["bg-bg text-ink", "bg-ok/25 text-ink", "bg-ok/55 text-ink", "bg-ok text-white"] as const;
+const levelOf = (done: number, total: number) => (total === 0 || done === 0 ? 0 : done >= total ? 3 : done / total >= 0.5 ? 2 : 1);
+
+interface CalendarCardProps {
+  today: string;
+  /** Primer día del mes que se ve. */
+  month: string;
+  onMonth: (month: string) => void;
+  onSelect: (date: string) => void;
+}
+
+/** Calendario por mes: cada día más verde cuanto más hiciste. Tocar uno muestra todo lo de ese día. */
+export function CalendarCard({ today, month, onMonth, onSelect }: CalendarCardProps) {
   const results = useDayResults(month, endOfMonth(month));
   const isCurrentMonth = month === startOfMonth(today);
-
-  // Al pasar de día dentro de la ventana, el calendario sigue al mes de ese día.
-  const select = (date: string) => {
-    setSelected(date);
-    if (startOfMonth(date) !== month) setMonth(startOfMonth(date));
-  };
+  const arrow = "flex size-11 cursor-pointer items-center justify-center rounded-full bg-bg transition-transform active:scale-90 disabled:cursor-default disabled:opacity-30";
 
   return (
-    <section aria-label="Calendar" className="flex flex-col gap-3 rounded-2xl bg-surface p-4">
-      <div className="flex items-center justify-between gap-2">
-        <button
-          type="button"
-          aria-label="Previous month"
-          onClick={() => setMonth((m) => shiftMonth(m, -1))}
-          className="flex size-11 cursor-pointer items-center justify-center rounded-xl hover:bg-surface-muted"
-        >
+    <section aria-label="Calendar" className="flex flex-col gap-4 rounded-3xl bg-surface p-5">
+      <div className="flex items-center gap-2">
+        <h2 className="min-w-0 flex-1 font-display text-xl font-bold">{monthLabel(month)}</h2>
+        <button type="button" aria-label="Previous month" onClick={() => onMonth(shiftMonth(month, -1))} className={arrow}>
           <Icon name="chevronLeft" />
         </button>
-        <span className="text-[15px] font-semibold first-letter:uppercase">{monthLabel(month)}</span>
-        <button
-          type="button"
-          aria-label="Next month"
-          disabled={isCurrentMonth}
-          onClick={() => setMonth((m) => shiftMonth(m, 1))}
-          className="flex size-11 cursor-pointer items-center justify-center rounded-xl hover:bg-surface-muted disabled:cursor-default disabled:opacity-30 disabled:hover:bg-transparent"
-        >
+        <button type="button" aria-label="Next month" disabled={isCurrentMonth} onClick={() => onMonth(shiftMonth(month, 1))} className={arrow}>
           <Icon name="chevronRight" />
         </button>
       </div>
@@ -66,19 +51,18 @@ export function CalendarCard({ today }: { today: string }) {
             {week.map((date, j) => {
               if (!date) return <span key={j} role="gridcell" />;
               const future = date > today;
-              const r = results?.[date];
-              const pct = r && r.total > 0 ? r.done / r.total : 0;
+              const { done, total } = results?.[date] ?? { done: 0, total: 0 };
               return (
                 <button
                   key={date}
                   type="button"
                   role="gridcell"
                   disabled={future}
-                  aria-label={`${formatDayShort(date)}${r && r.total > 0 ? `: ${r.done} of ${r.total}` : ""}. See the day`}
-                  onClick={() => select(date)}
+                  aria-label={`${formatDayShort(date)}${total > 0 ? `: ${done} of ${total}` : ""}. See the day`}
+                  onClick={() => onSelect(date)}
                   className={cn(
-                    "relative flex h-10 cursor-pointer items-center justify-center rounded-lg text-sm font-semibold transition-colors disabled:cursor-default sm:h-11",
-                    future ? "text-muted/50" : pct >= 1 ? "bg-ok text-white hover:bg-ok/90" : pct > 0 ? "bg-ok/30 hover:bg-ok/40" : "bg-bg hover:bg-surface-muted",
+                    "flex aspect-square max-h-12 w-full cursor-pointer items-center justify-center rounded-xl text-sm font-semibold transition-transform active:scale-90 disabled:cursor-default disabled:active:scale-100",
+                    future ? "text-muted/50" : LEVELS[levelOf(done, total)],
                     date === today && "ring-2 ring-accent",
                   )}
                 >
@@ -89,205 +73,6 @@ export function CalendarCard({ today }: { today: string }) {
           </div>
         ))}
       </div>
-
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted">
-        <Legend className="bg-ok" label="Complete" />
-        <Legend className="bg-ok/30" label="Partial" />
-        <Legend className="bg-bg ring-1 ring-line" label="Empty" />
-
-      </div>
-
-      <Dialog
-        open={selected !== null}
-        onClose={() => setSelected(null)}
-        title={selected === today ? "Today" : selected ? formatDayShort(selected) : ""}
-        actions={
-          selected && (
-            <div className="flex flex-none">
-              <button
-                type="button"
-                aria-label="Previous day"
-                onClick={() => select(addDays(selected, -1))}
-                className="flex size-11 cursor-pointer items-center justify-center rounded-xl text-muted hover:bg-surface-muted"
-              >
-                <Icon name="chevronLeft" />
-              </button>
-              <button
-                type="button"
-                aria-label="Next day"
-                disabled={selected >= today}
-                onClick={() => select(addDays(selected, 1))}
-                className="flex size-11 cursor-pointer items-center justify-center rounded-xl text-muted hover:bg-surface-muted disabled:cursor-default disabled:opacity-30"
-              >
-                <Icon name="chevronRight" />
-              </button>
-            </div>
-          )
-        }
-      >
-        {selected && <DayDetail key={selected} date={selected} today={today} />}
-      </Dialog>
     </section>
   );
-}
-
-function Legend({ className, label }: { className: string; label: string }) {
-  return (
-    <span className="flex items-center gap-1.5">
-      <span className={cn("size-3 rounded", className)} />
-      {label}
-    </span>
-  );
-}
-
-/** Todo lo de un día, cada parte en su recuadro. */
-function DayDetail({ date, today }: { date: string; today: string }) {
-  const { data: settings } = useSettings();
-  const review = useDayReview(date);
-  const study = useStudyDay(date);
-  const english = useEnglishDay(date, settings?.goals.englishMinutes ?? 60);
-  const newWords = useNewWordsBetween(date, date);
-  const workout = useWorkoutSummary(date);
-  const { data: meals } = useMealChoices(date);
-  if (!review || !study || !meals) return <p className="text-sm text-muted">Loading…</p>;
-
-  const eaten = meals.filter(hasChoice);
-  const exercisesDone = workout?.exercises.filter((e) => e.sets.length > 0) ?? [];
-  const learned = [...study.entries.map((e) => ({ text: e.title, hint: e.context.replace("Topic · ", "") })), ...study.notes.map((n) => ({ text: n.text, hint: "Note" }))];
-  const counted = review.blocks.filter((b) => b.status !== "skipped");
-  const doneBlocks = counted.filter((b) => b.status === "done").length;
-  const notOpened = !review.logged && date !== today;
-
-  return (
-    <div className="flex flex-col gap-3">
-      <Part icon="today" title="Blocks" aside={counted.length > 0 && !notOpened ? `${doneBlocks} of ${counted.length}` : undefined}>
-        {notOpened ? (
-          <Empty text="You didn't open the app that day." />
-        ) : review.blocks.length === 0 ? (
-          <Empty text="Nothing was planned." />
-        ) : (
-          <>
-            <ProgressBar value={doneBlocks} max={counted.length} label="Blocks done" className="mb-1" />
-            <ul className="flex flex-col gap-1.5">
-              {review.blocks.map((b) => (
-                <li key={b.id} className="flex items-center gap-2.5 text-sm">
-                  <StatusIcon status={b.status} />
-                  <span className={cn("min-w-0 flex-1", b.status === "skipped" && "text-muted line-through", b.status === "pending" && "text-muted")}>{b.title}</span>
-                  <span className="flex-none text-xs text-muted tabular-nums">{b.time}</span>
-                </li>
-              ))}
-            </ul>
-          </>
-        )}
-      </Part>
-
-      <div className="grid gap-3 sm:grid-cols-2">
-        <Part tone="learn" icon="learn" title="Learning">
-          {learned.length === 0 ? (
-            <Empty />
-          ) : (
-            <ul className="flex flex-col gap-1.5">
-              {learned.map((l, i) => (
-                <li key={i} className="flex flex-col text-sm">
-                  <span className="font-semibold break-words">{l.text}</span>
-                  <span className="text-xs text-muted">{l.hint}</span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </Part>
-
-        <Part icon="talk" title="English">
-          {!english || (english.minutes === 0 && !newWords) ? (
-            <Empty />
-          ) : (
-            <div className="flex gap-4">
-              <Stat value={`${english.minutes}`} label="min of practice" />
-              {newWords ? <Stat value={`${newWords}`} label={newWords === 1 ? "new word" : "new words"} /> : null}
-            </div>
-          )}
-        </Part>
-
-        <Part tone="gym" icon="gym" title="Gym">
-          {exercisesDone.length === 0 ? (
-            <Empty text="No workout." />
-          ) : (
-            <div className="flex flex-col gap-1.5">
-              {workout && (
-                <span className="text-sm">
-                  <span className="font-semibold">{workout.name}</span>
-                  <span className="text-muted"> · {workout.focus}</span>
-                </span>
-              )}
-              <ul className="flex flex-col gap-1">
-                {exercisesDone.map((e) => (
-                  <li key={e.key} className="flex justify-between gap-2 text-sm">
-                    <span className="min-w-0">{e.name}</span>
-                    <span className="flex-none text-xs text-muted">
-                      {e.sets.length} {e.sets.length === 1 ? "set" : "sets"}
-                      {e.sets.some((s) => s.kg) ? ` · ${Math.max(...e.sets.map((s) => s.kg ?? 0))} kg` : ""}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-        </Part>
-
-        <Part tone="food" icon="food" title="Meals">
-          {eaten.length === 0 ? (
-            <Empty text="No meals logged." />
-          ) : (
-            <ul className="flex flex-col gap-1">
-              {eaten.map((c) => (
-                <li key={c.id} className="flex flex-col text-sm">
-                  <span className="text-xs text-muted">{findMeal(c.meal).name}</span>
-                  <span>{choiceName(c)}</span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </Part>
-      </div>
-    </div>
-  );
-}
-
-function Part({ icon, tone = "accent", title, aside, children }: { icon: IconName; tone?: Tone; title: string; aside?: string; children: ReactNode }) {
-  return (
-    <section className="flex flex-col gap-2 rounded-2xl bg-bg p-3.5">
-      <h3 className="flex items-center gap-2">
-        <span className={cn("flex size-7 flex-none items-center justify-center rounded-lg", TONES[tone].soft)}>
-          <Icon name={icon} size={16} />
-        </span>
-        <span className="flex-1 text-[15px] font-semibold">{title}</span>
-        {aside && <span className="text-[13px] font-semibold text-muted">{aside}</span>}
-      </h3>
-      {children}
-    </section>
-  );
-}
-
-function Stat({ value, label }: { value: string; label: string }) {
-  return (
-    <span className="flex flex-col">
-      <span className="font-display text-2xl leading-tight font-bold">{value}</span>
-      <span className="text-xs text-muted">{label}</span>
-    </span>
-  );
-}
-
-function Empty({ text = "Nothing logged." }: { text?: string }) {
-  return <p className="text-sm text-muted">{text}</p>;
-}
-
-function StatusIcon({ status }: { status: ReviewStatus }) {
-  if (status === "done")
-    return (
-      <span aria-label="Done" className="flex size-5 flex-none items-center justify-center rounded-full bg-ok text-white">
-        <Icon name="check" size={12} strokeWidth={3} />
-      </span>
-    );
-  if (status === "skipped") return <span aria-label="Skipped that day" className="size-5 flex-none rounded-full border-2 border-dashed border-line" />;
-  return <span aria-label="Not done" className="size-5 flex-none rounded-full border-2 border-line" />;
 }

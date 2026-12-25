@@ -11,58 +11,59 @@ export interface GoalTips {
   goal: TrainingGoal;
   label: string;
   intro: string;
-  tips: string[];
+  /** Lo importante de cada consejo (un número o una palabra) y qué significa. */
+  tips: Array<{ key: string; text: string }>;
 }
 
 export const GOAL_TIPS: GoalTips[] = [
   {
     goal: "muscle",
-    label: "Ganar masa muscular",
-    intro: "El músculo crece si lo exigís cerca del límite, comés suficiente y descansás.",
+    label: "Músculo",
+    intro: "Exigilo cerca del límite, comé bien y descansá.",
     tips: [
-      "Hacé entre 10 y 20 series por semana para cada músculo, repartidas en 2 días o más.",
-      "Terminá cada serie dejando 1 o 2 repeticiones \"en el tanque\": cerca del fallo, pero con buena técnica.",
-      "Usá rangos de 6 a 15 repeticiones para la mayoría de los ejercicios.",
-      "Subí de a poco: cuando llegás al tope de repeticiones en todas las series, la próxima subí el peso.",
-      "Comé un poco más de lo que gastás y apuntá a unos 1,6–2 g de proteína por kilo de peso al día.",
-      "Dormí 7–9 horas: ahí es cuando el músculo se recupera y crece.",
+      { key: "10–20", text: "series por semana para cada músculo, en 2 días o más" },
+      { key: "1–2", text: "repeticiones de sobra al terminar cada serie" },
+      { key: "6–15", text: "repeticiones en casi todos los ejercicios" },
+      { key: "+ peso", text: "cuando llegás al tope de reps en todas las series" },
+      { key: "1,6–2 g", text: "de proteína por kilo de peso, por día" },
+      { key: "7–9 h", text: "de sueño: ahí crece el músculo" },
     ],
   },
   {
     goal: "strength",
-    label: "Ganar fuerza",
-    intro: "La fuerza se gana practicando cargas pesadas en pocos ejercicios grandes.",
+    label: "Fuerza",
+    intro: "Mucho peso en pocos ejercicios grandes.",
     tips: [
-      "Priorizá los ejercicios grandes (press banca, sentadilla, remo, press militar) al principio de la sesión.",
-      "Trabajá en rangos de 3 a 6 repeticiones en esos ejercicios.",
-      "Descansá 2–3 minutos entre series pesadas para rendir igual en todas.",
-      "No llegues al fallo en las series pesadas: dejá 1 a 3 repeticiones de margen.",
-      "Repetí el mismo ejercicio semana a semana: la técnica también es parte de la fuerza.",
+      { key: "Primero", text: "los grandes: press banca, sentadilla, remo y press militar" },
+      { key: "3–6", text: "repeticiones en esos ejercicios" },
+      { key: "2–3 min", text: "de descanso entre series pesadas" },
+      { key: "1–3", text: "repeticiones de sobra: no llegues al fallo" },
+      { key: "Repetí", text: "los mismos ejercicios cada semana: la técnica también es fuerza" },
     ],
   },
   {
     goal: "fat",
-    label: "Bajar grasa sin perder músculo",
-    intro: "Para bajar grasa manda la comida; el entrenamiento sirve para conservar el músculo.",
+    label: "Bajar grasa",
+    intro: "La comida baja la grasa; entrenar cuida el músculo.",
     tips: [
-      "Seguí entrenando pesado: si bajás mucho el peso de las pesas, el cuerpo pierde músculo.",
-      "Comé un poco menos de lo que gastás (bajá de a poco, no de golpe).",
-      "Mantené la proteína alta, unos 1,6–2,2 g por kilo, para cuidar el músculo.",
-      "Sumá caminatas o cardio suave: suma gasto sin cansarte para el gym.",
-      "Es normal rendir un poco menos: intentá mantener los pesos, no subirlos siempre.",
+      { key: "Pesado", text: "seguí entrenando igual, así no perdés músculo" },
+      { key: "De a poco", text: "comé un poco menos de lo que gastás" },
+      { key: "1,6–2,2 g", text: "de proteína por kilo de peso, por día" },
+      { key: "Caminá", text: "suma gasto sin cansarte para el gym" },
+      { key: "Mantené", text: "los pesos: no hace falta subirlos siempre" },
     ],
   },
   {
     goal: "basics",
-    label: "Consejos generales",
-    intro: "Lo que sirve para cualquier objetivo.",
+    label: "Básicos",
+    intro: "Sirve para cualquier objetivo.",
     tips: [
-      "Calentá 5–10 minutos y hacé 1 o 2 series livianas antes del primer ejercicio pesado.",
-      "La técnica va antes que el peso: si la forma se rompe, bajá la carga.",
-      "Bajá el peso controlado (2–3 segundos) y subilo con decisión.",
-      "Anotá tus series: lo que no se mide no se puede mejorar.",
-      "Si un ejercicio te duele en una articulación (no cansancio muscular), cambialo por una alternativa.",
-      "Ser constante varias semanas rinde más que una sesión perfecta.",
+      { key: "5–10 min", text: "de calentamiento, y 1 o 2 series livianas antes de la primera pesada" },
+      { key: "Técnica", text: "antes que peso: si la forma se rompe, bajá la carga" },
+      { key: "2–3 s", text: "para bajar el peso, sin soltarlo" },
+      { key: "Anotá", text: "tus series: lo que no se mide no mejora" },
+      { key: "¿Duele?", text: "si es la articulación y no el músculo, cambiá el ejercicio" },
+      { key: "Semanas", text: "seguidas rinden más que un día perfecto" },
     ],
   },
 ];

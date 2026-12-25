@@ -3,11 +3,10 @@
 import { useState } from "react";
 import type { useCountdown } from "@/shared/hooks/use-countdown";
 import { cn } from "@/shared/lib/cn";
-import { Icon, Sheet, type IconName } from "@/shared/ui";
+import { Icon, Stepper, type IconName } from "@/shared/ui";
 import type { ExerciseDef } from "../domain/plan";
-import { exerciseTips } from "../domain/tips";
 import { formatKg, lastSessionKg, suggestWeight, type SetLog } from "../domain/workout";
-import { Stepper } from "./Stepper";
+import { ExerciseSwap, ExerciseTips } from "./ExerciseSheets";
 
 type SetPatch = { kg?: number | null; reps?: number | null; done?: boolean };
 
@@ -35,7 +34,6 @@ export function ExerciseHero({ exercise, name, replaced, sets, lastSession, rest
   const last = lastSessionKg(lastSession);
   // Arranca con lo anotado, si no con lo de la serie anterior y si no con lo sugerido.
   const previousKg = sets.filter((s) => s.done && s.kg !== null && s.setIndex < current).at(-1)?.kg;
-  const tips = exerciseTips(name);
   const options = replaced ? [exercise.name, ...exercise.alternatives.filter((a) => a !== name)] : exercise.alternatives;
 
   const startKg = previousKg ?? suggestion?.kg ?? null;
@@ -112,35 +110,24 @@ export function ExerciseHero({ exercise, name, replaced, sets, lastSession, rest
         </div>
       )}
 
-      <Sheet open={panel === "tips"} onClose={() => setPanel(null)} title={name}>
-        {tips.muscles && <p className="mb-3 self-start rounded-xl bg-gym-soft px-3 py-2 text-sm font-semibold text-gym-ink">{tips.muscles}</p>}
-        <ul className="flex list-disc flex-col gap-2 pl-5 text-[15px] text-ink">
-          {tips.cues.map((cue) => (
-            <li key={cue}>{cue}</li>
-          ))}
-        </ul>
-      </Sheet>
-      <Sheet open={panel === "swap"} onClose={() => setPanel(null)} title="Cambiar ejercicio">
-        <div className="flex flex-col gap-2 text-ink">
-          {options.map((option) => (
-            <button
-              key={option}
-              type="button"
-              onClick={() => {
-                onSwap(option === exercise.name ? null : option);
-                setPanel(null);
-              }}
-              className="min-h-13 cursor-pointer rounded-2xl bg-bg px-4 text-left text-[15px] font-semibold transition-transform active:scale-[0.98]"
-            >
-              {option}
-            </button>
-          ))}
-          <p className="text-[13px] text-muted">Queda para la próxima, con sus propios pesos.</p>
-        </div>
-      </Sheet>
+      <ExerciseTips open={panel === "tips"} name={name} onClose={() => setPanel(null)} />
+      <ExerciseSwap
+        open={panel === "swap"}
+        current={name}
+        original={exercise.name}
+        options={options}
+        onClose={() => setPanel(null)}
+        onPick={(option) => {
+          onSwap(option === exercise.name ? null : option);
+          setPanel(null);
+        }}
+      />
     </section>
   );
 }
+
+/** Los números van sobre la tarjeta naranja, y esta sección está en español. */
+const onHero = { less: "Menos", more: "Más", className: "bg-bg/20" };
 
 interface SetFormProps {
   index: number;
@@ -165,8 +152,11 @@ function SetForm({ index, log, exercise, startKg, onSave }: SetFormProps) {
   return (
     <>
       <div className={cn("grid gap-2", withKg && "grid-cols-2")}>
-        {withKg && <Stepper label="kg" name={`Kilos, serie ${index}`} value={kg} step={exercise.increment || 1} onChange={(value) => change({ kg: value })} />}
+        {withKg && (
+          <Stepper {...onHero} label="kg" name={`Kilos, serie ${index}`} value={kg} step={exercise.increment || 1} format={formatKg} onChange={(value) => change({ kg: value })} />
+        )}
         <Stepper
+          {...onHero}
           label={exercise.measure === "seconds" ? "seg" : "reps"}
           name={`${exercise.measure === "seconds" ? "Segundos" : "Reps"}, serie ${index}`}
           value={reps}

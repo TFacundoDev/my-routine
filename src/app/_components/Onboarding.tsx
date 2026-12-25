@@ -79,7 +79,7 @@ const STEPS: Step[] = [
       <Points
         items={[
           "In Food you choose what to eat for each meal, from options with their protein.",
-          "Uncheck what you don't eat so it doesn't show up.",
+          "Turn off what you don't eat so it doesn't show up.",
           "You set your daily protein goal in the “Your goals” step.",
         ]}
       />
@@ -124,9 +124,7 @@ const STEPS: Step[] = [
   {
     id: "goals",
     title: "Your goals",
-    explain: (
-      <Points items={["Daily protein, English minutes, rest between sets and running distance.", "Keep the suggested values and change them whenever you want."]} />
-    ),
+    explain: <Points items={["Daily protein, English minutes, rest between sets and running distance.", "Keep the suggested values and change them whenever you want."]} />,
     content: <GoalsSection />,
   },
   {
@@ -135,7 +133,7 @@ const STEPS: Step[] = [
     explain: (
       <>
         <p className="text-[15px]">You&apos;re ready to use the app.</p>
-        <Points items={["You can change everything in Settings.", "Want to see this guide again? It's in Settings → My data."]} />
+        <Points items={["You can change everything in Settings.", "Want to see this guide again? It's in Settings → Backup."]} />
       </>
     ),
   },
@@ -185,7 +183,7 @@ function Onboarding() {
         <div className="flex flex-col gap-2">{step.explain}</div>
       </section>
 
-      {step.content && <section className="max-w-2xl rounded-2xl bg-surface p-4">{step.content}</section>}
+      {step.content && <section className="max-w-2xl">{step.content}</section>}
 
       {/* Navegación siempre a mano: abajo en el celular (sobre la barra de pestañas). */}
       <nav

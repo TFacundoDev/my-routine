@@ -8,7 +8,7 @@ import { countPending, signOut, syncNow } from "../application/sync-session";
 import { useSession } from "../application/use-session";
 import { SyncBadge } from "./SyncBadge";
 
-const formatTime = (iso: string) => new Date(iso).toLocaleString("en-US", { day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit" });
+const formatTime = (iso: string) => new Date(iso).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit", hour12: false });
 
 /** Sección de Ajustes: con qué cuenta entraste, el estado de la sincronización y cerrar sesión. */
 export function AccountSection() {
@@ -28,17 +28,25 @@ function Account() {
     return () => clearInterval(id);
   }, []);
   if (session.status !== "signedIn") return null;
+  const email = session.session.user.email ?? "";
 
   return (
     <div className="flex flex-col gap-3">
-      <div className="flex flex-col gap-1 rounded-xl bg-surface-muted px-3 py-2.5">
-        <span className="text-sm font-semibold">{session.session.user.email}</span>
-        <SyncBadge />
-        {status.lastSyncedAt && <span className="text-xs text-muted">Última vez: {formatTime(status.lastSyncedAt)}</span>}
-        {status.error && <span className="text-xs text-warn-ink">{status.error}</span>}
+      <div className="flex items-center gap-4 rounded-3xl bg-surface p-5">
+        <span aria-hidden="true" className="flex size-14 flex-none items-center justify-center rounded-full bg-accent font-display text-2xl font-bold text-bg uppercase">
+          {email.charAt(0)}
+        </span>
+        <div className="flex min-w-0 flex-col gap-1">
+          <span className="truncate text-base font-bold">{email}</span>
+          <SyncBadge />
+          {status.lastSyncedAt && <span className="text-[13px] text-muted">Last synced: {formatTime(status.lastSyncedAt)}</span>}
+        </div>
       </div>
-      <div className="grid gap-2 sm:grid-cols-2">
+      {status.error && <p className="rounded-2xl bg-warn-soft p-3.5 text-sm text-warn-ink">{status.error}</p>}
+      <div className="grid grid-cols-2 gap-2">
         <Button
+          variant="primary"
+          size="lg"
           disabled={busy}
           onClick={async () => {
             setBusy(true);
@@ -46,11 +54,10 @@ function Account() {
             setBusy(false);
           }}
         >
-          Sync now
+          {busy ? "Syncing…" : "Sync now"}
         </Button>
         <Button
-          variant="ghost"
-          className="text-danger"
+          size="lg"
           onClick={async () => {
             const pending = await countPending();
             const ok = await confirm({

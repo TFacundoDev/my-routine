@@ -49,13 +49,6 @@ export function upcomingMilestones(date: DateKey, milestones: Milestone[]): Upco
     }));
 }
 
-/** "Hoy", "Mañana" o "en N días". */
-export function describeDaysLeft(days: number): string {
-  if (days === 0) return "Today";
-  if (days === 1) return "Tomorrow";
-  return `in ${days} days`;
-}
-
 export interface PlannedBlock {
   id: string;
   time: string;

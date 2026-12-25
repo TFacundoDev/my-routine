@@ -2,23 +2,16 @@
 
 import { useState } from "react";
 import { cn } from "@/shared/lib/cn";
-import { Button, ChipGroup, useConfirm } from "@/shared/ui";
+import { Button, Icon, useConfirm } from "@/shared/ui";
 import { useExampleRoutine, useRoutine, useSaveRoutine } from "../application/use-workout";
 import { TRAINING_WEEKDAYS, trainingDay } from "../domain/plan";
-import { RoutineEditor } from "./RoutineEditor";
-
-interface RoutineSetupProps {
-  /** Día que se muestra primero (por ejemplo, el de hoy). */
-  initialWeekday?: number;
-  /** Si se pasa, aparece el botón "Listo" para salir de la edición. */
-  onDone?: () => void;
-}
+import { DayEditor } from "./DayEditor";
 
 /**
- * Armar la rutina: qué días se entrena y los ejercicios de cada día.
- * Se usa en Gym (Editar rutina) y en la guía de primer uso.
+ * Armar la rutina: los días de la semana arriba (tocar uno con + lo suma, los demás se eligen para editar)
+ * y abajo los ejercicios del día elegido. Se usa en Gym (Editar rutina) y en la guía de primer uso.
  */
-export function RoutineSetup({ initialWeekday, onDone }: RoutineSetupProps) {
+export function RoutineSetup({ initialWeekday }: { initialWeekday?: number }) {
   const confirm = useConfirm();
   const routine = useRoutine();
   const saveRoutine = useSaveRoutine();
@@ -28,70 +21,63 @@ export function RoutineSetup({ initialWeekday, onDone }: RoutineSetupProps) {
   const days = routine;
   const day = days.find((d) => d.weekday === weekdayChoice) ?? days[0];
 
-  const toggleDay = async (weekday: number) => {
-    const existing = days.find((d) => d.weekday === weekday);
-    if (existing) {
-      const message = existing.exercises.length > 0 ? `Se quitan sus ${existing.exercises.length} ejercicios de la rutina. Tu historial no se borra.` : undefined;
-      if (!(await confirm({ title: `¿Dejar de entrenar el ${existing.name.toLowerCase()}?`, message, confirmLabel: "Quitar día", cancelLabel: "Cancelar" }))) return;
-      saveRoutine.mutate(days.filter((d) => d.weekday !== weekday));
-    } else {
-      saveRoutine.mutate([...days, trainingDay(weekday)].sort((a, b) => a.weekday - b.weekday));
-      setWeekdayChoice(weekday);
-    }
+  const removeDay = async (existing: NonNullable<typeof day>) => {
+    const count = existing.exercises.length;
+    const message = count > 0 ? `Se ${count === 1 ? "quita su ejercicio" : `quitan sus ${count} ejercicios`} de la rutina. Tu historial no se borra.` : undefined;
+    if (!(await confirm({ title: `¿Dejar de entrenar el ${existing.name.toLowerCase()}?`, message, confirmLabel: "Quitar día", cancelLabel: "Cancelar" }))) return;
+    saveRoutine.mutate(days.filter((d) => d.weekday !== existing.weekday));
+  };
+  const loadExample = async () => {
+    const message = "Reemplaza los días y ejercicios que armaste. Tu historial de pesos no se borra.";
+    if (days.length > 0 && !(await confirm({ title: "¿Usar la rutina de ejemplo?", message, confirmLabel: "Usar ejemplo", cancelLabel: "Cancelar", tone: "neutral" }))) return;
+    exampleRoutine.mutate();
   };
 
   return (
     <div lang="es" className="flex flex-col gap-3">
-      <section aria-label="Días de entrenamiento" className="flex flex-col gap-1.5">
-        <span className="text-[13px] font-semibold text-muted">¿Qué días entrenás?</span>
-        <div className="grid grid-cols-5 gap-1.5">
-          {TRAINING_WEEKDAYS.map((d) => {
-            const active = days.some((x) => x.weekday === d.weekday);
-            return (
-              <button
-                key={d.weekday}
-                type="button"
-                aria-pressed={active}
-                onClick={() => toggleDay(d.weekday)}
-                className={cn(
-                  "min-h-11 cursor-pointer rounded-xl border text-sm font-semibold",
-                  active ? "border-ink bg-inverse text-inverse-ink" : "border-dashed border-line bg-surface text-muted",
-                )}
-              >
-                {d.label}
-              </button>
-            );
-          })}
-        </div>
-      </section>
+      <div role="group" aria-label="Días de entrenamiento" className="grid grid-cols-5 gap-2">
+        {TRAINING_WEEKDAYS.map((d) => {
+          const trains = days.some((x) => x.weekday === d.weekday);
+          const active = d.weekday === day?.weekday;
+          return (
+            <button
+              key={d.weekday}
+              type="button"
+              aria-pressed={trains ? active : undefined}
+              aria-label={trains ? d.name : `Entrenar el ${d.name.toLowerCase()}`}
+              onClick={() => {
+                if (!trains) saveRoutine.mutate([...days, trainingDay(d.weekday)].sort((a, b) => a.weekday - b.weekday));
+                setWeekdayChoice(d.weekday);
+              }}
+              className={cn(
+                "flex min-h-14 cursor-pointer flex-col items-center justify-center rounded-2xl text-sm font-bold transition-[background-color,transform] active:scale-95",
+                active ? "bg-gym text-bg" : trains ? "bg-gym-soft text-gym-ink" : "border-2 border-dashed border-line text-muted",
+              )}
+            >
+              {d.label}
+              {!trains && <Icon name="plus" size={14} strokeWidth={3} />}
+            </button>
+          );
+        })}
+      </div>
 
-      {days.length === 0 || !day ? (
-        <div className="flex flex-col gap-2">
-          <p className="text-[13px] text-muted">Tocá los días en los que vas al gym. Después elegís cada día y le agregás los ejercicios.</p>
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <Button variant="link" className="self-start" onClick={() => exampleRoutine.mutate()}>
-              Usar una rutina de ejemplo
-            </Button>
-            {onDone && (
-              <Button variant="primary" onClick={onDone}>
-                Listo
-              </Button>
-            )}
-          </div>
+      {!day ? (
+        <div className="flex flex-col items-center gap-3 rounded-3xl bg-surface p-6 text-center">
+          <p className="font-display text-xl font-bold">Tocá los días que vas al gym</p>
+          <Button onClick={() => void loadExample()}>Usar un ejemplo</Button>
         </div>
       ) : (
         <>
-          <div className="flex flex-col gap-1.5 border-t border-line-soft pt-3">
-            <span className="text-[13px] font-semibold text-muted">Ejercicios de cada día: elegí cuál editar</span>
-            <ChipGroup label="Día a editar" value={day.weekday} onChange={setWeekdayChoice} options={days.map((d) => ({ value: d.weekday, label: d.label }))} />
+          <DayEditor key={day.weekday} day={day} onChange={(next) => saveRoutine.mutate(days.map((d) => (d.weekday === next.weekday ? next : d)))} />
+          <div className="flex flex-wrap justify-between gap-x-4">
+            <Button variant="link" className="text-muted" onClick={() => void removeDay(day)}>
+              <Icon name="trash" size={16} />
+              Quitar el {day.name.toLowerCase()}
+            </Button>
+            <Button variant="link" className="text-muted" onClick={() => void loadExample()}>
+              Usar el ejemplo
+            </Button>
           </div>
-          <RoutineEditor
-            key={day.weekday}
-            day={day}
-            onChange={(next) => saveRoutine.mutate(days.map((d) => (d.weekday === next.weekday ? next : d)))}
-            onUseExample={() => exampleRoutine.mutate()}
-            onDone={onDone}
-          />
         </>
       )}
     </div>

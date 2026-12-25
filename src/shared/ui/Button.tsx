@@ -1,7 +1,7 @@
 import type { ButtonHTMLAttributes, Ref } from "react";
 import { cn } from "../lib/cn";
 
-type Variant = "primary" | "secondary" | "ghost" | "success" | "accent" | "danger" | "link";
+type Variant = "primary" | "secondary" | "ghost" | "success" | "accent" | "gym" | "danger" | "link";
 type Size = "md" | "lg";
 
 const variants: Record<Variant, string> = {
@@ -10,6 +10,7 @@ const variants: Record<Variant, string> = {
   ghost: "bg-transparent text-ink border border-transparent hover:bg-surface-muted",
   success: "bg-ok text-white border border-ok hover:opacity-90",
   accent: "bg-accent text-white border border-accent hover:opacity-90",
+  gym: "bg-gym text-bg border border-gym hover:opacity-90",
   danger: "bg-danger text-white border border-danger hover:opacity-90",
   link: "bg-transparent text-accent border border-transparent px-0 hover:underline",
 };

@@ -8,12 +8,12 @@ La interfaz está en inglés, salvo Gym, que está en español. El código, los 
 
 | Sección | Para qué |
 |---|---|
-| **Hoy** | Bloques del día según la etapa. Todo se completa desde acá: elegir la comida, marcar inglés, anotar las series del gym o lo que estudiaste. También se puede saltear, reemplazar o agregar algo solo por hoy. |
+| **Hoy** | Bloques del día según la etapa. Todo se completa desde acá: elegir la comida, marcar inglés, anotar las series del gym o marcar los conceptos e ideas de proyectos que hiciste. También se puede saltear, reemplazar o agregar algo solo por hoy. |
 | **Gym** | Un ejercicio a la vez: se ajustan kilos y reps y se termina cada serie con un botón. Descanso automático, reemplazo de ejercicios y sugerencia de peso por progresión doble. |
 | **Comida** | Opciones para cada comida con su proteína, comidas propias y meta diaria. |
 | **Idiomas** | Actividades de inglés por tipo, minutos del día, palabras con traducción y oración propia, y práctica con tarjetas. |
 | **Aprendizaje** | *Temas:* categorías, temas y conceptos (por aprender → en curso → aprendido). *Proyectos:* ideas y cambios pendientes de cada uno. |
-| **Progreso** (botón en Hoy) | Resumen semanal: días completos/livianos/libres, números de la semana, tendencia de fuerza y peso corporal. |
+| **Progreso** (botón en Hoy) | La semana (bloques hechos cada día y números por sección), el mes, los kilos de cada ejercicio y el peso corporal con cuánto comer. |
 | **Ajustes** (botón en Hoy) | Horarios por etapa, fechas importantes, alimentos que no comés, metas, tema claro/oscuro y respaldo de datos. |
 
 ## Stack
@@ -84,7 +84,7 @@ Para instalarla en el celular: abrir la URL en Chrome → menú → **Agregar a 
 
 ## Tus datos
 
-Se guardan en el navegador del dispositivo (IndexedDB). La app pide almacenamiento persistente para que el navegador no los borre, y recuerda una vez por semana hacer un **respaldo** (Ajustes → Mis datos → Exportar). El archivo tiene la misma forma que tendrán las tablas en Postgres, así que sirve también para migrar al backend.
+Se guardan en el navegador del dispositivo (IndexedDB). La app pide almacenamiento persistente para que el navegador no los borre, y recuerda una vez por semana hacer un **respaldo** (Ajustes → Backup → Save a copy). El archivo tiene la misma forma que tendrán las tablas en Postgres, así que sirve también para migrar al backend.
 
 ## Convenciones
 

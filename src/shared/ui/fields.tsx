@@ -25,8 +25,3 @@ export function TextAreaField({ label, className, ...props }: LabeledProps & Tex
     </label>
   );
 }
-
-/** Input sin label visible: obligatorio pasar aria-label. */
-export function BareInput({ className, ...props }: InputHTMLAttributes<HTMLInputElement> & { "aria-label": string }) {
-  return <input className={cn(inputBase, "h-11", className)} {...props} />;
-}
