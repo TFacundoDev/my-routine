@@ -31,7 +31,7 @@ export function WordPicker({ words, selected, onChange }: { words: Word[]; selec
               </span>
               <span className="flex min-w-0 flex-col">
                 <span className="text-base font-semibold">{w.word}</span>
-                {w.translation.trim() && <span className={cn("truncate text-sm", !picked && "text-muted")}>{w.translation}</span>}
+                <span className={cn("truncate text-sm", !picked && "text-muted", !w.translation.trim() && "italic")}>{w.translation.trim() || "No meaning yet"}</span>
               </span>
             </button>
           </li>

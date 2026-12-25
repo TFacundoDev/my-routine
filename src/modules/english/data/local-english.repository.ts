@@ -2,7 +2,7 @@ import { createEntity, softDelete, touch } from "@/shared/domain/entity";
 import { getDb } from "@/shared/infrastructure/db";
 import { LocalTable } from "@/shared/infrastructure/local-table";
 import { activitySchema, DEFAULT_ACTIVITIES, type Activity, type ActivityDraft } from "../domain/activities";
-import { englishSessionSchema, wordSchema, type EnglishSession, type Word } from "../domain/english";
+import { englishSessionSchema, wordSchema, type EnglishSession, type NewWord, type Word } from "../domain/english";
 import type { EnglishRepository } from "./english.repository";
 
 export class LocalEnglishRepository implements EnglishRepository {
@@ -31,8 +31,8 @@ export class LocalEnglishRepository implements EnglishRepository {
     return this.wordTable.put(touch(word, {}));
   }
 
-  addWord(text: string): Promise<Word> {
-    return this.wordTable.put(createEntity<Word>({ word: text.trim(), translation: "", sentence: "", learned: false }));
+  addWord({ word, translation = "" }: NewWord): Promise<Word> {
+    return this.wordTable.put(createEntity<Word>({ word: word.trim(), translation: translation.trim(), sentence: "", learned: false }));
   }
 
   async deleteWord(id: string): Promise<void> {

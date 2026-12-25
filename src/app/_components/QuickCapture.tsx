@@ -1,9 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { useWordMutations } from "@/modules/english";
+import { AddWord } from "@/modules/english";
 import { LearningCaptureForm } from "@/modules/learning";
-import { Button, Fab, Icon, Sheet, TextField, useToast, type IconName } from "@/shared/ui";
+import { Fab, Icon, Sheet, type IconName } from "@/shared/ui";
 
 type Step = "choose" | "word" | "learning" | "idea";
 
@@ -27,7 +27,12 @@ export function QuickCapture() {
             <Choice icon="edit" title="Project idea" text="A change or something to add." onClick={() => setStep("idea")} />
           </div>
         )}
-        {step === "word" && <WordForm onBack={() => setStep("choose")} onDone={close} />}
+        {step === "word" && (
+          <div className="flex flex-col gap-3">
+            <BackButton onClick={() => setStep("choose")} />
+            <AddWord onDone={close} />
+          </div>
+        )}
         {step === "learning" && <LearningCaptureForm onBack={() => setStep("choose")} onDone={close} />}
         {step === "idea" && <LearningCaptureForm defaultTarget="idea" onBack={() => setStep("choose")} onDone={close} />}
       </Sheet>
@@ -60,31 +65,5 @@ function BackButton({ onClick }: { onClick: () => void }) {
       <Icon name="chevronLeft" size={18} />
       Back
     </button>
-  );
-}
-
-function WordForm({ onBack, onDone }: { onBack: () => void; onDone: () => void }) {
-  const { add, remove } = useWordMutations();
-  const toast = useToast();
-  const [text, setText] = useState("");
-  const value = text.trim();
-
-  return (
-    <form
-      className="flex flex-col gap-3"
-      onSubmit={(e) => {
-        e.preventDefault();
-        if (!value) return;
-        // mutateAsync: el aviso sale aunque la ventana ya se haya cerrado.
-        void add.mutateAsync(value).then((created) => toast.showUndo(`“${created.word}” saved`, () => remove.mutate(created.id)));
-        onDone();
-      }}
-    >
-      <BackButton onClick={onBack} />
-      <TextField label="English word or phrase" placeholder="e.g. bottleneck" autoCapitalize="none" autoFocus value={text} onChange={(e) => setText(e.target.value)} />
-      <Button type="submit" variant="primary" size="lg" disabled={!value}>
-        Anotar
-      </Button>
-    </form>
   );
 }

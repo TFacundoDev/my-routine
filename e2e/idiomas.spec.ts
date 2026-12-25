@@ -3,22 +3,23 @@ import { entity, expect, test } from "./fixtures";
 const word = (text: string, changes: Record<string, unknown> = {}) =>
   entity({ word: text, translation: `trad ${text}`, sentence: `A sentence with ${text}.`, learned: false, ...changes });
 
-test("elegir palabras tocándolas, completar una ahí mismo y jugar solo con esas", async ({ page, start }) => {
-  await start({ words: [...["deploy", "thread", "branch"].map((w) => word(w)), word("whereas", { sentence: "" })] });
+test("elegir palabras tocándolas, sumar una nueva y jugar solo con esas", async ({ page, start }) => {
+  await start({ words: [...["deploy", "thread", "branch"].map((w) => word(w)), word("whereas", { translation: "", sentence: "" })] });
   await page.goto("/idiomas");
   await page.getByRole("button", { name: "Choose words" }).click();
   const choose = page.getByRole("dialog", { name: "Choose words" });
   // Arranca sin nada elegido, para que se entienda que hay que tocar.
   await expect(choose.getByRole("button", { name: "Choose at least one word" })).toBeDisabled();
+  await choose.getByRole("button", { name: "Select all 4" }).click();
+  await expect(choose.getByRole("button", { name: "Play with 4 words" })).toBeVisible();
+  await choose.getByRole("button", { name: "Clear" }).click();
   await choose.getByRole("button", { name: /^deploy/ }).click();
   await choose.getByRole("button", { name: /^thread/ }).click();
-  await expect(choose.getByRole("button", { name: "Play with 2 words" })).toBeVisible();
 
-  await choose.getByRole("button", { name: "whereas Add a sentence" }).click();
-  const card = page.getByRole("dialog", { name: "Edit card" });
-  await card.getByLabel("Your sentence").fill("I use Node whereas he uses .NET.");
-  await card.getByRole("button", { name: "Save" }).click();
-  await expect(choose.getByRole("button", { name: /^whereas/ })).toHaveAttribute("aria-pressed", "true");
+  // Una que no está se agrega desde el buscador y queda elegida.
+  await choose.getByLabel("Search or add a word").fill("throughput");
+  await choose.getByRole("button", { name: "Add “throughput”" }).click();
+  await expect(choose.getByRole("button", { name: /^throughput/ })).toHaveAttribute("aria-pressed", "true");
 
   await choose.getByRole("button", { name: "4 times" }).click();
   await choose.getByRole("button", { name: "Play with 3 words" }).click();
@@ -28,6 +29,25 @@ test("elegir palabras tocándolas, completar una ahí mismo y jugar solo con esa
   await game.getByRole("button", { name: "Show answer" }).click();
   await game.getByRole("button", { name: /I know it/ }).click();
   await expect(game.getByText("2/9")).toBeVisible();
+});
+
+test("una palabra sin significado se juega igual y se completa en la tarjeta", async ({ page, start }) => {
+  await start({ words: [word("whereas", { translation: "", sentence: "" })] });
+  await page.goto("/idiomas");
+  await page.getByRole("button", { name: "Choose words" }).click();
+  await page.getByRole("button", { name: "whereas No meaning yet" }).click();
+  await page.getByRole("button", { name: "2 times" }).click();
+  await page.getByRole("button", { name: "Play with 1 word" }).click();
+  const game = page.getByRole("dialog", { name: "Word game" });
+  await game.getByRole("button", { name: "Show answer" }).click();
+  await game.getByLabel("Meaning").fill("mientras que");
+  await game.getByRole("button", { name: /Practice more/ }).click();
+  // La segunda vez ya muestra lo que escribiste.
+  await game.getByRole("button", { name: "Show answer" }).click();
+  await expect(game.getByText("mientras que")).toBeVisible();
+  await game.getByRole("button", { name: /Practice more/ }).click();
+  await game.getByRole("button", { name: "Finish" }).click();
+  await expect(page.getByRole("region", { name: "My words" }).getByText("Add a sentence")).toBeVisible();
 });
 
 test("editar una palabra desde su tarjeta: significado, estado y borrar", async ({ page, start }) => {
@@ -72,11 +92,34 @@ test("un tipo de práctica queda en verde al marcar una de sus actividades", asy
   await expect(page.getByRole("progressbar", { name: "English minutes today" })).toHaveAttribute("aria-valuenow", "15");
 });
 
-test("anotar una palabra desde el botón +", async ({ page, start }) => {
+test("anotar una palabra desde el botón + la muestra aunque estés mirando otras", async ({ page, start }) => {
+  await start({ words: [word("deploy", { learned: true })] });
+  await page.goto("/idiomas");
+  await page.getByRole("button", { name: "Learned 1" }).click();
+  await page.getByRole("button", { name: "Add a word" }).last().click();
+  await page.getByLabel("English word or phrase").fill("throughput");
+  await page.getByLabel("Meaning (optional)").fill("rendimiento");
+  await page.getByRole("button", { name: "Add", exact: true }).click();
+  await expect(page.getByRole("button", { name: /^throughput/ })).toBeVisible();
+});
+
+test("con el teclado abierto, la ventana queda arriba de él", async ({ page, start }) => {
   await start();
   await page.goto("/idiomas");
   await page.getByRole("button", { name: "Add a word" }).last().click();
-  await page.getByLabel("English word or phrase").fill("throughput");
-  await page.getByRole("button", { name: "Add", exact: true }).click();
-  await expect(page.getByRole("button", { name: /^throughput/ })).toBeVisible();
+  const add = page.getByRole("button", { name: "Add", exact: true });
+  await expect(add).toBeVisible();
+  // El teclado del celular achica solo la parte visible: se imita un teclado de 300 px.
+  const visible = await page.evaluate(() => {
+    const height = window.innerHeight - 300;
+    Object.defineProperty(window.visualViewport!, "height", { value: height, configurable: true });
+    window.visualViewport!.dispatchEvent(new Event("resize"));
+    return height;
+  });
+  await expect
+    .poll(async () => {
+      const box = (await add.boundingBox())!;
+      return box.y + box.height;
+    })
+    .toBeLessThanOrEqual(visible);
 });

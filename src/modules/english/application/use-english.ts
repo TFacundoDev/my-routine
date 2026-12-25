@@ -3,7 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { getEnglishRepository } from "../data";
 import { englishDay, type Activity, type ActivityDraft, type EnglishDay } from "../domain/activities";
-import { minutesOn, type Word } from "../domain/english";
+import { minutesOn, type NewWord, type Word } from "../domain/english";
 
 export const englishKeys = {
   all: ["english"] as const,
@@ -83,7 +83,7 @@ export function useWordMutations() {
   const refresh = () => client.invalidateQueries({ queryKey: englishKeys.words() });
   const repo = getEnglishRepository;
 
-  const add = useMutation({ mutationFn: (text: string) => repo().addWord(text), onSuccess: refresh });
+  const add = useMutation({ mutationFn: (word: NewWord) => repo().addWord(word), onSuccess: refresh });
   const save = useMutation({ mutationFn: (word: Word) => repo().saveWord(word), onSuccess: refresh });
   const remove = useMutation({ mutationFn: (id: string) => repo().deleteWord(id), onSuccess: refresh });
   const restore = useMutation({ mutationFn: (id: string) => repo().restoreWord(id), onSuccess: refresh });

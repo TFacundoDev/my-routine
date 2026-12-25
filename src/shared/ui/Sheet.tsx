@@ -3,6 +3,7 @@
 import { useEffect, useId, useRef, type ReactNode } from "react";
 import { Icon } from "./Icon";
 import { usePresence } from "./use-presence";
+import { useKeyboardInset } from "@/shared/hooks/use-keyboard-inset";
 import { cn } from "@/shared/lib/cn";
 
 interface SheetProps {
@@ -39,6 +40,7 @@ export function Sheet({ open, onClose, title, children, focusField = true }: She
   }, [open, focusField]);
 
   const { mounted, closing } = usePresence(open);
+  const keyboard = useKeyboardInset();
   if (!mounted) return null;
 
   return (
@@ -48,6 +50,8 @@ export function Sheet({ open, onClose, title, children, focusField = true }: She
         "fixed inset-0 z-50 flex items-end justify-center bg-scrim sm:items-center sm:p-6",
         closing ? "pointer-events-none animate-[fade-out_180ms_ease-in_forwards]" : "animate-[fade-in_200ms_ease-out]",
       )}
+      // Con el teclado abierto, la ventana se apoya arriba de él.
+      style={keyboard > 0 ? { paddingBottom: keyboard } : undefined}
       onClick={onClose}
     >
       <div
@@ -56,6 +60,7 @@ export function Sheet({ open, onClose, title, children, focusField = true }: She
         aria-modal="true"
         aria-labelledby={titleId}
         onClick={(e) => e.stopPropagation()}
+        style={keyboard > 0 ? { maxHeight: `calc(92dvh - ${keyboard}px)` } : undefined}
         className={cn(
           "flex max-h-[90dvh] w-full max-w-lg flex-col rounded-t-3xl bg-surface pt-4 text-ink sm:max-h-[85dvh] sm:rounded-3xl sm:shadow-xl",
           closing

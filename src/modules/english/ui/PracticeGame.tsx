@@ -2,9 +2,10 @@
 
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
+import { useKeyboardInset } from "@/shared/hooks/use-keyboard-inset";
 import { cn } from "@/shared/lib/cn";
 import { Button, Icon, ProgressBar } from "@/shared/ui";
-import { answerCard, roundSummary, startRound, type PracticeAnswer, type Word } from "../domain/english";
+import { answerCard, describeCard, dictionaryUrl, roundSummary, startRound, type PracticeAnswer, type Word } from "../domain/english";
 
 interface PracticeGameProps {
   /** Palabras de la ronda (las que estás practicando). */
@@ -29,7 +30,10 @@ const ANSWERS: Array<{ value: PracticeAnswer; label: string; hint: string; class
 export function PracticeGame({ words, onAnswer, onPlayAgain, onClose }: PracticeGameProps) {
   const [round, setRound] = useState(() => startRound(words));
   const [revealed, setRevealed] = useState(false);
+  // Significado escrito durante el juego, para una palabra que no lo tenía.
+  const [meaning, setMeaning] = useState("");
   const card = round.cards[round.index];
+  const keyboard = useKeyboardInset();
 
   // Mientras se juega, la pantalla de atrás no se mueve y Escape cierra.
   useEffect(() => {
@@ -45,13 +49,15 @@ export function PracticeGame({ words, onAnswer, onPlayAgain, onClose }: Practice
 
   const answer = (value: PracticeAnswer) => {
     if (!card) return;
-    onAnswer(card, value);
-    setRound((r) => answerCard(r, value));
+    const translation = card.translation.trim() || meaning.trim();
+    onAnswer({ ...card, translation }, value);
+    setRound((r) => answerCard(describeCard(r, translation), value));
     setRevealed(false);
+    setMeaning("");
   };
 
   return createPortal(
-    <div role="dialog" aria-modal="true" aria-label="Word game" className="fixed inset-0 z-50 flex flex-col bg-bg">
+    <div role="dialog" aria-modal="true" aria-label="Word game" className="fixed inset-0 z-50 flex flex-col bg-bg" style={{ paddingBottom: keyboard }}>
       <div className="mx-auto flex w-full max-w-md flex-1 flex-col gap-4 px-5 pt-[max(env(safe-area-inset-top),16px)] pb-[max(env(safe-area-inset-bottom),20px)]">
         <div className="flex items-center gap-3">
           <button
@@ -68,28 +74,45 @@ export function PracticeGame({ words, onAnswer, onPlayAgain, onClose }: Practice
 
         {card ? (
           <>
-            <button
-              // key: cada tarjeta entra desde la derecha, y al ver la respuesta se da vuelta.
-              key={`${round.index}-${String(revealed)}`}
-              type="button"
-              onClick={() => setRevealed(true)}
-              disabled={revealed}
-              aria-label={revealed ? undefined : `${card.word}. Tap to see the answer`}
-              className={cn(
-                "flex flex-1 cursor-pointer flex-col items-center justify-center gap-4 rounded-3xl p-6 text-center disabled:cursor-default",
-                revealed ? "animate-[flip-in_260ms_ease-out] bg-surface" : "animate-[step-forward_220ms_ease-out] bg-accent text-bg",
-              )}
-            >
-              <span className="font-display text-[40px] leading-tight font-bold break-words">{card.word}</span>
-              {revealed ? (
-                <span className="flex flex-col gap-3">
-                  <span className="text-xl font-semibold text-accent">{card.translation}</span>
-                  <span className="text-[15px] text-muted italic">“{card.sentence}”</span>
-                </span>
-              ) : (
-                <span className="text-sm opacity-80">What does it mean? Say a sentence aloud, then tap to see the answer.</span>
-              )}
-            </button>
+            {revealed && !card.translation.trim() ? (
+              <div className="flex flex-1 animate-[flip-in_260ms_ease-out] flex-col items-center justify-center gap-5 rounded-3xl bg-surface p-6 text-center">
+                <span className="font-display text-[40px] leading-tight font-bold break-words">{card.word}</span>
+                <input
+                  aria-label="Meaning"
+                  placeholder="Write the meaning"
+                  value={meaning}
+                  onChange={(e) => setMeaning(e.target.value)}
+                  className="h-13 w-full rounded-xl border-2 border-line bg-bg px-3 text-center !text-lg font-semibold placeholder:font-normal placeholder:text-muted focus:border-accent focus:outline-none"
+                />
+                <a href={dictionaryUrl(card.word)} target="_blank" rel="noopener noreferrer" className="flex min-h-11 items-center gap-1.5 text-sm font-semibold text-accent">
+                  <Icon name="search" size={16} />
+                  Dictionary
+                </a>
+              </div>
+            ) : (
+              <button
+                // key: cada tarjeta entra desde la derecha, y al ver la respuesta se da vuelta.
+                key={`${round.index}-${String(revealed)}`}
+                type="button"
+                onClick={() => setRevealed(true)}
+                disabled={revealed}
+                aria-label={revealed ? undefined : `${card.word}. Tap to see the answer`}
+                className={cn(
+                  "flex flex-1 cursor-pointer flex-col items-center justify-center gap-4 rounded-3xl p-6 text-center disabled:cursor-default",
+                  revealed ? "animate-[flip-in_260ms_ease-out] bg-surface" : "animate-[step-forward_220ms_ease-out] bg-accent text-bg",
+                )}
+              >
+                <span className="font-display text-[40px] leading-tight font-bold break-words">{card.word}</span>
+                {revealed ? (
+                  <span className="flex flex-col gap-3">
+                    <span className="text-xl font-semibold text-accent">{card.translation}</span>
+                    {card.sentence.trim() && <span className="text-[15px] text-muted italic">“{card.sentence}”</span>}
+                  </span>
+                ) : (
+                  <span className="text-sm opacity-80">What does it mean? Say a sentence aloud, then tap to see the answer.</span>
+                )}
+              </button>
+            )}
 
             {revealed ? (
               <div className="grid grid-cols-3 gap-2">

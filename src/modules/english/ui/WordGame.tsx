@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useWordMutations, useWords } from "../application/use-english";
-import { drillCards, practiceQueue, type Word } from "../domain/english";
+import { drillCards, playableWords, practiceQueue, type Word } from "../domain/english";
 import { PracticeGame } from "./PracticeGame";
 
 /** Qué se juega: una ronda común, o las palabras elegidas, cada una las veces pedidas. */
@@ -17,7 +17,7 @@ export function WordGame({ mode, onClose }: { mode: GameMode | null; onClose: ()
   const { save } = useWordMutations();
   const [round, setRound] = useState<{ id: number; words: Word[] } | null>(null);
   const cardsFor = (m: GameMode) => {
-    const playable = practiceQueue(words, Infinity);
+    const playable = playableWords(words);
     return m.kind === "chosen"
       ? drillCards(
           playable.filter((w) => m.ids.includes(w.id)),

@@ -30,6 +30,7 @@ export function WordDeck({ onPlay, onChoose, onAdd, onComplete }: WordDeckProps)
         <Button variant="primary" size="lg" onClick={pending > 0 ? onComplete : onAdd}>
           {pending > 0 ? "Complete with Claude" : "Add a word"}
         </Button>
+        {pending > 0 && <Button onClick={onChoose}>Choose words</Button>}
       </section>
     );
   }
