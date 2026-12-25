@@ -1,9 +1,8 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { useIsDesktop } from "@/shared/hooks/use-media-query";
-import { Disclosure, Icon, MasterDetail, MasterItem, PageHeader } from "@/shared/ui";
+import { Disclosure, MasterDetail, MasterItem, PageHeader } from "@/shared/ui";
 import { AppearanceSection } from "./sections/AppearanceSection";
 import { CalendarSection } from "./sections/CalendarSection";
 import { DataSection } from "./sections/DataSection";
@@ -26,7 +25,6 @@ interface SettingsScreenProps {
 const sectionFromHash = () => (typeof window === "undefined" ? null : window.location.hash.slice(1) || null);
 
 export function SettingsScreen({ extraSections = [] }: SettingsScreenProps) {
-  const router = useRouter();
   const [initialSection] = useState(sectionFromHash);
   const [open, setOpen] = useState<string | null>(initialSection);
   const isDesktop = useIsDesktop();
@@ -48,15 +46,7 @@ export function SettingsScreen({ extraSections = [] }: SettingsScreenProps) {
 
   return (
     <div className="flex flex-col gap-2 pb-28 lg:pb-12">
-      <button
-        type="button"
-        onClick={() => (window.history.length > 1 ? router.back() : router.push("/hoy"))}
-        className="flex min-h-11 cursor-pointer items-center gap-1.5 self-start pt-4 text-sm font-semibold text-accent lg:hidden"
-      >
-        <Icon name="chevronLeft" size={18} />
-        Volver
-      </button>
-      <PageHeader title="Ajustes" />
+      <PageHeader title="Ajustes" back={{ href: "/hoy", label: "Hoy" }} />
       {isDesktop ? (
         // Compu: las secciones como menú a la izquierda y la elegida ocupando el resto.
         <MasterDetail

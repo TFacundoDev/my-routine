@@ -104,7 +104,7 @@ export function ProgressScreen() {
   // Celular: una columna, con el calendario después de Tu semana.
   return (
     <div className="flex flex-col gap-2 pb-28 lg:pb-12">
-      <PageHeader title="Progreso" />
+      <PageHeader title="Progreso" back={{ href: "/hoy", label: "Hoy" }} />
       {isDesktop ? (
         <div className="grid grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] items-start gap-6">
           <div className="flex flex-col gap-2">

@@ -4,15 +4,15 @@ App personal para organizar el día: bloques de rutina, gym, comida, inglés, ap
 
 ## Qué hace
 
-| Pestaña | Para qué |
+| Sección | Para qué |
 |---|---|
 | **Hoy** | Bloques del día según la etapa. Todo se completa desde acá: elegir la comida, marcar inglés, anotar las series del gym o lo que estudiaste. También se puede saltear, reemplazar o agregar algo solo por hoy. |
 | **Gym** | Rutina de lunes a viernes, registro de series (kilos y reps), descanso automático, reemplazo de ejercicios y sugerencia de peso por progresión doble. |
 | **Comida** | Opciones para cada comida con su proteína, comidas propias y meta diaria. |
 | **Idiomas** | Actividades de inglés por tipo, minutos del día, palabras con traducción y oración propia, y práctica con tarjetas. |
 | **Aprendizaje** | *Temas:* categorías, temas y conceptos (por aprender → en curso → aprendido). *Proyectos:* ideas y cambios pendientes de cada uno. |
-| **Progreso** | Resumen semanal: días completos/livianos/libres, números de la semana, tendencia de fuerza y peso corporal. |
-| **Ajustes** | Horarios por etapa, fechas importantes, alimentos que no comés, metas, tema claro/oscuro y respaldo de datos. |
+| **Progreso** (botón en Hoy) | Resumen semanal: días completos/livianos/libres, números de la semana, tendencia de fuerza y peso corporal. |
+| **Ajustes** (botón en Hoy) | Horarios por etapa, fechas importantes, alimentos que no comés, metas, tema claro/oscuro y respaldo de datos. |
 
 ## Stack
 

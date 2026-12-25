@@ -13,6 +13,17 @@ test("las direcciones viejas llevan a las secciones nuevas", async ({ page }) =>
   }
 });
 
+test("Progreso y Ajustes se abren desde Hoy y se puede volver", async ({ page, start }) => {
+  await start();
+  for (const name of ["Progreso", "Ajustes"]) {
+    // Un solo acceso: ya no están en el menú.
+    await page.getByRole("link", { name, exact: true }).click();
+    await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
+    await page.getByRole("main").getByRole("link", { name: "Hoy", exact: true }).click();
+    await expect(page.getByRole("heading", { level: 1, name: "Hoy" })).toBeVisible();
+  }
+});
+
 test("ninguna sección se sale del ancho de la pantalla", async ({ page, start }) => {
   await start();
   for (const path of SECTIONS) {

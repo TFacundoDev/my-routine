@@ -6,7 +6,7 @@ import type { BlockKind } from "@/modules/settings";
 import { useNow } from "@/shared/hooks/use-now";
 import { cn } from "@/shared/lib/cn";
 import { formatClock, formatDayShort, minutesOfDay, timeToMinutes, todayKey } from "@/shared/lib/dates";
-import { Icon, PageHeader, useConfirm, useToast } from "@/shared/ui";
+import { Icon, PageHeader, useConfirm, useToast, type IconName } from "@/shared/ui";
 import { useUpdateDay } from "../application/use-day";
 import { useDayPlan } from "../application/use-day-plan";
 import { formatKm, type PlannedBlock } from "../domain/day";
@@ -90,13 +90,17 @@ export function TodayScreen() {
         eyebrow={`${formatDayShort(date)} · ${formatClock(now)}`}
         title="Hoy"
         aside={
-          <span
-            className={cn("flex items-center gap-1 pb-1 font-display text-[22px] font-bold lg:hidden", allDone && "text-ok")}
-            aria-label={`${plan.done} de ${plan.total} hechos`}
-          >
-            {allDone && <Icon name="check" size={20} strokeWidth={3} />}
-            {plan.done}/{plan.total}
-          </span>
+          <div className="flex items-center gap-2">
+            <span
+              className={cn("flex items-center gap-1 pr-1 font-display text-[22px] font-bold lg:hidden", allDone && "text-ok")}
+              aria-label={`${plan.done} de ${plan.total} hechos`}
+            >
+              {allDone && <Icon name="check" size={20} strokeWidth={3} />}
+              {plan.done}/{plan.total}
+            </span>
+            <HeaderButton href="/progreso" icon="progress" label="Progreso" />
+            <HeaderButton href="/ajustes" icon="settings" label="Ajustes" />
+          </div>
         }
       />
       {/* En la compu: la lista a la izquierda y el avance, el horario y las fechas en un panel a la derecha. */}
@@ -201,5 +205,14 @@ export function TodayScreen() {
         }}
       />
     </div>
+  );
+}
+
+/** Acceso con solo un ícono a las pantallas que no están en el menú. */
+function HeaderButton({ href, icon, label }: { href: string; icon: IconName; label: string }) {
+  return (
+    <Link href={href} aria-label={label} title={label} className="flex size-11 items-center justify-center rounded-xl bg-surface text-muted hover:text-ink">
+      <Icon name={icon} size={20} />
+    </Link>
   );
 }
