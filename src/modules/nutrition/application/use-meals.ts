@@ -1,12 +1,13 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { getMealChoiceRepository } from "../data";
+import { getMealChoiceRepository, getOwnMealRepository } from "../data";
 import { hasChoice, proteinForDay, type Meal, type MealPick } from "../domain/meals";
 
 export const nutritionKeys = {
   all: ["nutrition"] as const,
   day: (date: string) => ["nutrition", "day", date] as const,
+  own: (meal: Meal) => ["nutrition", "own", meal] as const,
   range: (from: string, to: string) => ["nutrition", "range", from, to] as const,
 };
 
@@ -22,6 +23,22 @@ export function useChooseMeal() {
       getMealChoiceRepository().choose(date, meal, pick),
     onSuccess: () => client.invalidateQueries({ queryKey: nutritionKeys.all }),
   });
+}
+
+/** Las comidas que agregaste a una comida del día. */
+export function useOwnMeals(meal: Meal) {
+  return useQuery({ queryKey: nutritionKeys.own(meal), queryFn: () => getOwnMealRepository().byMeal(meal) });
+}
+
+export function useOwnMealActions(meal: Meal) {
+  const client = useQueryClient();
+  const onSuccess = () => client.invalidateQueries({ queryKey: nutritionKeys.own(meal) });
+  const repo = getOwnMealRepository;
+  return {
+    add: useMutation({ mutationFn: ({ name, protein }: { name: string; protein: number | null }) => repo().add(meal, name, protein), onSuccess }),
+    remove: useMutation({ mutationFn: (id: string) => repo().remove(id), onSuccess }),
+    restore: useMutation({ mutationFn: (id: string) => repo().restore(id), onSuccess }),
+  };
 }
 
 /** Promedio diario de proteína en los días con alguna comida elegida. */

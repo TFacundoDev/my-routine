@@ -1,12 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import { useSettings, useUpdateSettings, type OwnMeal } from "@/modules/settings";
+import { useSettings } from "@/modules/settings";
 import { cn } from "@/shared/lib/cn";
-import { newId } from "@/shared/lib/id";
 import { Button, Icon, Sheet, useToast } from "@/shared/ui";
-import { useChooseMeal, useMealChoices } from "../application/use-meals";
-import { choiceName, findMeal, visibleOptions, type Meal, type MealChoice, type MealPick } from "../domain/meals";
+import { useChooseMeal, useMealChoices, useOwnMealActions, useOwnMeals } from "../application/use-meals";
+import { choiceName, findMeal, hasOwnMeal, visibleOptions, type Meal, type MealChoice, type MealPick, type OwnMeal } from "../domain/meals";
 
 interface MealPickerProps {
   date: string;
@@ -42,7 +41,8 @@ export function MealOptions({ date, meal, adding = false, onDone }: { date: stri
   const { data: choices = [] } = useMealChoices(date);
   const { data: settings } = useSettings();
   const choose = useChooseMeal();
-  const updateSettings = useUpdateSettings();
+  const { data: own = [] } = useOwnMeals(meal);
+  const ownActions = useOwnMealActions(meal);
   // "list": se guarda en la lista de esta comida. "today": algo distinto solo por hoy.
   const [form, setForm] = useState<"list" | "today" | null>(adding ? "list" : null);
 
@@ -50,19 +50,17 @@ export function MealOptions({ date, meal, adding = false, onDone }: { date: stri
   const current = choices.find((c) => c.meal === meal);
   const options = visibleOptions(def, settings?.hiddenFoods ?? []);
 
-  const own = (settings?.ownMeals ?? []).filter((m) => m.meal === meal);
   // Lo escrito solo por hoy se muestra aparte; si está en tu lista, se marca ahí.
   const loose = current?.customName && !own.some((m) => m.name === current.customName) ? current.customName : null;
 
   const addOwn = (name: string, protein: number | null) => {
-    const added: OwnMeal = { id: newId(), meal, name, protein };
-    updateSettings.mutate((s) => ({ ...s, ownMeals: [...s.ownMeals, added] }));
+    // mutateAsync: el aviso sale aunque la ventana ya se haya cerrado.
+    void ownActions.add.mutateAsync({ name, protein }).then((added) => toast.showUndo(`«${added.name}» agregada a ${def.name}`, () => ownActions.remove.mutate(added.id)));
     setForm(null);
-    toast.showUndo(`«${name}» agregada a ${def.name}`, () => updateSettings.mutate((s) => ({ ...s, ownMeals: s.ownMeals.filter((m) => m.id !== added.id) })));
   };
   const removeOwn = (item: OwnMeal) => {
-    updateSettings.mutate((s) => ({ ...s, ownMeals: s.ownMeals.filter((m) => m.id !== item.id) }));
-    toast.showUndo(`«${item.name}» quitada de ${def.name}`, () => updateSettings.mutate((s) => ({ ...s, ownMeals: [...s.ownMeals, item] })));
+    ownActions.remove.mutate(item.id);
+    toast.showUndo(`«${item.name}» quitada de ${def.name}`, () => ownActions.restore.mutate(item.id));
   };
 
   const save = (pick: MealPick | null) => {
@@ -85,6 +83,7 @@ export function MealOptions({ date, meal, adding = false, onDone }: { date: stri
           title={form === "list" ? `Agregar a ${def.name}` : "Comí otra cosa"}
           hint={form === "list" ? "Queda en tu lista para elegirla cualquier día." : "Se anota solo hoy."}
           submitLabel={form === "list" ? "Agregar" : "Anotar"}
+          isRepeated={(name) => form === "list" && hasOwnMeal(own, name)}
           onCancel={() => setForm(null)}
           onSubmit={(name, protein) => (form === "list" ? addOwn(name, protein) : save({ customName: name, customProtein: protein }))}
         />
@@ -136,16 +135,19 @@ interface MealFormProps {
   title: string;
   hint: string;
   submitLabel: string;
+  /** Ya está en la lista: no se vuelve a agregar. */
+  isRepeated: (name: string) => boolean;
   onSubmit: (name: string, protein: number | null) => void;
   onCancel: () => void;
 }
 
 /** Nombre y proteína aproximada de una comida escrita a mano. */
-function MealForm({ title, hint, submitLabel, onSubmit, onCancel }: MealFormProps) {
+function MealForm({ title, hint, submitLabel, isRepeated, onSubmit, onCancel }: MealFormProps) {
   const [name, setName] = useState("");
   const [protein, setProtein] = useState("");
   const grams = protein.trim() === "" ? null : Number(protein);
-  const valid = name.trim().length > 0 && (grams === null || (Number.isInteger(grams) && grams >= 0 && grams <= 300));
+  const repeated = isRepeated(name);
+  const valid = name.trim().length > 0 && !repeated && (grams === null || (Number.isInteger(grams) && grams >= 0 && grams <= 300));
   return (
     <form
       className="flex flex-col gap-2 rounded-2xl border-2 border-line-soft bg-bg p-3"
@@ -166,6 +168,7 @@ function MealForm({ title, hint, submitLabel, onSubmit, onCancel }: MealFormProp
         placeholder="Ej. Empanadas de carne"
         className="h-12 rounded-xl border border-line bg-surface px-3 text-base"
       />
+      {repeated && <p className="text-[13px] text-warn-ink">Ya la tenés en la lista.</p>}
       <label className="flex items-center gap-2 text-sm text-muted">
         <input
           aria-label="Proteína aproximada en gramos"

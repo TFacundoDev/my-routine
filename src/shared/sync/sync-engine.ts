@@ -6,7 +6,7 @@ import { OfflineError, UnauthorizedError, type SyncApi, type SyncChange } from "
 import { setSyncStatus } from "./sync-status";
 
 export const BATCH = 500;
-const META = { cursor: "sync.cursor", userId: "sync.userId", ready: "sync.ready" } as const;
+const META = { cursor: "sync.cursor", userId: "sync.userId", ready: "sync.ready", tables: "sync.tables" } as const;
 const isTable = (type: string): type is TableName => (TABLES as readonly string[]).includes(type);
 
 export interface SyncEngineOptions {
@@ -63,7 +63,10 @@ export class SyncEngine {
     const { userId } = this.options;
     const previous = await this.readMeta<string>(META.userId);
     if (previous && previous !== userId) await clearLocalData(this.db);
-    if (await this.readMeta<boolean>(META.ready)) return false;
+    if (await this.readMeta<boolean>(META.ready)) {
+      await this.repullIfNewTables();
+      return false;
+    }
 
     const first = await this.options.api.pull(0, 1);
     if (first.changes.length === 0) {
@@ -79,7 +82,20 @@ export class SyncEngine {
     }
     await this.writeMeta(META.userId, userId);
     await this.writeMeta(META.ready, true);
+    await this.writeMeta(META.tables, [...TABLES]);
     return true;
+  }
+
+  /**
+   * Una versión vieja de la app saltea los tipos que no conoce y avanza igual: si otro dispositivo ya
+   * había subido de esos, no volverían a llegar. Cuando la app suma tablas, se baja todo de nuevo una vez
+   * (lo que ya está igual no cambia, y lo pendiente de acá se respeta).
+   */
+  private async repullIfNewTables(): Promise<void> {
+    const known = (await this.readMeta<string[]>(META.tables)) ?? [];
+    if (TABLES.every((t) => known.includes(t))) return;
+    await this.writeMeta(META.cursor, 0);
+    await this.writeMeta(META.tables, [...TABLES]);
   }
 
   /** Sube y baja. Si se pide mientras ya está corriendo, se repite al terminar. */
