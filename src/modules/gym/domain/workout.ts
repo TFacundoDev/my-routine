@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { baseEntitySchema } from "@/shared/domain/entity";
-import { nameInEnglish } from "./legacy-names";
+import { nameInSpanish } from "./english-names";
 import type { ExerciseDef } from "./plan";
 
 /** Una serie registrada. `setIndex` empieza en 1. */
@@ -12,14 +12,14 @@ export const setLogSchema = baseEntitySchema.extend({
   reps: z.number().int().min(0).nullable(),
   done: z.boolean(),
   /** Nombre del ejercicio de reemplazo, si se hizo otro. */
-  performedAs: z.string().transform(nameInEnglish).nullable(),
+  performedAs: z.string().transform(nameInSpanish).nullable(),
 });
 export type SetLog = z.infer<typeof setLogSchema>;
 
 /** Reemplazo elegido para un ejercicio (se recuerda para las próximas veces). */
 export const exerciseSwapSchema = baseEntitySchema.extend({
   exerciseKey: z.string().min(1),
-  replacement: z.string().min(1).transform(nameInEnglish),
+  replacement: z.string().min(1).transform(nameInSpanish),
 });
 export type ExerciseSwap = z.infer<typeof exerciseSwapSchema>;
 
@@ -69,5 +69,5 @@ export function trainingVolume(sets: SetLog[]): number {
 }
 
 export function formatKg(kg: number): string {
-  return Number.isInteger(kg) ? String(kg) : String(Math.round(kg * 100) / 100);
+  return Number.isInteger(kg) ? String(kg) : String(Math.round(kg * 100) / 100).replace(".", ",");
 }

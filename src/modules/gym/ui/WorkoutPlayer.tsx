@@ -59,7 +59,7 @@ export function WorkoutPlayer({ date, plan, inset = false }: { date: string; pla
   };
 
   return (
-    <div className={cn("flex flex-col gap-4", !inset && "lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:items-start lg:gap-6")}>
+    <div lang="es" className={cn("flex flex-col gap-4", !inset && "lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:items-start lg:gap-6")}>
       {current ? (
         <ExerciseHero
           key={current.key}
@@ -73,13 +73,13 @@ export function WorkoutPlayer({ date, plan, inset = false }: { date: string; pla
           onSwap={(replacement) => setSwap.mutate({ exerciseKey: current.key, replacement })}
         />
       ) : (
-        <section aria-label="Workout done" className="relative flex min-h-64 flex-col items-center justify-center gap-3 rounded-3xl bg-gym p-6 text-center text-bg">
+        <section aria-label="Entrenamiento completo" className="relative flex min-h-64 flex-col items-center justify-center gap-3 rounded-3xl bg-gym p-6 text-center text-bg">
           {celebrate && <Confetti />}
           <span className="flex size-16 animate-[bounce-in_420ms_ease-out] items-center justify-center rounded-full bg-bg text-gym">
             <Icon name="check" size={34} strokeWidth={3} />
           </span>
-          <p className="font-display text-3xl font-bold">Workout done</p>
-          {trainingVolume(sets) > 0 && <p className="text-base font-semibold">{Math.round(trainingVolume(sets)).toLocaleString("en-US")} kg lifted</p>}
+          <p className="font-display text-3xl font-bold">Entrenamiento completo</p>
+          {trainingVolume(sets) > 0 && <p className="text-base font-semibold">{Math.round(trainingVolume(sets)).toLocaleString("es-AR")} kg levantados</p>}
         </section>
       )}
 
@@ -89,7 +89,7 @@ export function WorkoutPlayer({ date, plan, inset = false }: { date: string; pla
             cells={plan.exercises.map((e) => ({ key: e.key, tone: "gym", fill: doneSets(e, setsOf(e)) / e.sets }))}
             value={done}
             max={plan.exercises.length}
-            label="Exercises done"
+            label="Ejercicios hechos"
           />
         </div>
         <ul className={cn("flex flex-col gap-1 rounded-3xl p-2", inset ? "bg-bg" : "bg-surface")}>
@@ -98,7 +98,7 @@ export function WorkoutPlayer({ date, plan, inset = false }: { date: string; pla
             const active = exercise.key === current?.key;
             return (
               <li key={exercise.key} className={cn("flex items-center gap-3 rounded-2xl p-1.5 transition-colors", active && "bg-gym-soft text-gym-ink")}>
-                <CheckButton checked={isDone} tone="gym" label={`${isDone ? "Unmark" : "Mark"} ${nameOf(exercise)}`} onToggle={() => toggleAll(exercise, !isDone)} />
+                <CheckButton checked={isDone} tone="gym" label={`${isDone ? "Desmarcar" : "Marcar"} ${nameOf(exercise)}`} onToggle={() => toggleAll(exercise, !isDone)} />
                 <button
                   type="button"
                   aria-current={active ? "true" : undefined}

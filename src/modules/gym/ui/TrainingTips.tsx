@@ -9,10 +9,10 @@ export function TrainingTips({ open, onClose }: { open: boolean; onClose: () => 
   const [goal, setGoal] = useState<TrainingGoal>("muscle");
   const current = GOAL_TIPS.find((g) => g.goal === goal) ?? GOAL_TIPS[0]!;
   return (
-    <Sheet open={open} onClose={onClose} title="Training tips">
+    <Sheet open={open} onClose={onClose} title="Consejos para entrenar">
       <div className="flex flex-col gap-3">
-        <span className="text-[13px] text-muted">What&apos;s your goal?</span>
-        <ChipGroup label="Goal" value={goal} onChange={setGoal} options={GOAL_TIPS.map((g) => ({ value: g.goal, label: g.label }))} columns={2} />
+        <span className="text-[13px] text-muted">¿Qué querés lograr?</span>
+        <ChipGroup label="Objetivo" value={goal} onChange={setGoal} options={GOAL_TIPS.map((g) => ({ value: g.goal, label: g.label }))} columns={2} />
         <section aria-live="polite" className="flex flex-col gap-2 rounded-xl bg-bg px-3 py-3">
           <p className="text-sm font-semibold">{current.intro}</p>
           <ul className="flex list-disc flex-col gap-1.5 pl-4 text-sm text-muted">
@@ -21,7 +21,6 @@ export function TrainingTips({ open, onClose }: { open: boolean; onClose: () => 
             ))}
           </ul>
         </section>
-
       </div>
     </Sheet>
   );

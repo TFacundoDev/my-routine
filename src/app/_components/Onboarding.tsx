@@ -64,9 +64,9 @@ const STEPS: Step[] = [
     explain: (
       <Points
         items={[
-          "Choose your training days and the exercises for each one, with sets and reps.",
-          "In Gym you log the weight of each set, and the app tells you when to go up.",
-          "If you don't go to the gym, leave it empty and move on.",
+          "Elegí qué días entrenás y los ejercicios de cada día, con sus series y repeticiones.",
+          "En Gym anotás el peso de cada serie y la app te avisa cuándo subirlo.",
+          "Si no vas al gym, dejalo vacío y seguí.",
         ]}
       />
     ),

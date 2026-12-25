@@ -1,19 +1,19 @@
 import { describe, expect, it } from "vitest";
+import { nameInSpanish } from "./english-names";
 import { WEEK_PLAN } from "./plan";
-import { nameInEnglish } from "./legacy-names";
 
-describe("rutinas guardadas en español", () => {
-  it("los nombres que ponía la app se leen en inglés", () => {
-    expect(nameInEnglish("Press banca con barra")).toBe("Barbell bench press");
-    expect(nameInEnglish("Pecho y tríceps")).toBe("Chest & triceps");
+describe("rutinas guardadas en inglés", () => {
+  it("los nombres que ponía la app se leen en español", () => {
+    expect(nameInSpanish("Barbell bench press")).toBe("Press banca con barra");
+    expect(nameInSpanish("Chest & triceps")).toBe("Pecho y tríceps");
   });
 
   it("lo que escribiste vos queda igual", () => {
-    expect(nameInEnglish("Press de Facu")).toBe("Press de Facu");
+    expect(nameInSpanish("Press de Facu")).toBe("Press de Facu");
   });
 
-  it("la rutina de ejemplo ya está en inglés y no cambia al leerla", () => {
+  it("la rutina de ejemplo ya está en español y no cambia al leerla", () => {
     const names = WEEK_PLAN.flatMap((d) => [d.name, d.focus, d.label, ...d.exercises.flatMap((e) => [e.name, ...e.alternatives])]);
-    expect(names.map(nameInEnglish)).toEqual(names);
+    expect(names.map(nameInSpanish)).toEqual(names);
   });
 });

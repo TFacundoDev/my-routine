@@ -22,10 +22,10 @@ export function RoutineEditor({ day, onChange, onUseExample, onDone }: RoutineEd
 
   return (
     <div className="flex flex-col gap-3">
-      <p className="text-[13px] text-muted">Changes save automatically. Each exercise keeps its weight history even if you rename it.</p>
+      <p className="text-[13px] text-muted">Los cambios se guardan solos. Cada ejercicio conserva su historial de pesos aunque le cambies el nombre o las series.</p>
 
       <label className="flex flex-col gap-1 text-[13px] font-semibold text-muted">
-        Name for {day.name}
+        Nombre del {day.name.toLowerCase()}
         <input
           key={`focus-${day.weekday}-${day.focus}`}
           defaultValue={day.focus}
@@ -45,7 +45,7 @@ export function RoutineEditor({ day, onChange, onUseExample, onDone }: RoutineEd
               <span className="w-5 flex-none text-sm font-bold text-muted">{i + 1}.</span>
               <input
                 key={`name-${exercise.name}`}
-                aria-label={`Name of exercise ${i + 1}`}
+                aria-label={`Nombre del ejercicio ${i + 1}`}
                 defaultValue={exercise.name}
                 autoFocus={exercise.key === addedKey}
                 onFocus={(e) => exercise.key === addedKey && e.target.select()}
@@ -58,9 +58,17 @@ export function RoutineEditor({ day, onChange, onUseExample, onDone }: RoutineEd
               />
               <button
                 type="button"
-                aria-label={`Remove ${exercise.name}`}
+                aria-label={`Quitar ${exercise.name}`}
                 onClick={async () => {
-                  if (!(await confirm({ title: `Remove “${exercise.name}” from your routine?`, message: "What you've already logged won't be deleted.", confirmLabel: "Remove" }))) return;
+                  if (
+                    !(await confirm({
+                      title: `¿Quitar «${exercise.name}» de la rutina?`,
+                      message: "Lo que ya registraste no se borra.",
+                      confirmLabel: "Quitar",
+                      cancelLabel: "Cancelar",
+                    }))
+                  )
+                    return;
                   onChange({ ...day, exercises: day.exercises.filter((e) => e.key !== exercise.key) });
                 }}
                 className="flex size-11 flex-none cursor-pointer items-center justify-center rounded-xl text-muted"
@@ -71,14 +79,14 @@ export function RoutineEditor({ day, onChange, onUseExample, onDone }: RoutineEd
 
             <div className="flex flex-wrap items-center gap-x-5 gap-y-2 pl-7">
               <div className="flex items-center gap-2">
-                <span className="text-[13px] text-muted">Sets</span>
-                <Stepper value={exercise.sets} label={`sets of ${exercise.name}`} onChange={(sets) => setExercise(exercise.key, editExercise(exercise, { sets }))} />
+                <span className="text-[13px] text-muted">Series</span>
+                <Stepper value={exercise.sets} label={`series de ${exercise.name}`} onChange={(sets) => setExercise(exercise.key, editExercise(exercise, { sets }))} />
               </div>
               <div className="flex items-center gap-1.5">
-                <span className="text-[13px] text-muted">{exercise.measure === "seconds" ? "Seconds" : "Reps"}</span>
-                <NumberInput value={exercise.min} label={`Minimum for ${exercise.name}`} onChange={(min) => setExercise(exercise.key, editExercise(exercise, { min }))} />
+                <span className="text-[13px] text-muted">{exercise.measure === "seconds" ? "Segundos" : "Reps"}</span>
+                <NumberInput value={exercise.min} label={`Mínimo de ${exercise.name}`} onChange={(min) => setExercise(exercise.key, editExercise(exercise, { min }))} />
                 <span className="text-muted">a</span>
-                <NumberInput value={exercise.max} label={`Maximum for ${exercise.name}`} onChange={(max) => setExercise(exercise.key, editExercise(exercise, { max }))} />
+                <NumberInput value={exercise.max} label={`Máximo de ${exercise.name}`} onChange={(max) => setExercise(exercise.key, editExercise(exercise, { max }))} />
               </div>
             </div>
           </li>
@@ -104,9 +112,10 @@ export function RoutineEditor({ day, onChange, onUseExample, onDone }: RoutineEd
           onClick={async () => {
             if (
               !(await confirm({
-                title: "Use the example routine?",
-                message: "It replaces your days and exercises. Your weight history won't be deleted.",
-                confirmLabel: "Use example",
+                title: "¿Usar la rutina de ejemplo?",
+                message: "Reemplaza los días y ejercicios que armaste. Tu historial de pesos no se borra.",
+                confirmLabel: "Usar ejemplo",
+                cancelLabel: "Cancelar",
                 tone: "neutral",
               }))
             )
@@ -114,11 +123,11 @@ export function RoutineEditor({ day, onChange, onUseExample, onDone }: RoutineEd
             onUseExample();
           }}
         >
-          Use the example routine
+          Usar la rutina de ejemplo
         </Button>
         {onDone && (
           <Button variant="primary" onClick={onDone}>
-            Done
+            Listo
           </Button>
         )}
       </div>
@@ -130,13 +139,13 @@ function Stepper({ value, label, onChange }: { value: number; label: string; onC
   const buttonClass = "flex size-10 cursor-pointer items-center justify-center rounded-xl border border-line text-lg font-semibold disabled:opacity-30";
   return (
     <span className="flex items-center gap-1.5">
-      <button type="button" aria-label={`Fewer ${label}`} disabled={value <= 1} onClick={() => onChange(value - 1)} className={buttonClass}>
+      <button type="button" aria-label={`Menos ${label}`} disabled={value <= 1} onClick={() => onChange(value - 1)} className={buttonClass}>
         −
       </button>
       <span className="w-6 text-center text-base font-bold" aria-live="polite">
         {value}
       </span>
-      <button type="button" aria-label={`More ${label}`} disabled={value >= 10} onClick={() => onChange(value + 1)} className={buttonClass}>
+      <button type="button" aria-label={`Más ${label}`} disabled={value >= 10} onClick={() => onChange(value + 1)} className={buttonClass}>
         +
       </button>
     </span>

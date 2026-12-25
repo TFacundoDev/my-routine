@@ -30,7 +30,7 @@ export function Stepper({ label, name, value, step, onChange }: StepperProps) {
   const button = "flex h-full w-10 flex-none cursor-pointer items-center justify-center transition-transform active:scale-75";
   return (
     <div className="flex h-18 items-center rounded-2xl bg-bg/20">
-      <button type="button" aria-label={`Less ${label}`} onClick={() => move(-1)} className={button}>
+      <button type="button" aria-label={`Menos ${label}`} onClick={() => move(-1)} className={button}>
         <Icon name="minus" size={20} strokeWidth={3} />
       </button>
       <label className="flex min-w-0 flex-1 flex-col items-center">
@@ -51,7 +51,7 @@ export function Stepper({ label, name, value, step, onChange }: StepperProps) {
           {label}
         </span>
       </label>
-      <button type="button" aria-label={`More ${label}`} onClick={() => move(1)} className={button}>
+      <button type="button" aria-label={`Más ${label}`} onClick={() => move(1)} className={button}>
         <Icon name="plus" size={20} strokeWidth={3} />
       </button>
     </div>
