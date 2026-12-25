@@ -2,7 +2,7 @@
 
 import { Button, Icon } from "@/shared/ui";
 import { useWords } from "../application/use-english";
-import { DRILL_WORDS, practiceQueue, wordStatus } from "../domain/english";
+import { practiceQueue, wordStatus } from "../domain/english";
 
 interface WordDeckProps {
   onPlay: () => void;
@@ -54,7 +54,7 @@ export function WordDeck({ onPlay, onChoose, onAdd, onComplete }: WordDeckProps)
             Play
           </button>
           <button type="button" onClick={onChoose} className="min-h-12 cursor-pointer rounded-xl border-2 border-current text-[15px] font-bold">
-            Repeat {DRILL_WORDS}
+            Choose words
           </button>
         </div>
       </div>

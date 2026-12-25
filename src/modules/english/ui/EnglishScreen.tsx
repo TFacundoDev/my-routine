@@ -7,8 +7,8 @@ import { Button, Fab, PageHeader, ProgressRing, Sheet, TextField, useToast } fro
 import { useEnglishDay, useWordMutations, useWords } from "../application/use-english";
 import { wordStatus } from "../domain/english";
 import { ActivitiesPanel } from "./ActivitiesPanel";
+import { ChooseWords } from "./ChooseWords";
 import { CompleteWords } from "./CompleteWords";
-import { DrillSetup } from "./DrillSetup";
 import { WordDeck } from "./WordDeck";
 import { WordGame, type GameMode } from "./WordGame";
 import { WordsPanel } from "./WordsPanel";
@@ -38,11 +38,11 @@ export function EnglishScreen() {
       <Sheet open={sheet === "add"} onClose={close} title="New word">
         <AddWord onDone={close} />
       </Sheet>
-      <Sheet open={sheet === "choose"} onClose={close} title="A few words, many times">
-        <DrillSetup
-          onStart={(ids) => {
+      <Sheet open={sheet === "choose"} onClose={close} title="Choose words">
+        <ChooseWords
+          onStart={(ids, repeats) => {
             close();
-            setGame({ kind: "drill", ids });
+            setGame({ kind: "chosen", ids, repeats });
           }}
         />
       </Sheet>
