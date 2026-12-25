@@ -3,8 +3,9 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState, type ReactNode } from "react";
 import { env } from "@/shared/config/env";
+import { OfflineError, UnauthorizedError } from "@/shared/sync";
 import { Button } from "@/shared/ui";
-import { startSync, stopSync } from "../application/sync-session";
+import { signOut, startSync, stopSync } from "../application/sync-session";
 import { useSession } from "../application/use-session";
 import { LoginScreen } from "./LoginScreen";
 
@@ -17,23 +18,40 @@ export function AuthGate({ children }: { children: ReactNode }) {
   return <Gate>{children}</Gate>;
 }
 
-type Prep = { status: "preparing" } | { status: "ready" } | { status: "failed"; message: string };
-
 function Gate({ children }: { children: ReactNode }) {
   const session = useSession();
+  if (session.status === "loading") return <Splash text="Loading…" />;
+  if (session.status === "signedOut") return <LoginScreen />;
+  const userId = session.session.user.id;
+  // key: con otra cuenta se empieza de cero, sin mostrar la app hasta tener sus datos.
+  return (
+    <SyncedApp key={userId} userId={userId}>
+      {children}
+    </SyncedApp>
+  );
+}
+
+type Prep = { status: "preparing" } | { status: "ready" } | { status: "failed"; message: string };
+
+function describeFailure(error: unknown): string {
+  if (error instanceof UnauthorizedError) return "Your session has expired. Sign in again.";
+  if (error instanceof OfflineError) return "You need internet to sign in on this device for the first time.";
+  return "Your data couldn't be loaded. Try again in a moment.";
+}
+
+/** Prepara el dispositivo para la cuenta que entró, mantiene la sincronización andando y muestra la app. */
+function SyncedApp({ userId, children }: { userId: string; children: ReactNode }) {
   const queryClient = useQueryClient();
-  const userId = session.status === "signedIn" ? session.session.user.id : null;
   const [prep, setPrep] = useState<Prep>({ status: "preparing" });
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
-    if (!userId) return;
     let alive = true;
     startSync(userId, queryClient)
       .then(() => alive && setPrep({ status: "ready" }))
       .catch((error: unknown) => {
         console.warn("[sync] no se pudo preparar el dispositivo", error);
-        if (alive) setPrep({ status: "failed", message: "You need internet to sign in on this device for the first time." });
+        if (alive) setPrep({ status: "failed", message: describeFailure(error) });
       });
     return () => {
       alive = false;
@@ -41,8 +59,6 @@ function Gate({ children }: { children: ReactNode }) {
     };
   }, [userId, queryClient, attempt]);
 
-  if (session.status === "loading") return <Splash text="Loading…" />;
-  if (session.status === "signedOut") return <LoginScreen />;
   if (prep.status === "preparing") return <Splash text="Getting your data ready…" />;
   if (prep.status === "failed")
     return (
@@ -54,7 +70,10 @@ function Gate({ children }: { children: ReactNode }) {
             setAttempt((n) => n + 1);
           }}
         >
-          Reintentar
+          Try again
+        </Button>
+        <Button variant="ghost" onClick={() => void signOut(queryClient)}>
+          Sign out
         </Button>
       </Splash>
     );

@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { baseEntitySchema } from "../domain/entity";
+import { NATURAL_KEYS } from "../sync/natural-keys";
 import { getDb, TABLES, type StoredRecord, type TableName } from "./db";
 import { readMeta, writeMeta } from "./meta";
 
@@ -8,12 +9,12 @@ import { readMeta, writeMeta } from "./meta";
  * Cada tabla se exporta con la misma forma que tendrá en Postgres,
  * así este archivo también sirve para migrar los datos al backend (ver ADR 0002).
  */
-export const BACKUP_SCHEMA_VERSION = 1;
+const BACKUP_SCHEMA_VERSION = 1;
 const LAST_BACKUP_KEY = "lastBackupAt";
 
 const recordSchema = baseEntitySchema.loose();
 
-export const backupFileSchema = z.object({
+const backupFileSchema = z.object({
   app: z.literal("my-routine"),
   schemaVersion: z.number().int().positive(),
   exportedAt: z.iso.datetime(),
@@ -32,7 +33,7 @@ export async function createBackup(now: Date = new Date()): Promise<BackupFile> 
   return { app: "my-routine", schemaVersion: BACKUP_SCHEMA_VERSION, exportedAt: now.toISOString(), tables };
 }
 
-export function backupFileName(now: Date = new Date()): string {
+function backupFileName(now: Date = new Date()): string {
   const pad = (n: number) => String(n).padStart(2, "0");
   return `my-routine-${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}.json`;
 }
@@ -59,21 +60,52 @@ export class InvalidBackupError extends Error {
   }
 }
 
-/** Reemplaza todos los datos locales por los del respaldo, en una sola transacción. */
-export async function restoreBackup(raw: unknown): Promise<void> {
+/** Los datos de un registro, sin las fechas de modificación ni la marca de sincronización. */
+function contentOf(row: StoredRecord): string {
+  const { updatedAt: _at, fieldsUpdatedAt: _stamps, _dirty, ...content } = row;
+  return JSON.stringify(Object.entries(content).sort(([a], [b]) => a.localeCompare(b)));
+}
+
+/**
+ * Reemplaza todos los datos por los del respaldo, en una sola transacción.
+ *
+ * Con cuenta, el reemplazo tiene que llegar también a los otros dispositivos, donde gana lo más nuevo:
+ * - lo que cambia respecto de lo que hay se guarda con la fecha de ahora (con la del respaldo, el servidor
+ *   lo descartaría por viejo y cada dispositivo quedaría con datos distintos);
+ * - lo que no está en el respaldo queda como borrado, en vez de desaparecer solo de acá.
+ */
+export async function restoreBackup(raw: unknown, now: Date = new Date()): Promise<void> {
   const parsed = backupFileSchema.safeParse(raw);
   if (!parsed.success) throw new InvalidBackupError("This file isn't a valid My Routine backup.");
   if (parsed.data.schemaVersion > BACKUP_SCHEMA_VERSION) {
     throw new InvalidBackupError("This backup is from a newer version of the app.");
   }
   const db = getDb();
-  const tables = TABLES.map((name) => db.table_(name));
-  await db.transaction("rw", tables, async () => {
+  const at = now.toISOString();
+  await db.transaction("rw", TABLES.map((name) => db.table_(name)), async () => {
     for (const name of TABLES) {
       const table = db.table_(name);
+      const keyOf = NATURAL_KEYS[name] ?? ((r: StoredRecord) => r.id);
+      const current = await table.toArray();
+      const currentById = new Map(current.map((r) => [r.id, r]));
+      const currentKeys = new Set(current.map(keyOf));
+
+      const restored = ((parsed.data.tables[name] ?? []) as StoredRecord[]).map((row): StoredRecord => {
+        const existing = currentById.get(row.id);
+        if (existing && contentOf(existing) === contentOf(row)) return existing;
+        if (!existing && !currentKeys.has(keyOf(row))) return row;
+        // Sin las fechas por campo, todos los campos cuentan como modificados ahora.
+        const { fieldsUpdatedAt: _stamps, ...rest } = row;
+        return { ...rest, updatedAt: at } as StoredRecord;
+      });
+      const ids = new Set(restored.map((r) => r.id));
+      const keys = new Set(restored.map(keyOf));
+      const removed = current
+        .filter((r) => !ids.has(r.id) && !keys.has(keyOf(r)))
+        .map((r) => (r.deletedAt === null ? { ...r, deletedAt: at, updatedAt: at } : r));
+
       await table.clear();
-      const rows = parsed.data.tables[name];
-      if (rows?.length) await table.bulkPut(rows as StoredRecord[]);
+      await table.bulkPut([...restored, ...removed]);
     }
   });
 }

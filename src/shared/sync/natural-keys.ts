@@ -16,3 +16,40 @@ export const NATURAL_KEYS: Partial<Record<TableName, (r: StoredRecord) => string
   englishActivities: (r) => String(r.key),
   studyLogs: (r) => `${String(r.date)}|${String(r.target)}|${String(r.refId)}${typeof r.blockId === "string" && r.blockId ? `|${r.blockId}` : ""}`,
 };
+
+/**
+ * Los registros de una tabla ordenados por su clave natural, para buscar los que chocan sin releer la
+ * tabla entera por cada registro que llega (con miles de series de gym, la primera bajada tardaba minutos).
+ */
+export class NaturalKeyIndex {
+  private readonly rowsByKey = new Map<string, Map<string, StoredRecord>>();
+  private readonly keyById = new Map<string, string>();
+
+  constructor(
+    private readonly keyOf: (r: StoredRecord) => string,
+    rows: StoredRecord[],
+  ) {
+    for (const row of rows) this.set(row);
+  }
+
+  set(row: StoredRecord): void {
+    this.delete(row.id);
+    const key = this.keyOf(row);
+    this.keyById.set(row.id, key);
+    const rows = this.rowsByKey.get(key);
+    if (rows) rows.set(row.id, row);
+    else this.rowsByKey.set(key, new Map([[row.id, row]]));
+  }
+
+  delete(id: string): void {
+    const key = this.keyById.get(id);
+    if (key === undefined) return;
+    this.keyById.delete(id);
+    this.rowsByKey.get(key)?.delete(id);
+  }
+
+  /** Los otros registros con la misma clave que `record`. */
+  rivalsOf(record: StoredRecord): StoredRecord[] {
+    return [...(this.rowsByKey.get(this.keyOf(record))?.values() ?? [])].filter((r) => r.id !== record.id);
+  }
+}

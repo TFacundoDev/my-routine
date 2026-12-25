@@ -1,12 +1,16 @@
 import { TABLES, type AppDatabase, type StoredRecord, type TableName } from "../infrastructure/db";
 import { DIRTY, installDirtyTracking, isDirty, markRemote, withoutDirty } from "./dirty-tracking";
 import { MERGE_FIELDS, mergeFields } from "./field-merge";
-import { NATURAL_KEYS } from "./natural-keys";
+import { NATURAL_KEYS, NaturalKeyIndex } from "./natural-keys";
 import { OfflineError, UnauthorizedError, type SyncApi, type SyncChange } from "./sync-api";
 import { setSyncStatus } from "./sync-status";
 
 export const BATCH = 500;
+/** La API acepta envíos de hasta 2 MB: se deja margen para el resto del pedido. */
+const MAX_BATCH_BYTES = 1_500_000;
 const META = { cursor: "sync.cursor", userId: "sync.userId", ready: "sync.ready", tables: "sync.tables" } as const;
+const changeKey = (change: SyncChange) => `${change.type}:${change.record.id}`;
+const bytes = (value: unknown) => new TextEncoder().encode(JSON.stringify(value)).length;
 const isTable = (type: string): type is TableName => (TABLES as readonly string[]).includes(type);
 
 export interface SyncEngineOptions {
@@ -31,9 +35,10 @@ export class SyncEngine {
   private again = false;
   private timer: ReturnType<typeof setTimeout> | null = null;
   private stopped = false;
+  private readonly stopListening: () => void;
 
   constructor(private readonly options: SyncEngineOptions) {
-    installDirtyTracking(options.db, () => this.scheduleSoon());
+    this.stopListening = installDirtyTracking(options.db, () => this.scheduleSoon());
   }
 
   private get db() {
@@ -42,6 +47,7 @@ export class SyncEngine {
 
   stop(): void {
     this.stopped = true;
+    this.stopListening();
     if (this.timer) clearTimeout(this.timer);
   }
 
@@ -55,9 +61,10 @@ export class SyncEngine {
   /**
    * Primera vez de esta cuenta en este dispositivo:
    * - si la cuenta está vacía, se suben los datos que ya hay acá (por ejemplo, los de antes de tener cuenta);
-   * - si ya tiene datos, el dispositivo se queda con los de la cuenta.
+   * - si ya tiene datos, el dispositivo se queda con los de la cuenta. Recién se da por listo cuando bajaron
+   *   todos: si se corta en el medio, tira el error y la próxima vez empieza de nuevo.
    * Si en este dispositivo había otra cuenta, sus datos se borran antes.
-   * Devuelve si fue la primera vez (entonces conviene esperar a la primera sincronización).
+   * Devuelve si fue la primera vez.
    */
   async prepare(): Promise<boolean> {
     const { userId } = this.options;
@@ -69,6 +76,7 @@ export class SyncEngine {
     }
 
     const first = await this.options.api.pull(0, 1);
+    await this.writeMeta(META.userId, userId);
     if (first.changes.length === 0) {
       await this.db.transaction("rw", TABLES.map((t) => this.db.table_(t)), async () => {
         for (const name of TABLES) await this.db.table_(name).toCollection().modify({ [DIRTY]: 1 });
@@ -79,8 +87,8 @@ export class SyncEngine {
         for (const name of TABLES) await this.db.table_(name).clear();
       });
       await this.writeMeta(META.cursor, 0);
+      await this.pull();
     }
-    await this.writeMeta(META.userId, userId);
     await this.writeMeta(META.ready, true);
     await this.writeMeta(META.tables, [...TABLES]);
     return true;
@@ -98,7 +106,7 @@ export class SyncEngine {
     await this.writeMeta(META.tables, [...TABLES]);
   }
 
-  /** Sube y baja. Si se pide mientras ya está corriendo, se repite al terminar. */
+  /** Sube y baja. Nunca tira: si algo falla, queda en el estado que se muestra en pantalla. Si se pide mientras ya está corriendo, se repite al terminar. */
   syncNow(): Promise<void> {
     if (this.stopped) return Promise.resolve();
     if (this.running) {
@@ -125,7 +133,6 @@ export class SyncEngine {
       const pending = await this.countPending();
       if (error instanceof OfflineError) setSyncStatus({ phase: "offline", pending });
       else setSyncStatus({ phase: "error", pending, error: error instanceof UnauthorizedError ? "Your session has expired. Sign in again." : (error as Error).message });
-      if (error instanceof UnauthorizedError) throw error;
     }
   }
 
@@ -135,38 +142,50 @@ export class SyncEngine {
     return count;
   }
 
-  private async collectPending(): Promise<SyncChange[]> {
+  /** Lo próximo para subir, hasta el máximo de registros y de tamaño. `skip`: lo que la API ya rechazó recién. */
+  private async collectPending(skip: ReadonlySet<string>): Promise<SyncChange[]> {
     const changes: SyncChange[] = [];
+    let size = 0;
     for (const name of TABLES) {
+      const isNext = (row: StoredRecord) => isDirty(row) && !skip.has(changeKey({ type: name, record: row }));
+      const rows = await this.db.table_(name).filter(isNext).limit(BATCH - changes.length).toArray();
+      for (const row of rows) {
+        const change = { type: name, record: withoutDirty(row) };
+        size += bytes(change);
+        // Uno solo se manda aunque se pase: si no, quedaría trabado para siempre.
+        if (size > MAX_BATCH_BYTES && changes.length > 0) return changes;
+        changes.push(change);
+      }
       if (changes.length >= BATCH) break;
-      const rows = await this.db.table_(name).filter(isDirty).limit(BATCH - changes.length).toArray();
-      for (const row of rows) changes.push({ type: name, record: withoutDirty(row) });
     }
     return changes;
   }
 
   async push(): Promise<void> {
+    // Lo rechazado queda pendiente y se reintenta en la próxima sincronización (por ejemplo, cuando la
+    // API se actualice); en esta se saltea, para que no trabe al resto.
+    const rejected = new Set<string>();
     for (;;) {
-      const changes = await this.collectPending();
+      const changes = await this.collectPending(rejected);
       if (changes.length === 0) return;
       const results = await this.options.api.push(changes);
-      const rejected = results.filter((r) => r.status === "rejected");
-      if (rejected.length > 0) console.warn("[sync] cambios rechazados por la API", rejected);
+      // La API responde en el mismo orden en que se mandó.
+      const accepted = changes.filter((change, i) => {
+        const ok = results[i] !== undefined && results[i].status !== "rejected";
+        if (!ok) rejected.add(changeKey(change));
+        return ok;
+      });
+      if (accepted.length < changes.length) console.warn("[sync] cambios rechazados por la API", results.filter((r) => r.status === "rejected"));
       // Lo enviado deja de estar pendiente, salvo que se haya vuelto a modificar mientras tanto.
       // "stale" y "superseded" se resuelven al bajar: llega la versión que ganó.
-      // Lo rechazado queda pendiente: se reintenta (por ejemplo, cuando la API se actualice).
-      const rejectedIds = new Set(rejected.map((r) => `${r.type}:${r.id}`));
       await this.db.transaction("rw", TABLES.map((t) => this.db.table_(t)), async (tx) => {
         markRemote(tx);
-        for (const { type, record } of changes) {
-          if (rejectedIds.has(`${type}:${record.id}`)) continue;
+        for (const { type, record } of accepted) {
           const table = this.db.table_(type as TableName);
           const current = await table.get(record.id);
           if (current && current.updatedAt === record.updatedAt && isDirty(current)) await table.put(withoutDirty(current));
         }
       });
-      // Si todo el lote fue rechazado, se corta: se reintenta en la próxima sincronización.
-      if (changes.length < BATCH || rejected.length === changes.length) return;
     }
   }
 
@@ -178,9 +197,10 @@ export class SyncEngine {
       if (page.changes.length > 0) {
         await this.db.transaction("rw", TABLES.map((t) => this.db.table_(t)), async (tx) => {
           markRemote(tx);
+          const indexes = new Map<TableName, NaturalKeyIndex>();
           for (const change of page.changes) {
             if (!isTable(change.type)) continue;
-            if (await this.applyRemote(change.type, change.record)) changed = true;
+            if (await this.applyRemote(change.type, change.record, indexes)) changed = true;
           }
         });
       }
@@ -192,8 +212,13 @@ export class SyncEngine {
   }
 
   /** Aplica un registro del servidor. Devuelve si cambió algo en el dispositivo. */
-  private async applyRemote(type: TableName, record: StoredRecord): Promise<boolean> {
+  private async applyRemote(type: TableName, record: StoredRecord, indexes: Map<TableName, NaturalKeyIndex>): Promise<boolean> {
     const table = this.db.table_(type);
+    const index = await this.indexOf(type, indexes);
+    const save = async (row: StoredRecord) => {
+      await table.put(row);
+      index?.set(row);
+    };
     const fields = MERGE_FIELDS[type];
     const local = await table.get(record.id);
     if (local && !isDirty(local) && local.updatedAt === record.updatedAt) return false;
@@ -201,7 +226,7 @@ export class SyncEngine {
       // Hay cambios de acá sin subir: si la tabla se combina por campo, se juntan y quedan pendientes
       // (al subirlos, la API también combina). Si no, gana el más nuevo entero.
       if (fields && record.deletedAt === null && local.deletedAt === null) {
-        await table.put({ ...mergeFields(withoutDirty(local), record, fields), [DIRTY]: 1 });
+        await save({ ...mergeFields(withoutDirty(local), record, fields), [DIRTY]: 1 });
         return true;
       }
       if (local.updatedAt > record.updatedAt) return false;
@@ -209,31 +234,39 @@ export class SyncEngine {
 
     let incoming = record;
     let keepDirty = false;
-    const keyOf = NATURAL_KEYS[type];
+    const rivals = index?.rivalsOf(record) ?? [];
     // Un registro borrado no desplaza a nadie (si no, al bajar el duplicado que perdió se borraría el que
     // ganó). Si su clave choca con otro vivo de acá, solo se quita el borrado: no pueden convivir.
-    if (keyOf && record.deletedAt !== null) {
-      const key = keyOf(record);
-      if ((await table.toArray()).some((r) => r.id !== record.id && keyOf(r) === key)) {
-        await table.delete(record.id);
-        return local !== undefined;
-      }
+    if (record.deletedAt !== null && rivals.length > 0) {
+      await table.delete(record.id);
+      index?.delete(record.id);
+      return local !== undefined;
     }
-    if (keyOf && record.deletedAt === null) {
-      const key = keyOf(record);
-      const losers = (await table.toArray()).filter((r) => r.id !== record.id && keyOf(r) === key);
+    if (record.deletedAt === null && rivals.length > 0) {
       // Otro registro de acá con la misma clave (ej. el mismo día creado en este dispositivo): se borra,
       // pero si tenía cambios sin subir y la tabla se combina por campo, se pasan al que llegó.
-      if (fields && record.deletedAt === null) {
-        for (const loser of losers.filter((r) => isDirty(r) && r.deletedAt === null)) {
+      if (fields) {
+        for (const loser of rivals.filter((r) => isDirty(r) && r.deletedAt === null)) {
           incoming = { ...mergeFields(record, withoutDirty(loser), fields), id: record.id, createdAt: record.createdAt };
           keepDirty = true;
         }
       }
-      if (losers.length > 0) await table.bulkDelete(losers.map((r) => r.id));
+      await table.bulkDelete(rivals.map((r) => r.id));
+      for (const loser of rivals) index?.delete(loser.id);
     }
-    await table.put(keepDirty ? { ...incoming, [DIRTY]: 1 } : incoming);
+    await save(keepDirty ? { ...incoming, [DIRTY]: 1 } : incoming);
     return true;
+  }
+
+  /** El índice por clave natural de una tabla, armado una sola vez por página (null si no tiene clave). */
+  private async indexOf(type: TableName, indexes: Map<TableName, NaturalKeyIndex>): Promise<NaturalKeyIndex | null> {
+    const keyOf = NATURAL_KEYS[type];
+    if (!keyOf) return null;
+    const known = indexes.get(type);
+    if (known) return known;
+    const created = new NaturalKeyIndex(keyOf, await this.db.table_(type).toArray());
+    indexes.set(type, created);
+    return created;
   }
 
   private async readMeta<T>(key: string): Promise<T | undefined> {

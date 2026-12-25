@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from "react";
 
-export type SyncPhase = "idle" | "syncing" | "offline" | "error";
+type SyncPhase = "idle" | "syncing" | "offline" | "error";
 
 export interface SyncStatus {
   phase: SyncPhase;
@@ -18,7 +18,7 @@ export function setSyncStatus(patch: Partial<SyncStatus>): void {
   for (const l of listeners) l();
 }
 
-export function getSyncStatus(): SyncStatus {
+function getSyncStatus(): SyncStatus {
   return state;
 }
 

@@ -6,7 +6,7 @@
  * versión vieja) marca algo como hecho, no se pisan: queda el bloque agregado y lo marcado.
  * Debe coincidir con la API (`field-merge.ts`).
  */
-export type FieldStamps = Record<string, string>;
+type FieldStamps = Record<string, string>;
 
 interface Mergeable {
   updatedAt: string;
@@ -16,7 +16,7 @@ interface Mergeable {
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 
 /** Cuándo cambió un campo; en registros viejos sin marcas, la fecha del registro. */
-export function fieldTime(record: Mergeable, field: string): string {
+function fieldTime(record: Mergeable, field: string): string {
   return record.fieldsUpdatedAt?.[field] ?? record.updatedAt;
 }
 

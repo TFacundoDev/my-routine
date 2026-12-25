@@ -5,7 +5,7 @@ export interface SyncChange {
   record: StoredRecord;
 }
 
-export type PushStatus = "applied" | "unchanged" | "stale" | "superseded" | "rejected";
+type PushStatus = "applied" | "unchanged" | "stale" | "superseded" | "rejected";
 
 export interface PushResult {
   type: string;
@@ -32,6 +32,9 @@ export class OfflineError extends Error {}
 /** La sesión venció o no es válida. */
 export class UnauthorizedError extends Error {}
 
+/** Tiempo máximo por pedido. El servidor gratis se duerme y tarda hasta un minuto en despertar. */
+const TIMEOUT_MS = 90_000;
+
 export class HttpSyncApi implements SyncApi {
   constructor(
     private readonly baseUrl: string,
@@ -45,6 +48,8 @@ export class HttpSyncApi implements SyncApi {
     try {
       response = await fetch(`${this.baseUrl.replace(/\/$/, "")}${path}`, {
         ...init,
+        // Sin límite, un pedido colgado (red inestable) dejaba la sincronización frenada hasta reabrir la app.
+        signal: AbortSignal.timeout(TIMEOUT_MS),
         headers: { ...init.headers, Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
       });
     } catch {
