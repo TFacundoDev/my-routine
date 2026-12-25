@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { baseEntitySchema } from "@/shared/domain/entity";
+import { matches } from "@/shared/lib/text";
 
 export const topicSchema = baseEntitySchema.extend({
   name: z.string().min(1),
@@ -72,6 +73,8 @@ export const studyLogSchema = baseEntitySchema.extend({
   target: z.enum(["item", "project"]),
   /** Id del concepto o del proyecto. */
   refId: z.uuid(),
+  /** Solo en proyectos: qué idea se hizo. Sin ella, se avanzó en el proyecto en general. */
+  taskId: z.string().min(1).optional(),
   /** Bloque de Hoy donde se anotó (si el día tiene varios de aprendizaje). Sin bloque: el primero del día. */
   blockId: z.string().min(1).optional(),
 });
@@ -81,12 +84,43 @@ export type StudyLog = z.infer<typeof studyLogSchema>;
 export function describeStudyLog(log: StudyLog, data: { topics: Topic[]; items: TopicItem[]; projects: Project[] }): { title: string; context: string } | null {
   if (log.target === "project") {
     const project = data.projects.find((p) => p.id === log.refId);
-    return project ? { title: project.name, context: "Project" } : null;
+    if (!project) return null;
+    // Si la idea se borró después, queda al menos el proyecto.
+    const task = project.tasks.find((t) => t.id === log.taskId);
+    return task ? { title: task.text, context: `Project · ${project.name}` } : { title: project.name, context: "Project" };
   }
   const item = data.items.find((i) => i.id === log.refId);
   if (!item) return null;
   const topic = data.topics.find((t) => t.id === item.topicId);
   return { title: item.title, context: topic ? `Topic · ${topic.name}` : "Topic" };
+}
+
+/** Un resultado de buscar qué hiciste: un concepto, un proyecto o una idea. */
+export type StudyMatch = { kind: "item"; item: TopicItem; topic: Topic } | { kind: "project"; project: Project } | { kind: "idea"; project: Project; task: ProjectTask };
+
+/**
+ * Busca entre las ideas, los proyectos y los conceptos. El nombre de un tema trae todos sus conceptos.
+ * Las ideas ya hechas no aparecen, salvo las de `today` (las que se marcaron hoy).
+ */
+export function searchStudy(query: string, data: { topics: Topic[]; items: TopicItem[]; projects: Project[] }, today: ReadonlySet<string>): StudyMatch[] {
+  if (!query.trim()) return [];
+  const ideas = data.projects.flatMap((project) =>
+    openIdeas(project, today)
+      .filter((task) => matches(task.text, query))
+      .map((task): StudyMatch => ({ kind: "idea", project, task })),
+  );
+  const projects = data.projects.filter((p) => matches(p.name, query)).map((project): StudyMatch => ({ kind: "project", project }));
+  const concepts = data.topics.flatMap((topic) =>
+    sortItems(data.items.filter((i) => i.topicId === topic.id))
+      .filter((item) => matches(topic.name, query) || matches(item.title, query))
+      .map((item): StudyMatch => ({ kind: "item", item, topic })),
+  );
+  return [...ideas, ...projects, ...concepts];
+}
+
+/** Ideas de un proyecto que se pueden marcar hoy: las pendientes y las que ya marcaste hoy. */
+export function openIdeas(project: Project, today: ReadonlySet<string>): ProjectTask[] {
+  return project.tasks.filter((t) => !t.done || today.has(t.id));
 }
 
 /** Última vez que viste cada concepto antes de `today` (id → fecha). */
@@ -116,14 +150,6 @@ export function topicProgress(items: TopicItem[]): { learned: number; total: num
 /** Temas de una categoría (null = sin categoría), en su orden. */
 export function topicsIn(topics: Topic[], categoryId: string | null): Topic[] {
   return topics.filter((t) => t.categoryId === categoryId).sort((a, b) => a.position - b.position);
-}
-
-/**
- * Temas con algún concepto en curso, primero; cada uno con esos conceptos.
- * Sirve para los atajos de Hoy.
- */
-export function inProgress(topics: Topic[], items: TopicItem[]): Array<{ topic: Topic; items: TopicItem[] }> {
-  return topics.map((topic) => ({ topic, items: items.filter((i) => i.topicId === topic.id && i.status === 1) })).filter((g) => g.items.length > 0);
 }
 
 /**

@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { cn } from "@/shared/lib/cn";
-import { Button, Icon, Sheet, type IconName } from "@/shared/ui";
+import { HeroInput, Icon, Sheet, SheetActions, type IconName } from "@/shared/ui";
 import { dictionaryUrl, type Word } from "../domain/english";
 
 interface WordSheetProps {
@@ -40,16 +40,7 @@ function WordForm({ word, onSave, onDelete }: { word: Word; onSave: (word: Word)
       }}
     >
       <div className="overflow-hidden rounded-3xl bg-bg">
-        <label className="flex cursor-text items-center gap-2 bg-accent px-5 py-6 text-bg">
-          <input
-            aria-label="Word"
-            value={text}
-            onChange={(e) => setText(e.target.value)}
-            autoCapitalize="none"
-            className="min-w-0 flex-1 bg-transparent font-display !text-[30px] leading-tight font-bold focus:outline-none"
-          />
-          <Icon name="edit" size={20} className="flex-none opacity-80" />
-        </label>
+        <HeroInput label="Word" value={text} onChange={setText} tone="accent" className="px-5 py-6" />
         <div className="flex flex-col gap-4 p-4">
           <div className="flex flex-col gap-1.5">
             <div className="flex items-center justify-between gap-2">
@@ -90,20 +81,7 @@ function WordForm({ word, onSave, onDelete }: { word: Word; onSave: (word: Word)
         <StatusButton icon="check" label="Learned" active={learned} activeClass="border-ok bg-ok-soft text-ok-ink" onClick={() => setLearned(true)} />
       </div>
 
-      <div className="flex gap-2">
-        <button
-          type="button"
-          aria-label="Delete word"
-          title="Delete word"
-          onClick={() => onDelete(word)}
-          className="flex size-13 flex-none cursor-pointer items-center justify-center rounded-xl bg-danger-soft text-danger-ink transition-transform active:scale-90"
-        >
-          <Icon name="trash" size={20} />
-        </button>
-        <Button type="submit" variant="primary" size="lg" className="flex-1" disabled={!valid}>
-          Save
-        </Button>
-      </div>
+      <SheetActions disabled={!valid} onDelete={() => onDelete(word)} deleteLabel="Delete word" />
     </form>
   );
 }

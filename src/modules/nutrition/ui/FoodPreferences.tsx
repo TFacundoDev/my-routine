@@ -5,16 +5,16 @@ import { cn } from "@/shared/lib/cn";
 import { Icon } from "@/shared/ui";
 import { FOODS } from "../domain/meals";
 
-/** Sección de Ajustes: los alimentos que comés. Los desmarcados no aparecen en las opciones de comida. */
+/** Sección de Ajustes: los alimentos que comés. Los apagados no aparecen en las opciones de comida. */
 export function FoodPreferences() {
   const { data: settings } = useSettings();
   const update = useUpdateSettings();
   if (!settings) return null;
 
   return (
-    <div className="flex flex-col gap-2">
-      <p className="text-[13px] text-muted">Uncheck what you don&apos;t eat.</p>
-      <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3">
+    <div className="flex flex-col gap-3">
+      <p className="text-[15px] text-muted">Tap what you don&apos;t eat to turn it off.</p>
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
         {FOODS.map((food) => {
           const eats = !settings.hiddenFoods.includes(food.key);
           return (
@@ -30,14 +30,14 @@ export function FoodPreferences() {
                 }))
               }
               className={cn(
-                "flex min-h-12 cursor-pointer items-center gap-2.5 rounded-xl border px-3 text-left text-sm transition-colors",
-                eats ? "border-line bg-surface text-ink hover:bg-surface-muted" : "border-dashed border-line bg-transparent text-muted line-through",
+                "flex min-h-14 cursor-pointer items-center justify-between gap-2 rounded-2xl px-4 text-left text-[15px] font-semibold transition-[background-color,transform] active:scale-[0.97]",
+                eats ? "bg-food-soft text-food-ink" : "bg-surface text-muted line-through",
               )}
             >
-              <span aria-hidden="true" className={cn("flex size-5 flex-none items-center justify-center rounded-md border-2", eats ? "border-ok bg-ok text-white" : "border-line")}>
-                {eats && <Icon name="check" size={13} strokeWidth={3} />}
-              </span>
               {food.label}
+              <span aria-hidden="true" className={cn("flex size-6 flex-none items-center justify-center rounded-full", eats ? "bg-food text-bg" : "border-2 border-line")}>
+                {eats && <Icon name="check" size={14} strokeWidth={3} />}
+              </span>
             </button>
           );
         })}

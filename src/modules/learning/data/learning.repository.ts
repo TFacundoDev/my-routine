@@ -10,6 +10,12 @@ export interface LearningSnapshot {
 
 export type RestorableKind = "topic" | "item" | "inbox" | "project" | "category" | "note";
 
+/** Dónde se anotó algo del día (el bloque) y, si es de un proyecto, qué idea se hizo. */
+export interface StudyRef {
+  blockId?: string | undefined;
+  taskId?: string | undefined;
+}
+
 export interface LearningRepository {
   load(): Promise<LearningSnapshot>;
   addTopic(name: string, categoryId?: string | null): Promise<Topic>;
@@ -37,7 +43,7 @@ export interface LearningRepository {
   /** Lo que se hizo de aprendizaje en un día. */
   studyDay(date: string): Promise<StudyLog[]>;
   /** Anota o desanota algo hecho en el día (si ya estaba, lo quita). */
-  toggleStudy(date: string, target: StudyLog["target"], refId: string, blockId?: string): Promise<void>;
+  toggleStudy(date: string, target: StudyLog["target"], refId: string, ref?: StudyRef): Promise<void>;
   /** Notas libres de lo aprendido en un día. */
   notesOn(date: string): Promise<LearningNote[]>;
   /** Notas de un rango de fechas (para el calendario). */

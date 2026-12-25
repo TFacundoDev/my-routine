@@ -104,3 +104,13 @@ export function minutesOfDay(now: Date): number {
 export function formatClock(now: Date): string {
   return `${now.getHours()}:${pad(now.getMinutes())}`;
 }
+
+/** Una fecha cercana (la próxima semana) se destaca. */
+export const isSoon = (days: number): boolean => days <= 7;
+
+/** "Hoy", "Mañana" o "en N días". */
+export function describeDaysLeft(days: number): string {
+  if (days === 0) return "Today";
+  if (days === 1) return "Tomorrow";
+  return `in ${days} days`;
+}

@@ -1,110 +1,107 @@
 "use client";
 
-import { daysBetween } from "@/shared/lib/dates";
+import { useState } from "react";
 import { useToday } from "@/shared/hooks/use-today";
-import { cn } from "@/shared/lib/cn";
-import { FieldGroup, Icon, useConfirm } from "@/shared/ui";
+import { DashedButton, HeroInput, Sheet, SheetActions } from "@/shared/ui";
 import { useSettings, useUpdateSettings } from "../../application/use-settings";
 import { padTime, unpadTime, type Milestone } from "../../domain/settings";
+import { MilestoneRow } from "../MilestoneRow";
 
-const inputClass = "h-11 rounded-xl border border-line bg-surface px-2 text-sm text-ink";
+/** Una fecha abierta para editar; `index` null = nueva. */
+interface Editing {
+  index: number | null;
+  milestone: Milestone;
+}
 
-const describeDays = (days: number) => (days === 0 ? "today" : days === 1 ? "tomorrow" : `in ${days} days`);
-
-/** Entregas, finales y otras fechas que aparecen en Hoy, ordenadas; las que ya pasaron, aparte. */
+/** Entregas, finales y otras fechas que aparecen en Hoy, ordenadas. Tocar una la edita; las que ya pasaron, aparte. */
 export function CalendarSection() {
-  const confirm = useConfirm();
   const { data: settings } = useSettings();
   const update = useUpdateSettings();
   const today = useToday();
+  const [editing, setEditing] = useState<Editing | null>(null);
+  const [showPast, setShowPast] = useState(false);
   if (!settings) return null;
 
   const { milestones } = settings.calendar;
-  const writeMilestones = (next: Milestone[]) => update.mutate((s) => ({ ...s, calendar: { ...s.calendar, milestones: next } }));
-  const indexed = milestones.map((m, index) => ({ ...m, index })).sort((a, b) => a.date.localeCompare(b.date) || (a.time ? padTime(a.time) : "99").localeCompare(b.time ? padTime(b.time) : "99"));
-  const upcoming = indexed.filter((m) => m.date >= today);
-  const past = indexed.filter((m) => m.date < today);
+  const write = (next: Milestone[]) => {
+    update.mutate((s) => ({ ...s, calendar: { ...s.calendar, milestones: next } }));
+    setEditing(null);
+  };
+  const sorted = milestones
+    .map((milestone, index) => ({ milestone, index }))
+    .sort((a, b) => a.milestone.date.localeCompare(b.milestone.date) || padTime(a.milestone.time ?? "99:00").localeCompare(padTime(b.milestone.time ?? "99:00")));
+  const upcoming = sorted.filter((m) => m.milestone.date >= today);
+  const past = sorted.filter((m) => m.milestone.date < today).reverse();
 
-  const row = (m: Milestone & { index: number }, isPast: boolean) => (
-    <li key={`${m.date}-${m.index}`} className={cn("flex flex-col gap-1", isPast && "opacity-60")}>
-      {/* Celular: el nombre arriba a lo ancho y la fecha y hora abajo. Compu: todo en una fila. */}
-      <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,104px)_44px] gap-1.5 sm:grid-cols-[136px_104px_minmax(0,1fr)_44px]">
-        <input
-          aria-label="What happens that day"
-          defaultValue={m.label}
-          onBlur={(e) => {
-            const label = e.target.value.trim();
-            if (label && label !== m.label) writeMilestones(milestones.map((x, j) => (j === m.index ? { ...x, label } : x)));
-            else e.target.value = m.label;
-          }}
-          className={`${inputClass} col-span-3 min-w-0 sm:order-3 sm:col-span-1`}
-        />
-        <input
-          type="date"
-          aria-label={`Date of ${m.label}`}
-          defaultValue={m.date}
-          onBlur={(e) => e.target.value && e.target.value !== m.date && writeMilestones(milestones.map((x, j) => (j === m.index ? { ...x, date: e.target.value } : x)))}
-          className={`${inputClass} min-w-0 sm:order-1`}
-        />
-        <input
-          type="time"
-          aria-label={`Time of ${m.label} (optional)`}
-          defaultValue={m.time ? padTime(m.time) : ""}
-          onBlur={(e) => {
-            const time = e.target.value ? unpadTime(e.target.value) : undefined;
-            if (time === m.time) return;
-            writeMilestones(
-              milestones.map((x, j) => {
-                if (j !== m.index) return x;
-                const { time: _old, ...rest } = x;
-                return time ? { ...rest, time } : rest;
-              }),
-            );
-          }}
-          className={`${inputClass} min-w-0 sm:order-2`}
-        />
-        <button
-          type="button"
-          aria-label={`Remove ${m.label}`}
-          onClick={async () => {
-            if (await confirm({ title: `Remove “${m.label}”?`, confirmLabel: "Remove" })) writeMilestones(milestones.filter((_, j) => j !== m.index));
-          }}
-          className="flex size-11 cursor-pointer items-center justify-center rounded-xl border border-line text-muted hover:bg-surface-muted sm:order-4"
-        >
-          <Icon name="close" size={16} />
-        </button>
-      </div>
-      {!isPast && (
-        <span className="pl-1 text-xs font-semibold text-muted">
-          {describeDays(daysBetween(today, m.date))}
-          {!m.time && " · time is optional"}
-        </span>
-      )}
-    </li>
+  const list = (items: typeof sorted, label: string) => (
+    <ul aria-label={label} className="flex flex-col divide-y divide-line-soft rounded-3xl bg-surface px-4">
+      {items.map((m) => (
+        <li key={`${m.milestone.date}-${m.index}`}>
+          <button type="button" aria-haspopup="dialog" onClick={() => setEditing(m)} className="flex min-h-16 w-full cursor-pointer items-center py-2.5">
+            <MilestoneRow milestone={m.milestone} today={today} />
+          </button>
+        </li>
+      ))}
+    </ul>
   );
 
   return (
-    <div className="flex flex-col gap-5">
-      <FieldGroup title="Upcoming">
-        {upcoming.length === 0 ? (
-          <p className="text-sm text-muted">No upcoming dates.</p>
-        ) : (
-          <ul className="flex flex-col gap-4 sm:gap-2.5">{upcoming.map((m) => row(m, false))}</ul>
-        )}
-        <button
-          type="button"
-          onClick={() => writeMilestones([...milestones, { date: today, label: "New date" }])}
-          className="flex min-h-11 cursor-pointer items-center justify-center gap-1.5 rounded-xl border-2 border-dashed border-line text-sm font-semibold text-muted hover:bg-surface-muted"
-        >
-          <Icon name="plus" size={16} />
-          Add a date
-        </button>
-      </FieldGroup>
+    <div className="flex flex-col gap-3">
+      {upcoming.length > 0 && list(upcoming, "Upcoming dates")}
+      <DashedButton tone="accent" onClick={() => setEditing({ index: null, milestone: { date: today, label: "" } })}>
+        Add a date
+      </DashedButton>
       {past.length > 0 && (
-        <FieldGroup title="Past dates">
-          <ul className="flex flex-col gap-4 sm:gap-2.5">{past.map((m) => row(m, true))}</ul>
-        </FieldGroup>
+        <button type="button" aria-expanded={showPast} onClick={() => setShowPast((s) => !s)} className="min-h-11 cursor-pointer self-start px-2 text-sm font-semibold text-muted">
+          {showPast ? "Hide past dates" : `${past.length} past ${past.length === 1 ? "date" : "dates"}`}
+        </button>
       )}
+      {showPast && past.length > 0 && list(past, "Past dates")}
+
+      <Sheet open={editing !== null} onClose={() => setEditing(null)} title={editing?.index === null ? "New date" : "Edit date"} focusField={editing?.index === null}>
+        {editing && (
+          <MilestoneForm
+            key={editing.index ?? "new"}
+            initial={editing.milestone}
+            isNew={editing.index === null}
+            onSave={(next) => write(editing.index === null ? [...milestones, next] : milestones.map((m, i) => (i === editing.index ? next : m)))}
+            onDelete={() => write(milestones.filter((_, i) => i !== editing.index))}
+          />
+        )}
+      </Sheet>
     </div>
+  );
+}
+
+const inputClass = "h-14 w-full min-w-0 rounded-2xl bg-bg px-4 text-base font-semibold text-ink";
+
+function MilestoneForm({ initial, isNew, onSave, onDelete }: { initial: Milestone; isNew: boolean; onSave: (milestone: Milestone) => void; onDelete: () => void }) {
+  const [label, setLabel] = useState(initial.label);
+  const [date, setDate] = useState(initial.date);
+  const [time, setTime] = useState(initial.time ? padTime(initial.time) : "");
+  const valid = label.trim() !== "" && date !== "";
+  return (
+    <form
+      className="flex flex-col gap-4"
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (valid) onSave({ date, label: label.trim(), ...(time && { time: unpadTime(time) }) });
+      }}
+    >
+      <HeroInput label="What is it" placeholder="What is it?" tone="accent" value={label} onChange={setLabel} />
+      <div className="grid grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] gap-2">
+        <label className="flex min-w-0 flex-col gap-1.5 text-[15px] font-semibold">
+          Day
+          <input type="date" value={date} onChange={(e) => setDate(e.target.value)} className={inputClass} />
+        </label>
+        <label className="flex min-w-0 flex-col gap-1.5 text-[15px] font-semibold">
+          <span>
+            Time <span className="font-normal text-muted">(optional)</span>
+          </span>
+          <input type="time" aria-label="Time" value={time} onChange={(e) => setTime(e.target.value)} className={inputClass} />
+        </label>
+      </div>
+      <SheetActions saveLabel={isNew ? "Add" : "Save"} disabled={!valid} onDelete={isNew ? undefined : onDelete} deleteLabel="Delete date" />
+    </form>
   );
 }

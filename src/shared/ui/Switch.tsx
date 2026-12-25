@@ -8,10 +8,10 @@ export function Switch({ checked, onChange, label, hint }: { checked: boolean; o
       role="switch"
       aria-checked={checked}
       onClick={() => onChange(!checked)}
-      className="flex min-h-12 w-full cursor-pointer items-center justify-between gap-3 rounded-xl border border-line bg-surface px-3 text-left"
+      className="flex min-h-15 w-full cursor-pointer items-center justify-between gap-3 rounded-2xl bg-surface px-4 text-left"
     >
       <span className="flex flex-col gap-0.5">
-        <span className="text-sm font-medium">{label}</span>
+        <span className="text-[15px] font-semibold">{label}</span>
         {hint && <span className="text-[13px] text-muted">{hint}</span>}
       </span>
       <span aria-hidden="true" className={cn("flex h-7 w-12 flex-none items-center rounded-full p-0.5 transition-colors", checked ? "bg-accent" : "bg-line")}>

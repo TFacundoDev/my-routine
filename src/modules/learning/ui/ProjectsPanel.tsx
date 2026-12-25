@@ -5,11 +5,14 @@ import { Button, Icon, Sheet, TextField } from "@/shared/ui";
 import { useLearningActions } from "../application/use-learning";
 import type { Project } from "../domain/learning";
 import { ProjectCard } from "./ProjectCard";
+import { ProjectsEditor } from "./ProjectsEditor";
 
 /** Tus proyectos como bloques que se despliegan (uno a la vez), y la ventana para sumar uno. Lo usan Proyectos y la guía de primer uso. */
 export function ProjectsPanel({ projects, adding, onAdding }: { projects: Project[]; adding: boolean; onAdding: (adding: boolean) => void }) {
   const actions = useLearningActions();
   const [open, setOpen] = useState<string | null>(null);
+  const [editing, setEditing] = useState(false);
+  if (editing && projects.length > 0) return <ProjectsEditor projects={projects} onDone={() => setEditing(false)} />;
   return (
     <>
       {projects.length === 0 ? (
@@ -21,11 +24,21 @@ export function ProjectsPanel({ projects, adding, onAdding }: { projects: Projec
           </Button>
         </section>
       ) : (
-        <ul className="grid items-start gap-3 lg:grid-cols-2">
-          {projects.map((p) => (
-            <ProjectCard key={p.id} project={p} expanded={open === p.id} onToggle={() => setOpen(open === p.id ? null : p.id)} />
-          ))}
-        </ul>
+        <div className="flex flex-col gap-1">
+          <ul className="grid items-start gap-2 lg:grid-cols-2">
+            {projects.map((p) => (
+              <ProjectCard key={p.id} project={p} expanded={open === p.id} onToggle={() => setOpen(open === p.id ? null : p.id)} />
+            ))}
+          </ul>
+          <button
+            type="button"
+            onClick={() => setEditing(true)}
+            className="flex min-h-11 cursor-pointer items-center gap-2 self-start px-2 text-sm font-semibold text-muted hover:text-ink"
+          >
+            <Icon name="edit" size={16} />
+            Edit projects
+          </button>
+        </div>
       )}
       <Sheet open={adding} onClose={() => onAdding(false)} title="New project">
         <NewProject

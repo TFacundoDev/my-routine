@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { blocksForDate, resolveEnds, useSettings } from "@/modules/settings";
+import { MEAL_ICONS, blocksForDate, resolveEnds, useSettings } from "@/modules/settings";
 import { cn } from "@/shared/lib/cn";
 import { minutesOfDay, timeToMinutes, todayKey } from "@/shared/lib/dates";
 import { useIsDesktop } from "@/shared/hooks/use-media-query";
@@ -9,7 +9,6 @@ import { useNow } from "@/shared/hooks/use-now";
 import { Icon, MasterDetail, MasterItem, PageHeader, TONES } from "@/shared/ui";
 import { useMealChoices } from "../application/use-meals";
 import { choiceName, choiceProtein, currentMeal, findMeal, mealInSchedule, hasChoice, MEALS, proteinForDay, type Meal } from "../domain/meals";
-import { MEAL_ICONS } from "./meal-icons";
 import { MealOptions, MealPicker } from "./MealPicker";
 
 export function NutritionScreen() {

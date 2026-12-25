@@ -1,6 +1,5 @@
 "use client";
 
-import { useEffect } from "react";
 import { useEnglishDay } from "@/modules/english";
 import { useWorkoutProgress } from "@/modules/gym";
 import { useStudyDoneBlocks } from "@/modules/learning";
@@ -9,7 +8,7 @@ import { useSettings, type BlockKind, type Settings } from "@/modules/settings";
 import { minutesOfDay, todayKey } from "@/shared/lib/dates";
 import { activeBlocks, buildDayPlan, currentBlockId, isBlockDone, scheduleForDate, type BlockProgress, type DaySchedule, type PlannedBlock } from "../domain/day";
 import type { DayLog } from "../domain/day-log";
-import { useDayLog, useUpdateDay } from "./use-day";
+import { useDayLog } from "./use-day";
 
 export interface DayPlan {
   settings: Settings;
@@ -22,6 +21,8 @@ export interface DayPlan {
   /** Cuántos de los que cuentan están hechos. */
   done: number;
   total: number;
+  /** Kilómetros corridos hoy (0 si no se marcó el bloque de correr). */
+  ranKm: number;
   /** El bloque de esta hora (null si no hay ninguno). */
   current: PlannedBlock | null;
   /** Primer bloque de aprendizaje: se queda con lo anotado sin bloque. */
@@ -40,7 +41,6 @@ export function useDayPlan(now: Date): DayPlan | undefined {
   const date = todayKey(now);
   const { data: settings } = useSettings();
   const { data: log } = useDayLog(date);
-  const updateDay = useUpdateDay(date);
   const workout = useWorkoutProgress(date);
   const english = useEnglishDay(date, settings?.goals.englishMinutes ?? 60);
   const { data: mealChoices } = useMealChoices(date);
@@ -77,16 +77,6 @@ export function useDayPlan(now: Date): DayPlan | undefined {
   const ranKm = counted.some((b) => b.kind === "run" && isDone(b)) ? (log?.runKm ?? settings?.goals.runKm ?? 0) : 0;
   const currentId = currentBlockId(counted, minutesOfDay(now));
 
-  // Guarda el resumen del día para que Progreso no tenga que recalcularlo.
-  const summaryKey = `${done}/${total}/${ranKm}`;
-  useEffect(() => {
-    if (!log || blocks.length === 0) return;
-    const s = log.summary;
-    if (s && s.done === done && s.total === total && s.ranKm === ranKm) return;
-    updateDay.mutate((l) => ({ ...l, summary: { done, total, ranKm } }));
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- se sincroniza solo cuando cambia el resumen
-  }, [summaryKey, log?.id]);
-
   // Se espera a todo: si no, un día ya completo parecería completarse al abrir.
   if (!settings || !log || !schedule || !mealChoices || !studyDone || !english) return undefined;
   return {
@@ -97,6 +87,7 @@ export function useDayPlan(now: Date): DayPlan | undefined {
     counted,
     done,
     total,
+    ranKm,
     current: counted.find((b) => b.id === currentId) ?? null,
     firstStudyId: studyIds[0] ?? null,
     isDone,

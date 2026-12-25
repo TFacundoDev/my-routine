@@ -57,9 +57,7 @@ export function LegacyInbox({ inbox, topics }: { inbox: InboxItem[]; topics: Top
         title={moving ? `Move “${moving.title}” to…` : ""}
         open={moving !== null}
         onClose={() => setMoving(null)}
-        options={
-          moving ? [...topics.map((t) => ({ label: t.name, onSelect: () => assign(moving, t) })), { label: "Make it a new topic", onSelect: () => makeTopic(moving) }] : []
-        }
+        options={moving ? [...topics.map((t) => ({ label: t.name, onSelect: () => assign(moving, t) })), { label: "Make it a new topic", onSelect: () => makeTopic(moving) }] : []}
       />
     </section>
   );

@@ -30,9 +30,8 @@ test("las categorías arrancan plegadas y el buscador llega directo al concepto"
 test("en Hoy se distingue lo aprendido, lo que está en curso y lo ya visto", async ({ page, start }) => {
   await start(learning());
   const dialog = await openBlock(page, "Programar");
-  await dialog.getByRole("button", { name: "Choose another concept from my topics" }).click();
-  await dialog.getByRole("button", { name: /^Backend/ }).click();
-  await dialog.getByRole("button", { name: /^Docker/ }).click();
+  await dialog.getByRole("button", { name: "Topics" }).click();
+  await dialog.getByRole("button", { name: "Docker" }).click();
   await expect(dialog.getByRole("button", { name: "Imágenes Learned" })).toBeVisible();
   await expect(dialog.getByRole("button", { name: "Volúmenes In progress" })).toBeVisible();
   await expect(dialog.getByRole("button", { name: /^Redes Seen .*Dec 18/ })).toBeVisible();
@@ -40,6 +39,46 @@ test("en Hoy se distingue lo aprendido, lo que está en curso y lo ya visto", as
   await dialog.getByRole("button", { name: "Compose" }).click();
   await dialog.getByRole("button", { name: "I've learned it" }).click();
   await expect(dialog.getByRole("button", { name: "Compose Learned" })).toHaveAttribute("aria-pressed", "true");
+});
+
+test("en Hoy se marcan varias ideas de un proyecto y quedan hechas también ahí", async ({ page, start }) => {
+  const seed = learning();
+  const idea = (id: string, text: string) => ({ id, text, done: false });
+  await start({ ...seed, projects: [entity({ name: "Mi Rutina", position: 0, tasks: [idea("a", "Modo oscuro"), idea("b", "Arreglar el login"), idea("c", "Logo")] })] });
+  const dialog = await openBlock(page, "Programar");
+  // Los proyectos no aparecen hasta pedirlos.
+  await expect(dialog.getByRole("button", { name: "Mi Rutina" })).toHaveCount(0);
+  await dialog.getByRole("button", { name: "Projects" }).click();
+  await dialog.getByRole("button", { name: "Mi Rutina" }).click();
+  await dialog.getByRole("button", { name: "Modo oscuro", exact: true }).click();
+  await dialog.getByRole("button", { name: "Arreglar el login", exact: true }).click();
+  await dialog.getByLabel("Something else you did in Mi Rutina").fill("Publicar la app");
+  await dialog.getByRole("button", { name: "Add to Mi Rutina" }).click();
+  await expect(dialog.getByRole("button", { name: "Mi Rutina 3 today" })).toBeVisible();
+
+  // Sacarla de lo hecho la vuelve a dejar pendiente.
+  const today = dialog.getByRole("region", { name: "What you did today" });
+  await today.getByRole("button", { name: "Remove Modo oscuro from today" }).click();
+  await expect(today.getByText("Modo oscuro")).toHaveCount(0);
+
+  await page.goto("/aprendizaje/proyectos");
+  await page.getByRole("button", { name: "Mi Rutina 2 ideas to do" }).click();
+  await expect(page.getByRole("checkbox", { name: "Modo oscuro: pending" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "2 done" })).toBeVisible();
+});
+
+test("en Hoy un solo campo busca lo que hiciste o lo anota", async ({ page, start }) => {
+  await start(learning());
+  const dialog = await openBlock(page, "Programar");
+  const field = dialog.getByLabel("What did you do today?");
+  await field.fill("volu");
+  await dialog.getByRole("button", { name: /^Volúmenes/ }).click();
+  const today = dialog.getByRole("region", { name: "What you did today" });
+  await expect(today.getByText("Volúmenes")).toBeVisible();
+  await field.fill("Leí sobre índices");
+  await page.keyboard.press("Enter");
+  await expect(today.getByText("Leí sobre índices")).toBeVisible();
+  await expect(field).toHaveValue("");
 });
 
 test("anotar una idea desde Hoy aparece en el proyecto", async ({ page, start }) => {
@@ -105,4 +144,19 @@ test("los proyectos arrancan cerrados y al tocarlos se despliegan sus ideas", as
   await page.getByLabel("Name").fill("Juntada");
   await page.getByRole("button", { name: "Add", exact: true }).click();
   await expect(page.getByLabel("New idea for Juntada")).toBeVisible();
+});
+
+test("los proyectos se renombran y se borran desde Edit projects", async ({ page, start }) => {
+  await start(learning());
+  await page.goto("/aprendizaje/proyectos");
+  await page.getByRole("button", { name: /^Mi Rutina/ }).click();
+  // Al abrir un proyecto no aparecen botones de más.
+  await expect(page.getByRole("button", { name: /^(Options for|Delete) / })).toHaveCount(0);
+  await page.getByRole("button", { name: "Edit projects" }).click();
+  await page.getByRole("button", { name: /^Project name: Mi Rutina/ }).click();
+  await page.getByLabel("Project name").fill("My Routine");
+  await page.keyboard.press("Enter");
+  await page.getByRole("button", { name: "Delete My Routine" }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Delete" }).click();
+  await expect(page.getByText("What are you working on?")).toBeVisible();
 });

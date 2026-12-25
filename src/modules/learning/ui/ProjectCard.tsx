@@ -3,11 +3,10 @@
 import { useState } from "react";
 import { newId } from "@/shared/lib/id";
 import { cn } from "@/shared/lib/cn";
-import { Icon, useConfirm, useToast } from "@/shared/ui";
+import { Icon, useToast } from "@/shared/ui";
 import { useLearningActions } from "../application/use-learning";
 import type { Project, ProjectTask } from "../domain/learning";
 import { InlineText } from "./InlineText";
-import { OptionsSheet } from "./OptionsSheet";
 
 interface ProjectCardProps {
   project: Project;
@@ -19,9 +18,6 @@ interface ProjectCardProps {
 export function ProjectCard({ project, expanded, onToggle }: ProjectCardProps) {
   const actions = useLearningActions();
   const toast = useToast();
-  const confirm = useConfirm();
-  const [menu, setMenu] = useState(false);
-  const [renaming, setRenaming] = useState(false);
   const [showDone, setShowDone] = useState(false);
   const [text, setText] = useState("");
   const pending = project.tasks.filter((t) => !t.done);
@@ -34,12 +30,6 @@ export function ProjectCard({ project, expanded, onToggle }: ProjectCardProps) {
     change((tasks) => tasks.filter((t) => t.id !== task.id));
     // Deshacer la vuelve a poner en su lugar.
     toast.showUndo(`“${task.text}” deleted`, () => change((tasks) => [...tasks.slice(0, index), task, ...tasks.slice(index)]));
-  };
-  const removeProject = async () => {
-    if (!(await confirm({ title: `Delete “${project.name}”?`, message: project.tasks.length > 0 ? "Its ideas will be deleted too." : "It has no ideas.", confirmLabel: "Delete" })))
-      return;
-    actions.deleteProject.mutate(project.id);
-    toast.showUndo(`“${project.name}” deleted`, () => actions.restore.mutate({ kind: "project", id: project.id }));
   };
 
   const row = (task: ProjectTask) => (
@@ -66,44 +56,19 @@ export function ProjectCard({ project, expanded, onToggle }: ProjectCardProps) {
     </li>
   );
   return (
-    <li className="flex flex-col rounded-3xl bg-surface">
-      <div className="flex items-center">
-        {renaming ? (
-          <div className="flex min-w-0 flex-1 py-2.5 pl-2">
-            <InlineText
-              value={project.name}
-              label="Project name"
-              startEditing
-              onEditingChange={(e) => !e && setRenaming(false)}
-              onSave={(name) => actions.saveProject.mutate({ ...project, name })}
-            />
-          </div>
-        ) : (
-          <h2 className="min-w-0 flex-1">
-            <button type="button" aria-expanded={expanded} onClick={onToggle} className="flex min-h-16 w-full cursor-pointer items-center gap-3 rounded-3xl py-3 pl-4 text-left">
-              <span className="min-w-0 flex-1 truncate font-display text-xl font-bold">{project.name}</span>
-              {pending.length > 0 && (
-                <span className="flex h-7 min-w-7 flex-none items-center justify-center rounded-full bg-learn-soft px-2 text-sm font-bold text-learn-ink tabular-nums">
-                  {pending.length}
-                  <span className="sr-only"> {pending.length === 1 ? "idea" : "ideas"} to do</span>
-                </span>
-              )}
-              <Icon name={expanded ? "chevronUp" : "chevronDown"} size={20} className={cn("flex-none text-muted", !expanded && "mr-4")} />
-            </button>
-          </h2>
-        )}
-        {expanded && (
-          <button
-            type="button"
-            aria-label={`Options for ${project.name}`}
-            onClick={() => setMenu(true)}
-            className="mr-1 flex size-11 flex-none cursor-pointer items-center justify-center rounded-xl text-muted hover:text-ink"
-          >
-            <Icon name="more" size={18} />
-          </button>
-        )}
-      </div>
-
+    <li className="flex flex-col rounded-2xl bg-surface">
+      <h2>
+        <button type="button" aria-expanded={expanded} onClick={onToggle} className="flex min-h-12 w-full cursor-pointer items-center gap-2.5 rounded-2xl px-4 py-2 text-left">
+          <span className={cn("min-w-0 flex-1 truncate text-base", expanded ? "font-bold" : "font-semibold")}>{project.name}</span>
+          {pending.length > 0 && (
+            <span className="flex-none text-sm font-semibold text-learn tabular-nums">
+              {pending.length}
+              <span className="sr-only"> {pending.length === 1 ? "idea" : "ideas"} to do</span>
+            </span>
+          )}
+          <Icon name={expanded ? "chevronUp" : "chevronDown"} size={18} className="flex-none text-muted" />
+        </button>
+      </h2>
       {expanded && (
         <div className="flex animate-[fade-in_160ms_ease-out] flex-col px-2 pb-2">
           <ul className="flex flex-col">{pending.map(row)}</ul>
@@ -146,16 +111,6 @@ export function ProjectCard({ project, expanded, onToggle }: ProjectCardProps) {
           {showDone && <ul className="flex flex-col">{done.map(row)}</ul>}
         </div>
       )}
-
-      <OptionsSheet
-        title={project.name}
-        open={menu}
-        onClose={() => setMenu(false)}
-        options={[
-          { label: "Rename", onSelect: () => setRenaming(true) },
-          { label: "Delete project", danger: true, onSelect: () => void removeProject() },
-        ]}
-      />
     </li>
   );
 }

@@ -1,8 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { Icon } from "@/shared/ui";
-import { formatKg } from "../domain/workout";
+import { cn } from "../lib/cn";
+import { Icon } from "./Icon";
 
 interface StepperProps {
   /** Unidad que se ve debajo del número. */
@@ -11,7 +11,15 @@ interface StepperProps {
   name: string;
   value: number | null;
   step: number;
+  min?: number;
+  max?: number;
   onChange: (value: number | null) => void;
+  format?: (value: number) => string;
+  /** Cómo se leen los botones − y +. */
+  less?: string;
+  more?: string;
+  /** Fondo, según dónde va: sobre una tarjeta de color o sobre una ventana. */
+  className?: string;
 }
 
 const parse = (raw: string): number | null => {
@@ -20,17 +28,18 @@ const parse = (raw: string): number | null => {
 };
 
 /** Un número con − y +, que también se puede escribir. */
-export function Stepper({ label, name, value, step, onChange }: StepperProps) {
+export function Stepper({ label, name, value, step, min = 0, max = Infinity, onChange, format = String, less = "Less", more = "More", className = "bg-bg" }: StepperProps) {
   // Mientras se escribe se guarda el texto tal cual ("2," todavía no es un número).
   const [draft, setDraft] = useState<string | null>(null);
+  const clamp = (next: number) => Math.min(max, Math.max(min, Math.round(next * 100) / 100));
   const move = (direction: 1 | -1) => {
     setDraft(null);
-    onChange(Math.max(0, (value ?? 0) + direction * step));
+    onChange(clamp((value ?? 0) + direction * step));
   };
-  const button = "flex h-full w-10 flex-none cursor-pointer items-center justify-center transition-transform active:scale-75";
+  const button = "flex h-full w-10 flex-none cursor-pointer items-center justify-center transition-transform active:scale-75 disabled:cursor-default disabled:opacity-30";
   return (
-    <div className="flex h-18 items-center rounded-2xl bg-bg/20">
-      <button type="button" aria-label={`Menos ${label}`} onClick={() => move(-1)} className={button}>
+    <div className={cn("flex h-18 items-center rounded-2xl", className)}>
+      <button type="button" aria-label={`${less} ${label}`} disabled={value !== null && value <= min} onClick={() => move(-1)} className={button}>
         <Icon name="minus" size={20} strokeWidth={3} />
       </button>
       <label className="flex min-w-0 flex-1 flex-col items-center">
@@ -38,11 +47,14 @@ export function Stepper({ label, name, value, step, onChange }: StepperProps) {
           aria-label={name}
           inputMode="decimal"
           placeholder="–"
-          value={draft ?? (value === null ? "" : formatKg(value))}
+          value={draft ?? (value === null ? "" : format(value))}
           onFocus={(e) => e.currentTarget.select()}
           onChange={(e) => setDraft(e.target.value)}
           onBlur={() => {
-            if (draft !== null) onChange(parse(draft));
+            if (draft !== null) {
+              const next = parse(draft);
+              onChange(next === null ? null : clamp(next));
+            }
             setDraft(null);
           }}
           className="w-full min-w-0 bg-transparent text-center font-display !text-[26px] leading-none font-bold outline-none placeholder:text-current/60"
@@ -51,7 +63,7 @@ export function Stepper({ label, name, value, step, onChange }: StepperProps) {
           {label}
         </span>
       </label>
-      <button type="button" aria-label={`Más ${label}`} onClick={() => move(1)} className={button}>
+      <button type="button" aria-label={`${more} ${label}`} disabled={value !== null && value >= max} onClick={() => move(1)} className={button}>
         <Icon name="plus" size={20} strokeWidth={3} />
       </button>
     </div>

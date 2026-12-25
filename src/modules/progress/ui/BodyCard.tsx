@@ -1,15 +1,14 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { useSettings, useUpdateSettings, type BodyProfile } from "@/modules/settings";
-import { addDays } from "@/shared/lib/dates";
 import { cn } from "@/shared/lib/cn";
-import { Button, ChipGroup, useToast } from "@/shared/ui";
+import { addDays } from "@/shared/lib/dates";
+import { Button, ChipGroup, Icon, IconTile, Sheet, SheetActions, Stepper, useToast } from "@/shared/ui";
 import { useBodyWeights, useLatestBodyWeight, useSaveBodyWeight } from "../application/use-week";
-import { ACTIVITY_LABELS, ageFrom, bmi, bmiCategory, dailyTargets, GOAL_LABELS } from "../domain/body";
+import { ACTIVITY_LABELS, bmi, bmiCategory, dailyTargets, GOAL_LABELS } from "../domain/body";
 import { formatNumber, weightStatus } from "../domain/progress";
-
-const inputClass = "h-11 w-full rounded-xl border border-line bg-surface px-3 text-sm";
+import { Trend } from "./Trend";
 
 interface BodyCardProps {
   /** Semana elegida en Progreso: el peso que se ve y se anota es el de esa semana. */
@@ -26,202 +25,179 @@ export function BodyCard({ weekStart, isCurrent }: BodyCardProps) {
   const lastFour = useMemo(() => [-3, -2, -1, 0].map((n) => addDays(weekStart, n * 7)), [weekStart]);
   const { data: weights } = useBodyWeights(lastFour);
   const saveWeight = useSaveBodyWeight();
-  const profile = settings?.profile ?? null;
-  const [editing, setEditing] = useState(false);
-  const [weighing, setWeighing] = useState(false);
+  const [sheet, setSheet] = useState<"weight" | "profile" | null>(null);
 
   if (!settings) return null;
+  const profile = settings.profile ?? null;
   const kg = latest?.kg ?? null;
   const weekWeight = weights?.at(-1) ?? null;
-  const status = weights ? weightStatus(weights, profile?.goal ?? "gain") : null;
+  const status = weights && weekWeight !== null ? weightStatus(weights, profile?.goal ?? "gain") : null;
   const targets = profile && kg !== null ? dailyTargets(profile, kg) : null;
   const proteinGoal = settings.goals.proteinGrams;
 
   return (
-    <section className="flex flex-col gap-3 rounded-2xl bg-surface p-4" aria-label="Your body">
-      {/* Peso de la semana: grande, con lo que significa el cambio y un botón para anotarlo. */}
-      <div className="flex flex-col gap-2">
-        <div className="flex items-end justify-between gap-3">
-          <div className="flex flex-col gap-0.5">
-            <span className="text-[13px] text-muted">Your weight {isCurrent ? "this week" : "that week"}</span>
-            <span className="font-display text-[28px] leading-tight font-bold">
-              {weekWeight === null ? <span className="text-muted">–</span> : `${formatNumber(weekWeight)} kg`}
-            </span>
-          </div>
-          {!weighing && (
-            <Button variant={weekWeight === null ? "primary" : "secondary"} onClick={() => setWeighing(true)}>
-              {weekWeight === null ? "Log weight" : "Change"}
-            </Button>
-          )}
-        </div>
-        {weighing && (
-          <WeightForm
-            initial={weekWeight}
-            onCancel={() => setWeighing(false)}
-            onSave={(value) => {
-              saveWeight.mutate({ weekStart, kg: value });
-              setWeighing(false);
-            }}
-          />
-        )}
-        {status && weekWeight !== null && (
-          <p className={cn("rounded-xl p-3 text-[13px]", status.tone === "good" ? "bg-ok-soft text-ok-ink" : status.tone === "warn" ? "bg-warn-soft text-warn-ink" : "bg-bg")}>
-            <span className="font-semibold">{status.title}.</span> {status.text}
-          </p>
-        )}
-        {weekWeight === null && !weighing && <p className="text-[13px] text-muted">Once a week, on the same day, before breakfast.</p>}
-      </div>
-
-      <div className="flex flex-col gap-2 border-t border-line-soft pt-3">
-        <div className="flex items-start justify-between gap-2">
-          <div className="flex flex-col gap-0.5">
-            <h3 className="text-[15px] font-semibold">What you need each day</h3>
-            <p className="text-[13px] text-muted">Calories and protein for your body and your goal.</p>
-          </div>
-          {profile && !editing && (
-            <Button variant="link" className="whitespace-nowrap" onClick={() => setEditing(true)}>
-              My details
-            </Button>
-          )}
-        </div>
-
-        {!profile && !editing ? (
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-bg p-3">
-            <span className="text-[13px]">Fill in your height, age and goal just once.</span>
-            <Button variant="primary" onClick={() => setEditing(true)}>
-              Fill in my details
-            </Button>
-          </div>
-        ) : !profile || editing ? (
-          <ProfileForm
-            initial={profile}
-            onSave={(next) => {
-              update.mutate((s) => ({ ...s, profile: next }));
-              setEditing(false);
-            }}
-            onCancel={() => setEditing(false)}
-          />
-        ) : kg === null ? (
-          <p className="rounded-xl bg-bg p-3 text-[13px]">Log your weight above to calculate it.</p>
-        ) : (
-          targets && (
-            <>
-              <div className="grid grid-cols-2 gap-2">
-                <Stat value={`${targets.calories.toLocaleString("en-US")}`} unit="kcal" label="calories a day" />
-                <Stat value={`${targets.protein}`} unit="g" label="protein a day" />
-              </div>
-              <p className="text-[13px] text-muted">
-                Your body burns about {targets.restingCalories.toLocaleString("en-US")} kcal at rest and about {targets.dayCalories.toLocaleString("en-US")} kcal with your activity.
-                {profile.goal === "gain" && " To build muscle, we add about 300."}
-                {profile.goal === "lose" && " To lose fat, we take off about 400."}
-              </p>
-              {targets.protein !== proteinGoal && (
-                <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-bg p-3">
-                  <span className="text-[13px]">Your protein goal in Food is {proteinGoal} g.</span>
-                  <Button
-                    variant="accent"
-                    onClick={() => {
-                      update.mutate((s) => ({ ...s, goals: { ...s.goals, proteinGrams: targets.protein } }));
-                      toast.showUndo(`Protein goal: ${targets.protein} g`, () => update.mutate((s) => ({ ...s, goals: { ...s.goals, proteinGrams: proteinGoal } })));
-                    }}
-                  >
-                    Use {targets.protein} g
-                  </Button>
-                </div>
-              )}
-              <div className="flex items-baseline justify-between gap-2 border-t border-line-soft pt-2.5">
-                <span className="text-sm">
-                  <span className="font-semibold">BMI {formatNumber(bmi(kg, profile.heightCm))}</span>
-                  <span className="text-muted"> · {bmiCategory(bmi(kg, profile.heightCm))}</span>
-                </span>
-                <span className="text-xs text-muted">
-                  {formatNumber(kg)} kg · {profile.heightCm} cm · {ageFrom(profile.birthYear)} years
-                </span>
-              </div>
-              <p className="-mt-1.5 text-xs text-muted">These are estimates to guide you. BMI can&apos;t tell muscle from fat.</p>
-            </>
-          )
+    <section className="flex flex-col gap-4 rounded-3xl bg-surface p-5" aria-label="Your body">
+      <div className="flex items-center gap-3">
+        <IconTile icon="user" tone="accent" />
+        <h2 className="min-w-0 flex-1 font-display text-xl font-bold">Your body</h2>
+        {profile && (
+          <button
+            type="button"
+            aria-label="Edit my details"
+            title="Edit my details"
+            onClick={() => setSheet("profile")}
+            className="flex size-11 flex-none cursor-pointer items-center justify-center rounded-full bg-bg text-muted transition-transform active:scale-90"
+          >
+            <Icon name="edit" size={18} />
+          </button>
         )}
       </div>
+
+      <button
+        type="button"
+        onClick={() => setSheet("weight")}
+        aria-label={weekWeight === null ? "Log your weight" : `Weight: ${formatNumber(weekWeight)} kg. Change it`}
+        className="flex min-h-20 cursor-pointer items-center gap-4 rounded-2xl bg-bg p-4 text-left transition-transform active:scale-[0.98]"
+      >
+        <span className="flex min-w-0 flex-1 flex-col">
+          <span className={cn("font-display text-[32px] leading-tight font-bold", weekWeight === null && "text-accent")}>
+            {weekWeight === null ? "Log weight" : `${formatNumber(weekWeight)} kg`}
+          </span>
+          <span className="text-[13px] text-muted">{isCurrent ? "This week" : "That week"}</span>
+        </span>
+        {weights && <Trend values={weights} tone="accent" className="h-12" />}
+      </button>
+      {status && (
+        <p className={cn("rounded-2xl p-3.5 text-sm", status.tone === "good" ? "bg-ok-soft text-ok-ink" : status.tone === "warn" ? "bg-warn-soft text-warn-ink" : "bg-bg")}>
+          <span className="font-bold">{status.title}.</span> {status.text}
+        </p>
+      )}
+
+      {!profile ? (
+        <button
+          type="button"
+          onClick={() => setSheet("profile")}
+          className="flex min-h-15 cursor-pointer items-center gap-3 rounded-2xl border-2 border-dashed border-food p-3 text-left text-[15px] font-semibold text-food transition-transform active:scale-[0.98]"
+        >
+          <Icon name="food" size={22} className="flex-none" />
+          Find out how much to eat each day
+        </button>
+      ) : (
+        targets &&
+        kg !== null && (
+          <div className="flex flex-col gap-2">
+            <h3 className="text-[15px] font-semibold">What to eat each day</h3>
+            <div className="grid grid-cols-2 gap-2">
+              <Target value={targets.calories.toLocaleString("en-US")} unit="kcal" label="calories" />
+              <Target value={`${targets.protein}`} unit="g" label="protein" />
+            </div>
+            {targets.protein !== proteinGoal && (
+              <Button
+                onClick={() => {
+                  update.mutate((s) => ({ ...s, goals: { ...s.goals, proteinGrams: targets.protein } }));
+                  toast.showUndo(`Protein goal: ${targets.protein} g`, () => update.mutate((s) => ({ ...s, goals: { ...s.goals, proteinGrams: proteinGoal } })));
+                }}
+              >
+                Use {targets.protein} g as my goal (now {proteinGoal} g)
+              </Button>
+            )}
+            <p className="text-[13px] text-muted">
+              An estimate for your goal: {GOAL_LABELS[profile.goal].toLowerCase()}. BMI {formatNumber(bmi(kg, profile.heightCm))},{" "}
+              {bmiCategory(bmi(kg, profile.heightCm)).toLowerCase()}.
+            </p>
+          </div>
+        )
+      )}
+
+      <Sheet open={sheet === "weight"} onClose={() => setSheet(null)} title="Your weight" focusField={false}>
+        <WeightForm
+          key={weekStart}
+          initial={weekWeight ?? kg ?? 70}
+          onSave={(value) => {
+            saveWeight.mutate({ weekStart, kg: value });
+            setSheet(null);
+          }}
+        />
+      </Sheet>
+      <Sheet open={sheet === "profile"} onClose={() => setSheet(null)} title="My details" focusField={false}>
+        <ProfileForm
+          initial={profile}
+          onSave={(next) => {
+            update.mutate((s) => ({ ...s, profile: next }));
+            setSheet(null);
+          }}
+        />
+      </Sheet>
     </section>
   );
 }
 
-/** Anotar el peso de la semana: entre 30 y 250 kg, con coma o punto. */
-function WeightForm({ initial, onSave, onCancel }: { initial: number | null; onSave: (kg: number) => void; onCancel: () => void }) {
-  const [value, setValue] = useState(initial === null ? "" : formatNumber(initial));
-  const kg = Number(value.replace(",", "."));
-  const valid = value.trim() !== "" && kg >= 30 && kg <= 250;
+function Target({ value, unit, label }: { value: string; unit: string; label: string }) {
   return (
-    <form
-      className="flex gap-2"
-      onSubmit={(e) => {
-        e.preventDefault();
-        if (valid) onSave(Math.round(kg * 10) / 10);
-      }}
-    >
-      <label className="sr-only" htmlFor="body-weight">
-        Your weight in kg
-      </label>
-      <input
-        id="body-weight"
-        autoFocus
-        inputMode="decimal"
-        placeholder="kg"
-        value={value}
-        onChange={(e) => setValue(e.target.value)}
-        className="h-11 min-w-0 flex-1 rounded-xl border border-line bg-surface px-3 font-display text-lg font-bold"
-      />
-      <Button type="submit" variant="primary" disabled={!valid}>
-        Save
-      </Button>
-      <Button onClick={onCancel}>Cancel</Button>
-    </form>
-  );
-}
-
-function Stat({ value, unit, label }: { value: string; unit: string; label: string }) {
-  return (
-    <div className="flex flex-col gap-0.5 rounded-xl bg-bg p-3">
-      <span className="font-display text-[26px] font-bold leading-tight">
-        {value} <span className="text-[15px] font-medium text-muted">{unit}</span>
+    <div className="flex flex-col rounded-2xl bg-food-soft p-3.5 text-food-ink">
+      <span className="font-display text-2xl leading-tight font-bold">
+        {value} <span className="text-[15px] font-semibold">{unit}</span>
       </span>
-      <span className="text-[13px] text-muted">{label}</span>
+      <span className="text-[13px]">{label}</span>
     </div>
   );
 }
 
-function ProfileForm({ initial, onSave, onCancel }: { initial: BodyProfile | null; onSave: (profile: BodyProfile) => void; onCancel?: () => void }) {
-  const [height, setHeight] = useState(initial ? String(initial.heightCm) : "");
-  const [birthYear, setBirthYear] = useState(initial ? String(initial.birthYear) : "");
+/** Anotar el peso de la semana: arranca en el último, así casi siempre alcanza con − y +. */
+function WeightForm({ initial, onSave }: { initial: number; onSave: (kg: number) => void }) {
+  const [kg, setKg] = useState<number | null>(initial);
+  return (
+    <form
+      className="flex flex-col gap-4"
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (kg !== null) onSave(Math.round(kg * 10) / 10);
+      }}
+    >
+      <Stepper label="kg" name="Your weight in kg" value={kg} step={0.1} min={30} max={250} format={formatNumber} onChange={setKg} />
+      <p className="text-[13px] text-muted">Once a week, on the same day, before breakfast.</p>
+      <SheetActions disabled={kg === null} />
+    </form>
+  );
+}
+
+const ACTIVITIES = (Object.keys(ACTIVITY_LABELS) as Array<BodyProfile["activity"]>).map((value) => {
+  const [label = "", hint = ""] = ACTIVITY_LABELS[value].split(": ");
+  return { value, label, hint };
+});
+
+function ProfileForm({ initial, onSave }: { initial: BodyProfile | null; onSave: (profile: BodyProfile) => void }) {
+  const [height, setHeight] = useState<number | null>(initial?.heightCm ?? 170);
+  const [birthYear, setBirthYear] = useState<number | null>(initial?.birthYear ?? 2000);
   const [sex, setSex] = useState<BodyProfile["sex"]>(initial?.sex ?? "male");
   const [activity, setActivity] = useState<BodyProfile["activity"]>(initial?.activity ?? "moderate");
   const [goal, setGoal] = useState<BodyProfile["goal"]>(initial?.goal ?? "gain");
-
-  const heightCm = Number(height);
-  const year = Number(birthYear);
-  const valid = Number.isInteger(heightCm) && heightCm >= 120 && heightCm <= 230 && Number.isInteger(year) && year >= 1930 && year <= 2015;
+  const valid = height !== null && birthYear !== null;
 
   return (
     <form
-      className="flex flex-col gap-3 lg:grid lg:grid-cols-2 lg:gap-x-6"
+      className="flex flex-col gap-4"
       onSubmit={(e) => {
         e.preventDefault();
-        if (valid) onSave({ heightCm, birthYear: year, sex, activity, goal });
+        if (valid) onSave({ heightCm: Math.round(height), birthYear: Math.round(birthYear), sex, activity, goal });
       }}
     >
       <div className="grid grid-cols-2 gap-2">
-        <label className="flex flex-col gap-1 text-[13px] text-muted">
-          Height (cm)
-          <input value={height} onChange={(e) => setHeight(e.target.value)} inputMode="numeric" placeholder="175" className={inputClass} />
-        </label>
-        <label className="flex flex-col gap-1 text-[13px] text-muted">
-          Year of birth
-          <input value={birthYear} onChange={(e) => setBirthYear(e.target.value)} inputMode="numeric" placeholder="2005" className={inputClass} />
-        </label>
+        <Stepper label="cm tall" name="Height in cm" value={height} step={1} min={120} max={230} onChange={setHeight} />
+        <Stepper label="birth year" name="Year of birth" value={birthYear} step={1} min={1930} max={2015} onChange={setBirthYear} />
       </div>
-      <div className="flex flex-col gap-1">
-        <span className="text-[13px] text-muted">Sex</span>
+      <Field title="Goal">
+        <ChipGroup
+          label="Goal"
+          value={goal}
+          onChange={setGoal}
+          options={(Object.keys(GOAL_LABELS) as Array<BodyProfile["goal"]>).map((g) => ({ value: g, label: GOAL_LABELS[g] }))}
+        />
+      </Field>
+      <Field title="Activity" hint={ACTIVITIES.find((a) => a.value === activity)?.hint}>
+        <ChipGroup label="Activity" compact value={activity} onChange={setActivity} options={ACTIVITIES} />
+      </Field>
+      <Field title="Sex">
         <ChipGroup
           label="Sex"
           value={sex}
@@ -231,32 +207,18 @@ function ProfileForm({ initial, onSave, onCancel }: { initial: BodyProfile | nul
             { value: "female", label: "Female" },
           ]}
         />
-      </div>
-      <label className="flex flex-col gap-1 text-[13px] text-muted">
-        How active you are
-        <select value={activity} onChange={(e) => setActivity(e.target.value as BodyProfile["activity"])} className={inputClass}>
-          {(Object.keys(ACTIVITY_LABELS) as Array<BodyProfile["activity"]>).map((a) => (
-            <option key={a} value={a}>
-              {ACTIVITY_LABELS[a]}
-            </option>
-          ))}
-        </select>
-      </label>
-      <div className="flex flex-col gap-1">
-        <span className="text-[13px] text-muted">Goal</span>
-        <ChipGroup
-          label="Goal"
-          value={goal}
-          onChange={setGoal}
-          options={(Object.keys(GOAL_LABELS) as Array<BodyProfile["goal"]>).map((g) => ({ value: g, label: GOAL_LABELS[g] }))}
-        />
-      </div>
-      <div className="flex gap-2 lg:col-span-2 lg:justify-end">
-        <Button type="submit" variant="primary" disabled={!valid} className="flex-1 lg:flex-none lg:px-8">
-          Calculate
-        </Button>
-        {onCancel && <Button onClick={onCancel}>Cancel</Button>}
-      </div>
+      </Field>
+      <SheetActions disabled={!valid} />
     </form>
+  );
+}
+
+function Field({ title, hint, children }: { title: string; hint?: string | undefined; children: ReactNode }) {
+  return (
+    <div className="flex flex-col gap-1.5">
+      <span className="text-[15px] font-semibold">{title}</span>
+      {children}
+      {hint && <span className="text-[13px] text-muted first-letter:uppercase">{hint}</span>}
+    </div>
   );
 }

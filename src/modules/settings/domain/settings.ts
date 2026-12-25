@@ -15,13 +15,13 @@ export const mealSlotSchema = z.enum(["breakfast", "lunch", "snack", "dinner", "
 export type MealSlot = z.infer<typeof mealSlotSchema>;
 
 /** Acciones que puede tener un bloque (las mismas en tu horario y en lo que agregás a un día). */
-export const BLOCK_ACTIONS: Array<{ value: BlockKind; label: string; short: string; hint: string }> = [
-  { value: "generic", label: "None", short: "", hint: "Just a reminder: you check it off yourself." },
-  { value: "gym", label: "Gym", short: "Gym", hint: "Shows today's workout and completes when you finish the exercises." },
-  { value: "english", label: "English", short: "English", hint: "Shows your English activities and completes when you reach the daily minutes." },
-  { value: "meal", label: "Meal", short: "Meal", hint: "Lets you choose what to eat, and completes when you do." },
-  { value: "run", label: "Run", short: "Run", hint: "Asks how many km you ran when you check it off." },
-  { value: "study", label: "Learning", short: "Learning", hint: "Lets you log what you did: a concept or a project. Completes when you log it." },
+export const BLOCK_ACTIONS: Array<{ value: BlockKind; label: string; hint: string }> = [
+  { value: "generic", label: "None", hint: "Just a reminder: you check it off yourself." },
+  { value: "gym", label: "Gym", hint: "Shows today's workout and completes when you finish the exercises." },
+  { value: "english", label: "English", hint: "Shows your English activities and completes when you reach the daily minutes." },
+  { value: "meal", label: "Meal", hint: "Lets you choose what to eat, and completes when you do." },
+  { value: "run", label: "Run", hint: "Asks how many km you ran when you check it off." },
+  { value: "study", label: "Learning", hint: "Lets you log what you did: a concept or a project. Completes when you log it." },
 ];
 
 export const MEAL_SLOTS: Array<{ value: MealSlot; label: string }> = [

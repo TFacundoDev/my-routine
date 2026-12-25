@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
+import { useEffect, useSyncExternalStore, type ReactNode } from "react";
 import { useIsDesktop } from "@/shared/hooks/use-media-query";
 import { cn } from "@/shared/lib/cn";
-import { Disclosure, Icon, MasterDetail, MasterItem, PageHeader, TONES, type IconName, type Tone } from "@/shared/ui";
+import { Icon, IconTile, MasterDetail, MasterItem, PageHeader, TONES, type IconName, type Tone } from "@/shared/ui";
 import { AppearanceSection } from "./sections/AppearanceSection";
 import { CalendarSection } from "./sections/CalendarSection";
 import { DataSection } from "./sections/DataSection";
@@ -13,18 +13,9 @@ import { ScheduleSection } from "./sections/ScheduleSection";
 export interface SettingsSectionDef {
   id: string;
   title: string;
-  description: string;
   icon: IconName;
   tone: Tone;
   content: ReactNode;
-}
-
-function SectionIcon({ icon, tone }: Pick<SettingsSectionDef, "icon" | "tone">) {
-  return (
-    <span className={cn("flex size-10 flex-none items-center justify-center rounded-xl", TONES[tone].soft)}>
-      <Icon name={icon} size={20} />
-    </span>
-  );
 }
 
 interface SettingsScreenProps {
@@ -48,82 +39,81 @@ const useHashSection = () =>
     () => null,
   );
 
+/** Abrir una sección (null = volver a la lista). Queda en la dirección, así el botón de volver del celular también funciona. */
+const goTo = (id: string | null) => {
+  window.location.hash = id ?? "";
+};
+
+/** Ajustes: un mosaico con las secciones, cada una de su color. Tocar una la abre; en la compu quedan al costado. */
 export function SettingsScreen({ extraSections = [] }: SettingsScreenProps) {
   const requested = useHashSection();
-  // Sin tocar nada todavía (undefined), manda la sección pedida en la dirección.
-  const [choice, setChoice] = useState<string | null | undefined>(undefined);
-  const open = choice === undefined ? requested : choice;
   const isDesktop = useIsDesktop();
-  const selected = open ?? "schedule";
+  const sections: SettingsSectionDef[] = [
+    { id: "schedule", title: "My schedule", icon: "today", tone: "accent", content: <ScheduleSection /> },
+    { id: "calendar", title: "Dates", icon: "calendar", tone: "ok", content: <CalendarSection /> },
+    { id: "goals", title: "Goals", icon: "target", tone: "gym", content: <GoalsSection /> },
+    ...extraSections,
+    { id: "appearance", title: "Appearance", icon: "moon", tone: "learn", content: <AppearanceSection /> },
+    { id: "data", title: "Backup", icon: "folder", tone: "neutral", content: <DataSection /> },
+  ];
+  const section = sections.find((s) => s.id === requested) ?? null;
 
-  // Un enlace como /ajustes#account abre directamente esa sección y la muestra.
+  // Cada sección se empieza a leer desde arriba.
   useEffect(() => {
-    if (requested) document.getElementById(`settings-${requested}`)?.scrollIntoView({ block: "start" });
+    window.scrollTo({ top: 0 });
   }, [requested]);
 
-  const sections: SettingsSectionDef[] = [
-    { id: "schedule", title: "My schedule", description: "Stages and daily blocks", icon: "today", tone: "accent", content: <ScheduleSection /> },
-    { id: "calendar", title: "Dates", description: "Important dates and days left", icon: "calendar", tone: "ok", content: <CalendarSection /> },
-    ...extraSections,
-    { id: "goals", title: "Goals", description: "Protein, minutes, rest", icon: "target", tone: "gym", content: <GoalsSection /> },
-    { id: "appearance", title: "Appearance", description: "Light, dark or automatic", icon: "moon", tone: "learn", content: <AppearanceSection /> },
-    { id: "data", title: "My data", description: "Backup and reminder", icon: "folder", tone: "ok", content: <DataSection /> },
-  ];
-
-  return (
-    <div className="flex flex-col gap-2 pb-28 lg:pb-12">
-      <PageHeader title="Settings" back={{ href: "/hoy", label: "Today" }} />
-      {isDesktop ? (
-        // Compu: las secciones como menú a la izquierda y la elegida ocupando el resto.
+  if (isDesktop) {
+    const current = section ?? sections[0]!;
+    return (
+      <div className="flex flex-col gap-2 pb-12">
+        <PageHeader title="Settings" back={{ href: "/hoy", label: "Today" }} />
         <MasterDetail
-          listWidth="280px"
+          listWidth="260px"
           list={sections.map((s) => (
-            <MasterItem
-              key={s.id}
-              title={s.title}
-              subtitle={s.description}
-              leading={<SectionIcon icon={s.icon} tone={s.tone} />}
-              active={selected === s.id}
-              onSelect={() => setChoice(s.id)}
-            />
+            <MasterItem key={s.id} title={s.title} leading={<IconTile icon={s.icon} tone={s.tone} />} active={current.id === s.id} onSelect={() => goTo(s.id)} />
           ))}
         >
-          {(() => {
-            const current = sections.find((s) => s.id === selected) ?? sections[0]!;
-            return (
-              <section aria-labelledby="settings-section-title" className="flex flex-col gap-3 rounded-2xl bg-surface p-5">
-                <div className="flex flex-col gap-0.5">
-                  <h2 id="settings-section-title" className="font-display text-xl font-bold">
-                    {current.title}
-                  </h2>
-                  <p className="text-[13px] text-muted">{current.description}</p>
-                </div>
-                <div className="max-w-2xl">{current.content}</div>
-              </section>
-            );
-          })()}
+          <section aria-labelledby="settings-section-title" className="flex max-w-2xl flex-col gap-4">
+            <h2 id="settings-section-title" className="font-display text-2xl font-bold">
+              {current.title}
+            </h2>
+            {current.content}
+          </section>
         </MasterDetail>
-      ) : (
-        sections.map((s) => (
-          <div key={s.id} id={`settings-${s.id}`} className="scroll-mt-4">
-            <Disclosure
-              open={open === s.id}
-              onToggle={() => setChoice(open === s.id ? null : s.id)}
-              header={
-                <span className="flex items-center gap-3">
-                  <SectionIcon icon={s.icon} tone={s.tone} />
-                  <span className="flex min-w-0 flex-col gap-0.5">
-                    <span className="text-base font-semibold">{s.title}</span>
-                    <span className="text-[13px] text-muted">{s.description}</span>
-                  </span>
-                </span>
-              }
+      </div>
+    );
+  }
+
+  if (section) {
+    return (
+      <div className="flex flex-col gap-2 pb-28">
+        <PageHeader title={section.title} back={{ label: "Settings", onClick: () => goTo(null) }} />
+        {section.content}
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex flex-col gap-2 pb-28">
+      <PageHeader title="Settings" back={{ href: "/hoy", label: "Today" }} />
+      <ul className="grid grid-cols-2 gap-2.5">
+        {sections.map((s) => (
+          <li key={s.id}>
+            <button
+              type="button"
+              onClick={() => goTo(s.id)}
+              className={cn(
+                "flex min-h-28 w-full cursor-pointer flex-col justify-between rounded-3xl p-4 text-left transition-transform active:scale-[0.97]",
+                s.tone === "neutral" ? "bg-surface text-ink" : TONES[s.tone].soft,
+              )}
             >
-              {s.content}
-            </Disclosure>
-          </div>
-        ))
-      )}
+              <Icon name={s.icon} size={28} />
+              <span className="font-display text-lg leading-tight font-bold">{s.title}</span>
+            </button>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }

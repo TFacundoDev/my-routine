@@ -4,11 +4,10 @@ import { useState } from "react";
 import { useToday } from "@/shared/hooks/use-today";
 import { useSettings } from "@/modules/settings";
 import { cn } from "@/shared/lib/cn";
-import { Button, CheckButton, Icon, type IconName } from "@/shared/ui";
+import { Button, CheckButton, Icon } from "@/shared/ui";
 import { useActivities, useActivityMutations, useEnglishDay, useToggleEnglish } from "../application/use-english";
 import { CATEGORIES, DEFAULT_ACTIVITIES, type Activity, type ActivityCategory } from "../domain/activities";
-
-const ICONS: Record<ActivityCategory, IconName> = { listening: "headphones", speaking: "mic", writing: "edit", vocabulary: "cards" };
+import { CATEGORY_ICONS } from "./category-icons";
 
 /**
  * Los tipos de práctica como botones: el que ya hiciste hoy queda en verde. Tocar uno muestra sus actividades.
@@ -48,7 +47,7 @@ export function ActivitiesPanel({ inset = false }: { inset?: boolean }) {
                 active ? "border-ink" : "border-transparent",
               )}
             >
-              <Icon name={ICONS[value]} size={26} />
+              <Icon name={CATEGORY_ICONS[value]} size={26} />
               <span className="text-[13px] font-semibold">{label}</span>
               {done && (
                 <span className="absolute top-1.5 right-1.5 flex size-5 items-center justify-center rounded-full bg-ok text-white">

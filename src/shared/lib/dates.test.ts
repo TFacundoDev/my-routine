@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addDays, daysBetween, formatDayShort, formatWeekRange, isWeekend, startOfWeek, timeToMinutes, weekdayIndex } from "./dates";
+import { addDays, daysBetween, formatDayShort, formatWeekRange, isWeekend, startOfWeek, timeToMinutes, weekdayIndex, describeDaysLeft } from "./dates";
 
 describe("dates", () => {
   it("suma días cruzando meses", () => {
@@ -34,5 +34,11 @@ describe("dates", () => {
     expect(timeToMinutes("19:15")).toBe(1155);
     expect(timeToMinutes("25:00")).toBeNull();
     expect(timeToMinutes("hola")).toBeNull();
+  });
+});
+
+describe("cuánto falta", () => {
+  it("lo dice en palabras", () => {
+    expect([0, 1, 14].map(describeDaysLeft)).toEqual(["Today", "Tomorrow", "in 14 days"]);
   });
 });

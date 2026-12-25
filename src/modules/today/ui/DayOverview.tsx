@@ -51,8 +51,8 @@ export function DayOverview({ date, plan }: { date: string; plan: DayPlan }) {
             <Icon name="chevronDown" size={14} />
             <span className="sr-only">Change stage</span>
           </button>
+          <UpcomingDates date={date} milestones={settings.calendar.milestones} />
         </div>
-        <UpcomingDates date={date} milestones={settings.calendar.milestones} />
       </aside>
       <StageSheet open={stageOpen} settings={settings} onClose={() => setStageOpen(false)} />
     </>

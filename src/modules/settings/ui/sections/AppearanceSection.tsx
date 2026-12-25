@@ -8,7 +8,7 @@ import type { Theme } from "../../domain/settings";
 const OPTIONS: Array<{ value: Theme; label: string }> = [
   { value: "light", label: "Light" },
   { value: "dark", label: "Dark" },
-  { value: "auto", label: "Automatic" },
+  { value: "auto", label: "Auto" },
 ];
 
 /** Mini vista de cómo se ve la app con cada tema. "Automático" muestra mitad y mitad. */
@@ -28,7 +28,7 @@ function Preview({ theme }: { theme: Theme }) {
     </span>
   );
   return (
-    <span aria-hidden="true" className="flex h-16 w-full overflow-hidden rounded-lg border border-line">
+    <span aria-hidden="true" className="flex h-20 w-full overflow-hidden rounded-lg border border-line">
       {theme === "light" ? (
         light
       ) : theme === "dark" ? (
@@ -59,8 +59,8 @@ export function AppearanceSection() {
             aria-checked={active}
             onClick={() => update.mutate((s) => ({ ...s, theme: o.value }))}
             className={cn(
-              "flex cursor-pointer flex-col gap-2 rounded-xl border-2 p-2 text-left transition-colors",
-              active ? "border-accent" : "border-line hover:bg-surface-muted",
+              "flex cursor-pointer flex-col gap-2 rounded-2xl border-2 bg-surface p-2 text-left transition-[border-color,transform] active:scale-[0.97]",
+              active ? "border-accent" : "border-transparent",
             )}
           >
             <Preview theme={o.value} />

@@ -188,11 +188,11 @@ test("las próximas fechas se ven en Hoy, de la más cercana a la más lejana", 
   });
   const dates = page.getByRole("region", { name: "Upcoming dates" });
   await expect(dates.getByText("in 2 days")).toBeVisible();
-  // En el celular se ve la primera y al tocarla, el resto; en la compu ya están todas.
-  const toggle = dates.getByRole("button", { name: /Entrega/ });
-  if (await toggle.isVisible()) await toggle.click();
+  // Cerrado es un renglón con la más cercana; al tocarlo se ven todas.
+  await expect(dates.getByText("Final de Métodos")).toHaveCount(0);
+  await dates.getByRole("button", { name: /^Entrega/ }).click();
   await expect(dates.getByText("Final de Métodos")).toBeVisible();
   await expect(dates.getByText("Ya pasó")).toHaveCount(0);
   await dates.getByRole("link", { name: "Edit dates" }).click();
-  await expect(page.getByLabel("Date of Entrega")).toBeVisible();
+  await expect(page.getByRole("list", { name: "Upcoming dates" }).getByRole("button", { name: /Entrega/ })).toBeVisible();
 });
