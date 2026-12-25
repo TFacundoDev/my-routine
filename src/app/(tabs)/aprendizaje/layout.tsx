@@ -6,18 +6,18 @@ import type { ReactNode } from "react";
 import { cn } from "@/shared/lib/cn";
 
 const SECTIONS = [
-  { href: "/aprender/ingles", label: "Inglés" },
-  { href: "/aprender/programacion", label: "Programación" },
+  { href: "/aprendizaje/temas", label: "Temas" },
+  { href: "/aprendizaje/proyectos", label: "Proyectos" },
 ];
 
-export default function LearnLayout({ children }: { children: ReactNode }) {
+export default function LearningLayout({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   return (
     <>
-      {/* Un solo encabezado para la sección: título y selector Inglés / Programación (al costado en la compu). */}
+      {/* Un solo encabezado para la sección: título y selector Temas / Proyectos (al costado en la compu). */}
       <header className="flex flex-col gap-3 pb-1 pt-6 lg:flex-row lg:items-end lg:justify-between">
-        <h1 className="font-display text-[32px] font-bold leading-tight tracking-tight">Aprender</h1>
-        <nav aria-label="Qué aprender" className="lg:w-80">
+        <h1 className="font-display text-[32px] font-bold leading-tight tracking-tight">Aprendizaje</h1>
+        <nav aria-label="Partes de aprendizaje" className="lg:w-80">
           <ul className="grid grid-cols-2 gap-1 rounded-xl bg-line-soft p-1">
             {SECTIONS.map((s) => {
               const active = pathname.startsWith(s.href);

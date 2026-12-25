@@ -1,8 +1,6 @@
-import type { Metadata } from "next";
-import { LearningScreen } from "@/modules/learning";
+import { redirect } from "next/navigation";
 
-export const metadata: Metadata = { title: "Programación" };
-
-export default function LearningPage() {
-  return <LearningScreen />;
+/** Dirección vieja: se mantiene para que no se rompan los accesos guardados. */
+export default function RedirectPage() {
+  redirect("/aprendizaje/temas");
 }

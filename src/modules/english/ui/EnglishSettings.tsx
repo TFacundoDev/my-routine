@@ -7,7 +7,7 @@ import { CATEGORIES, type Activity, type ActivityCategory } from "../domain/acti
 
 /**
  * Ajustes → Inglés: editar las actividades de práctica.
- * Las palabras se anotan, editan y borran en Aprender → Mis palabras.
+ * Las palabras se anotan, editan y borran en Idiomas → Mis palabras.
  */
 export function EnglishSettings() {
   return (
@@ -40,7 +40,7 @@ function ActivitiesEditor() {
         <h3 id="english-activities" className="text-[15px] font-semibold">
           Actividades de práctica
         </h3>
-        <p className="text-[13px] text-muted">Las que aparecen en Aprender → Inglés. Tocá una para editarla.</p>
+        <p className="text-[13px] text-muted">Las que aparecen en Idiomas. Tocá una para editarla.</p>
       </div>
       <ChipGroup
         label="Tipo de práctica"
@@ -54,7 +54,7 @@ function ActivitiesEditor() {
       {activities.length === 0 && (
         <div className="flex flex-col gap-2 rounded-xl bg-bg p-3">
           <p className="text-sm text-muted">Todavía no tenés actividades. Creá las tuyas abajo o empezá con algunas sugeridas y después las ajustás.</p>
-          <Button className="self-start" onClick={() => addSuggested.mutate()}>
+          <Button className="self-start" onClick={() => addSuggested.mutate(undefined)}>
             Agregar actividades sugeridas
           </Button>
         </div>

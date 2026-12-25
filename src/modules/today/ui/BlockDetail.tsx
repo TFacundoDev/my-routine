@@ -1,15 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useEnglishDay } from "@/modules/english";
-import { useWorkoutSummary } from "@/modules/gym";
+import { ActivitiesPanel } from "@/modules/english";
+import { WorkoutToday } from "@/modules/gym";
 import { StudyToday } from "@/modules/learning";
-import { choiceDetail, useMealChoices, hasChoice, type Meal } from "@/modules/nutrition";
-import { useSettings } from "@/modules/settings";
+import { MealOptions } from "@/modules/nutrition";
 import { cn } from "@/shared/lib/cn";
 import { Button, Icon, ProgressBar, Sheet } from "@/shared/ui";
-import type { PlannedBlock } from "../domain/day";
-import type { BlockProgress } from "./BlockRow";
+import type { BlockProgress, PlannedBlock } from "../domain/day";
 
 interface BlockDetailProps {
   block: PlannedBlock | null;
@@ -29,11 +27,11 @@ interface BlockDetailProps {
   /** Primer bloque de aprendizaje del día: se queda con lo anotado sin bloque (lo de antes). */
   firstStudyId: string | null;
   onToggle: () => void;
-  /** Cambiar lo anotado: la comida elegida o los km. */
+  /** Cambiar los km anotados. */
   onEdit: (() => void) | null;
 }
 
-/** Todo lo de un bloque de Hoy: estado, horario y lo que hiciste (comida, inglés, gym, km). */
+/** Todo lo de un bloque de Hoy, para completarlo ahí mismo: elegir la comida, marcar inglés, anotar el gym o lo que estudiaste. */
 export function BlockDetail({ block, date, done, skipped, current, progress, tone, km, link, canMark, firstStudyId, onClose, onToggle, onEdit }: BlockDetailProps) {
   return (
     <Sheet open={block !== null} onClose={onClose} title={block?.title ?? ""}>
@@ -72,20 +70,20 @@ export function BlockDetail({ block, date, done, skipped, current, progress, ton
             </section>
           )}
 
-          {!skipped && <Content block={block} date={date} km={km} firstStudyId={firstStudyId} />}
+          {!skipped && <Content block={block} date={date} km={km} firstStudyId={firstStudyId} onClose={onClose} />}
 
           <div className="flex flex-col gap-2">
-            {onEdit && !skipped && <Button onClick={onEdit}>{block.kind === "run" ? "Cambiar los km" : "Cambiar lo que comí"}</Button>}
-            {link && !skipped && (
-              <Link href={link.href} className="flex min-h-12 items-center justify-center gap-1.5 rounded-xl bg-inverse px-4 text-[15px] font-semibold text-inverse-ink">
+            {onEdit && !skipped && <Button onClick={onEdit}>Cambiar los km</Button>}
+            {!skipped && canMark && (
+              <Button variant={done ? "secondary" : "primary"} onClick={onToggle}>
+                {done ? "Desmarcar" : "Marcar como hecho"}
+              </Button>
+            )}
+            {link && (
+              <Link href={link.href} className="flex min-h-11 items-center justify-center gap-1 text-sm font-semibold text-accent">
                 {link.label}
                 <Icon name="chevronRight" size={16} />
               </Link>
-            )}
-            {!skipped && canMark && (
-              <Button variant={done ? "secondary" : link ? "ghost" : "primary"} onClick={onToggle}>
-                {done ? "Desmarcar" : "Marcar como hecho"}
-              </Button>
             )}
           </div>
         </div>
@@ -94,80 +92,13 @@ export function BlockDetail({ block, date, done, skipped, current, progress, ton
   );
 }
 
-function Content({ block, date, km, firstStudyId }: { block: PlannedBlock; date: string; km: string | null; firstStudyId: string | null }) {
-  if (block.kind === "english") return <EnglishContent date={date} />;
-  if (block.kind === "gym") return <GymContent date={date} />;
-  if (block.kind === "meal") return <MealContent meal={block.meal} date={date} />;
+function Content({ block, date, km, firstStudyId, onClose }: { block: PlannedBlock; date: string; km: string | null; firstStudyId: string | null; onClose: () => void }) {
+  if (block.kind === "english") return <ActivitiesPanel />;
+  if (block.kind === "gym") return <WorkoutToday date={date} />;
+  if (block.kind === "meal" && block.meal) return <MealOptions date={date} meal={block.meal} onDone={onClose} />;
   if (block.kind === "study") return <StudyToday date={date} block={{ id: block.id, first: block.id === firstStudyId }} />;
   if (block.kind === "run") return km ? <Fact label="Corriste" value={km} /> : <Empty text="Todavía no anotaste los km." />;
   return null;
-}
-
-function EnglishContent({ date }: { date: string }) {
-  const { data: settings } = useSettings();
-  const day = useEnglishDay(date, settings?.goals.englishMinutes ?? 60);
-  if (!day) return null;
-  return (
-    <section className="flex flex-col gap-2">
-      <h3 className="text-[15px] font-semibold">Lo que hiciste</h3>
-      {day.done.length === 0 ? (
-        <Empty text="Todavía no hiciste ninguna actividad." />
-      ) : (
-        <ul className="flex flex-col divide-y divide-line-soft rounded-xl bg-bg">
-          {day.done.map((a) => (
-            <li key={a.key} className="flex items-center justify-between gap-3 px-3 py-2.5 text-sm">
-              <span className="font-medium">{a.title}</span>
-              <span className="text-muted tabular-nums">{a.minutes} min</span>
-            </li>
-          ))}
-        </ul>
-      )}
-    </section>
-  );
-}
-
-function GymContent({ date }: { date: string }) {
-  const workout = useWorkoutSummary(date);
-  if (!workout) return <Empty text="Hoy no hay rutina de gym." />;
-  const anyDone = workout.exercises.some((e) => e.sets.length > 0);
-  return (
-    <section className="flex flex-col gap-2">
-      <h3 className="text-[15px] font-semibold">{workout.focus}</h3>
-      {!anyDone && <Empty text="Todavía no anotaste ninguna serie." />}
-      <ul className="flex flex-col divide-y divide-line-soft rounded-xl bg-bg">
-        {workout.exercises.map((e) => (
-          <li key={e.key} className="flex flex-col gap-1 px-3 py-2.5">
-            <span className={cn("flex items-center gap-2 text-sm font-medium", e.sets.length === 0 && "text-muted")}>
-              {e.complete && <Icon name="check" size={14} strokeWidth={3} className="text-ok" />}
-              {e.name}
-            </span>
-            {e.sets.length > 0 && (
-              <span className="flex flex-wrap gap-1.5">
-                {e.sets.map((s) => (
-                  <span key={s.index} className="rounded-md bg-surface px-1.5 py-0.5 text-xs tabular-nums">
-                    {s.kg !== null && s.kg > 0 ? `${String(s.kg).replace(".", ",")} kg × ${s.reps ?? "–"}` : `${s.reps ?? "–"} ${e.measure === "seconds" ? "s" : "reps"}`}
-                  </span>
-                ))}
-              </span>
-            )}
-          </li>
-        ))}
-      </ul>
-    </section>
-  );
-}
-
-function MealContent({ meal, date }: { meal: Meal | null; date: string }) {
-  const { data: choices = [] } = useMealChoices(date);
-  const detail = choiceDetail(choices.find((c) => c.meal === meal && hasChoice(c)));
-  if (!detail) return <Empty text="Todavía no elegiste qué comer." />;
-  return (
-    <section className="flex flex-col gap-1 rounded-xl bg-bg px-3 py-2.5">
-      <span className="text-[15px] font-semibold">{detail.name}</span>
-      <span className="text-sm text-muted">{detail.protein} g de proteína</span>
-      {detail.why && <span className="text-[13px] text-muted">{detail.why}</span>}
-    </section>
-  );
 }
 
 function Fact({ label, value }: { label: string; value: string }) {

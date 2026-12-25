@@ -1,70 +1,88 @@
 "use client";
 
 import { useState } from "react";
-import { useToday } from "@/shared/hooks/use-today";
 import { newId } from "@/shared/lib/id";
 import { cn } from "@/shared/lib/cn";
-import { CheckButton, Icon, useToast } from "@/shared/ui";
-import { useLearningActions, useStudyDay, useToggleStudy } from "../application/use-learning";
+import { Icon, useConfirm, useToast } from "@/shared/ui";
+import { useLearningActions } from "../application/use-learning";
 import type { Project, ProjectTask } from "../domain/learning";
 import { AddInline } from "./AddInline";
 import { InlineText } from "./InlineText";
+import { OptionsSheet } from "./OptionsSheet";
 
-/**
- * Proyectos que vas avanzando: marcás en cuál trabajaste hoy (mañana arranca vacío).
- * Cada uno se despliega con sus ideas (cambios o cosas para agregar), que se tildan al hacerlas.
- * Tocar un nombre o una idea lo edita; desde ahí también se borra.
- */
+/** Tus proyectos: cada tarjeta se abre con sus ideas (cambios o cosas para agregar), que se tildan al hacerlas. */
 export function ProjectsPanel({ projects }: { projects: Project[] }) {
-  const date = useToday();
-  const day = useStudyDay(date);
-  const toggle = useToggleStudy(date);
   const actions = useLearningActions();
-  const toast = useToast();
-  const [openId, setOpenId] = useState<string | null>(null);
-  const workedToday = new Set(day?.entries.filter((e) => e.log.target === "project").map((e) => e.log.refId));
-
   return (
-    <div className="flex flex-col gap-1">
-      {projects.length === 0 && <p className="px-1 text-sm text-muted">Todavía no tenés proyectos.</p>}
-      <ul className="flex flex-col gap-1.5">
-        {projects.map((p) => {
-          const done = workedToday.has(p.id);
-          const open = openId === p.id;
-          const pending = p.tasks.filter((t) => !t.done).length;
-          return (
-            <li key={p.id} className="rounded-xl border border-line-soft bg-bg">
-              <div className="flex min-h-13 items-center gap-1 py-1 pr-1 pl-1">
-                <CheckButton checked={done} onToggle={() => toggle.mutate({ target: "project", refId: p.id })} label={`Avancé ${p.name} hoy`} />
-                <InlineText
-                  value={p.name}
-                  label="Nombre del proyecto"
-                  onSave={(name) => actions.saveProject.mutate({ ...p, name })}
-                  onDelete={() => {
-                    actions.deleteProject.mutate(p.id);
-                    toast.showUndo(`«${p.name}» borrado`, () => actions.restore.mutate({ kind: "project", id: p.id }));
-                  }}
-                  className={cn("text-[15px] font-semibold", done && "text-muted")}
-                />
-                <button
-                  type="button"
-                  aria-expanded={open}
-                  aria-label={`Ideas de ${p.name}: ${pending} pendientes`}
-                  onClick={() => setOpenId(open ? null : p.id)}
-                  className="flex min-h-11 flex-none cursor-pointer items-center gap-1 rounded-lg px-2 text-[13px] font-semibold text-muted hover:bg-surface-muted"
-                >
-                  {pending > 0 ? `${pending} ${pending === 1 ? "idea" : "ideas"}` : "Ideas"}
-                  <Icon name={open ? "chevronUp" : "chevronDown"} size={16} />
-                </button>
-              </div>
-              {open && <ProjectTasks project={p} />}
-            </li>
-          );
-        })}
+    <div className="flex flex-col gap-2">
+      {projects.length === 0 && <p className="px-1 text-sm text-muted">Todavía no tenés proyectos. Agregá uno y anotá ahí las ideas que se te ocurran.</p>}
+      <ul className="grid items-start gap-2.5 lg:grid-cols-2">
+        {projects.map((p) => (
+          <ProjectCard key={p.id} project={p} />
+        ))}
       </ul>
-      {projects.length > 0 && <p className="px-1 pt-1 text-[13px] text-muted">Tildá en cuál avanzaste hoy. Mañana arranca vacío.</p>}
       <AddInline label="Agregar proyecto" placeholder="Ej. mi primera app" onAdd={(name) => actions.addProject.mutate(name)} />
     </div>
+  );
+}
+
+function ProjectCard({ project }: { project: Project }) {
+  const actions = useLearningActions();
+  const toast = useToast();
+  const confirm = useConfirm();
+  const [open, setOpen] = useState(false);
+  const [menu, setMenu] = useState(false);
+  const [renaming, setRenaming] = useState(false);
+  const total = project.tasks.length;
+  const pending = project.tasks.filter((t) => !t.done).length;
+  const summary = total === 0 ? "Sin ideas todavía" : pending === 0 ? "Todas las ideas hechas" : `${pending} ${pending === 1 ? "idea pendiente" : "ideas pendientes"}`;
+
+  const remove = async () => {
+    if (!(await confirm({ title: `¿Borrar «${project.name}»?`, message: total > 0 ? "Se borran también sus ideas." : "No tiene ideas.", confirmLabel: "Borrar" }))) return;
+    actions.deleteProject.mutate(project.id);
+    toast.showUndo(`«${project.name}» borrado`, () => actions.restore.mutate({ kind: "project", id: project.id }));
+  };
+
+  return (
+    <li className="rounded-2xl bg-surface">
+      <div className="flex items-center pr-1 pl-3">
+        {renaming ? (
+          <InlineText
+            value={project.name}
+            label="Nombre del proyecto"
+            startEditing
+            onEditingChange={(e) => !e && setRenaming(false)}
+            onSave={(name) => actions.saveProject.mutate({ ...project, name })}
+          />
+        ) : (
+          <button type="button" aria-expanded={open} onClick={() => setOpen((o) => !o)} className="flex min-h-16 min-w-0 flex-1 cursor-pointer items-center gap-3 py-2.5 text-left">
+            <Icon name={open ? "chevronDown" : "chevronRight"} size={18} className="flex-none text-muted" />
+            <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+              <span className="truncate text-base font-bold">{project.name}</span>
+              <span className="text-[13px] text-muted">{summary}</span>
+            </span>
+          </button>
+        )}
+        <button
+          type="button"
+          aria-label={`Opciones de ${project.name}`}
+          onClick={() => setMenu(true)}
+          className="flex size-11 flex-none cursor-pointer items-center justify-center rounded-lg text-muted hover:bg-surface-muted"
+        >
+          <Icon name="more" size={18} />
+        </button>
+      </div>
+      {open && <ProjectTasks project={project} />}
+      <OptionsSheet
+        title={project.name}
+        open={menu}
+        onClose={() => setMenu(false)}
+        options={[
+          { label: "Cambiar el nombre", onSelect: () => setRenaming(true) },
+          { label: "Borrar proyecto", danger: true, onSelect: () => void remove() },
+        ]}
+      />
+    </li>
   );
 }
 

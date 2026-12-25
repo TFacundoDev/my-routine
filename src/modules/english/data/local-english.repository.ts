@@ -51,11 +51,11 @@ export class LocalEnglishRepository implements EnglishRepository {
   }
 
   /** Agrega las actividades sugeridas que todavía no estén (las quitadas se vuelven a agregar). */
-  async addSuggestedActivities(): Promise<void> {
+  async addSuggestedActivities(category?: Activity["category"]): Promise<void> {
     const all = await this.activities();
     const live = new Set(all.filter((a) => a.deletedAt === null).map((a) => a.key));
     let position = all.reduce((max, a) => Math.max(max, a.position), -1);
-    const missing = DEFAULT_ACTIVITIES.filter((a) => !live.has(a.key));
+    const missing = DEFAULT_ACTIVITIES.filter((a) => !live.has(a.key) && (category === undefined || a.category === category));
     await this.activityTable.putMany(missing.map((a) => createEntity<Activity>({ ...a, position: ++position })));
   }
 

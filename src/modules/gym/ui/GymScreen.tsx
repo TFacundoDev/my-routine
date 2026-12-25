@@ -2,19 +2,17 @@
 
 import { useState } from "react";
 import { useToday } from "@/shared/hooks/use-today";
-import { useSettings } from "@/modules/settings";
-import { useCountdown } from "@/shared/hooks/use-countdown";
 import { useIsDesktop } from "@/shared/hooks/use-media-query";
 import { cn } from "@/shared/lib/cn";
 import { weekdayIndex } from "@/shared/lib/dates";
 import { Button, CheckButton, ChipGroup, Icon, MasterDetail, MasterItem, PageHeader } from "@/shared/ui";
-import { defaultWeekday, resolvePlanForDate, useDaySets, useLastSessions, useExampleRoutine, useRoutine, useSaveSet, useSetSwap, useSwaps } from "../application/use-workout";
+import { defaultWeekday, resolvePlanForDate, useDaySets, useExampleRoutine, useRoutine } from "../application/use-workout";
 import { describeScheme, nextPlanAfter, trainingDay, type DayPlan } from "../domain/plan";
 import { isExerciseComplete } from "../domain/workout";
 import { ExerciseCard } from "./ExerciseCard";
 import { RoutineSetup } from "./RoutineSetup";
-import { SetRow } from "./SetRow";
 import { TrainingTips } from "./TrainingTips";
+import { useExerciseCards } from "./use-exercise-cards";
 
 export function GymScreen() {
   const date = useToday();
@@ -29,12 +27,7 @@ export function GymScreen() {
   // Sin rutina todavía, un día vacío para que la pantalla tenga algo que mostrar mientras se arma.
   const plan = days.find((p) => p.weekday === weekday) ?? days[0] ?? trainingDay(weekday);
 
-  const { data: swaps } = useSwaps();
-  const { data: lastSessions = {} } = useLastSessions(date, plan, swaps ?? {});
-  const { data: settings } = useSettings();
-  const saveSet = useSaveSet();
-  const setSwap = useSetSwap();
-  const rest = useCountdown();
+  const { cardProps, rest } = useExerciseCards(date, plan);
   const [open, setOpen] = useState<number | null>(null);
   const [editing, setEditing] = useState(false);
   const [tipsOpen, setTipsOpen] = useState(false);
@@ -120,26 +113,6 @@ export function GymScreen() {
         <p className="text-sm text-muted">Cargando…</p>
       ) : (
         (() => {
-          const cardProps = (exercise: (typeof plan.exercises)[number], i: number) => ({
-            number: i + 1,
-            exercise,
-            replacement: swaps?.[exercise.key],
-            sets: sets.filter((s) => s.exerciseKey === exercise.key),
-            lastSession: lastSessions[exercise.key] ?? [],
-            onSwap: (replacement: string | null) => setSwap.mutate({ exerciseKey: exercise.key, replacement }),
-            onToggleComplete: (done: boolean) => {
-              // Marca todas las series de una vez. Lo que ya cargaste (kg, reps) se mantiene.
-              for (let setIndex = 1; setIndex <= exercise.sets; setIndex++) {
-                saveSet.mutate({ date, exerciseKey: exercise.key, setIndex, patch: { done, performedAs: swaps?.[exercise.key] ?? null } });
-              }
-            },
-            onSaveSet: (setIndex: number, patch: { kg?: number | null; reps?: number | null; done?: boolean }) => {
-              saveSet.mutate({ date, exerciseKey: exercise.key, setIndex, patch: { ...patch, performedAs: swaps?.[exercise.key] ?? null } });
-              if (patch.done) rest.start(settings?.goals.restSeconds ?? 90);
-            },
-            renderSet: (props: Parameters<typeof SetRow>[0]) => <SetRow key={`${exercise.key}-${props.index}-${props.log?.id ?? "new"}`} {...props} />,
-          });
-
           if (isDesktop) {
             // Compu: la lista del día a la izquierda (con sus casillas) y el ejercicio elegido a la derecha.
             const firstPending = plan.exercises.findIndex((e) => !isExerciseComplete(e, sets));

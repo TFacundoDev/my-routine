@@ -4,10 +4,11 @@ import { useState } from "react";
 import { useIsDesktop } from "@/shared/hooks/use-media-query";
 import { Button, Fab, Icon, Sheet, TabPanel, Tabs, useToast, type IconName } from "@/shared/ui";
 import { useWordMutations, useWords } from "../application/use-english";
-import { wordStatus } from "../domain/english";
+import { DRILL_WORDS, wordStatus } from "../domain/english";
 import { ActivitiesPanel } from "./ActivitiesPanel";
 import { EnglishToday } from "./EnglishToday";
-import { usePlayableWords, WordGame } from "./WordGame";
+import { DrillSetup } from "./DrillSetup";
+import { usePlayableWords, WordGame, type GameMode } from "./WordGame";
 import { WordsPanel, type WordFilter } from "./WordsPanel";
 
 type Section = "practice" | "words";
@@ -23,8 +24,8 @@ export function EnglishScreen() {
   const { add, remove } = useWordMutations();
   const [section, setSection] = useState<Section>("practice");
   const [filter, setFilter] = useState<WordFilter>("pending");
-  const [menu, setMenu] = useState<"choose" | "word" | null>(null);
-  const [playing, setPlaying] = useState(false);
+  const [menu, setMenu] = useState<"choose" | "word" | "drill" | null>(null);
+  const [game, setGame] = useState<GameMode | null>(null);
   const playable = usePlayableWords();
   const [draft, setDraft] = useState("");
 
@@ -85,7 +86,11 @@ export function EnglishScreen() {
 
       {/* Un solo botón: anotar una palabra o jugar. */}
       <Fab label="Anotar o jugar" onClick={() => setMenu("choose")} />
-      <Sheet open={menu !== null} onClose={() => setMenu(null)} title={menu === "word" ? "Anotar una palabra" : "¿Qué querés hacer?"}>
+      <Sheet
+        open={menu !== null}
+        onClose={() => setMenu(null)}
+        title={menu === "word" ? "Anotar una palabra" : menu === "drill" ? "Pocas palabras, muchas veces" : "¿Qué querés hacer?"}
+      >
         {menu === "choose" && (
           <div className="flex flex-col gap-3">
             <MenuOption icon="edit" title="Anotar una palabra" text="Va a Mis palabras para completarla después." onClick={() => setMenu("word")} />
@@ -98,11 +103,26 @@ export function EnglishScreen() {
                 disabled={playable === 0}
                 onClick={() => {
                   setMenu(null);
-                  setPlaying(true);
+                  setGame({ kind: "normal" });
                 }}
+              />
+              <MenuOption
+                icon="learn"
+                title={`Elegir ${DRILL_WORDS} y repetirlas`}
+                text="Para fijarlas: cada una pasa varias veces."
+                disabled={playable === 0}
+                onClick={() => setMenu("drill")}
               />
             </div>
           </div>
+        )}
+        {menu === "drill" && (
+          <DrillSetup
+            onStart={(ids) => {
+              setMenu(null);
+              setGame({ kind: "drill", ids });
+            }}
+          />
         )}
         {menu === "word" && (
           <form
@@ -130,7 +150,7 @@ export function EnglishScreen() {
           </form>
         )}
       </Sheet>
-      <WordGame open={playing} onClose={() => setPlaying(false)} />
+      <WordGame mode={game} onClose={() => setGame(null)} />
     </div>
   );
 }

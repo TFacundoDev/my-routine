@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { baseEntitySchema } from "@/shared/domain/entity";
+import { plain } from "@/shared/lib/text";
 
 export const mealSchema = z.enum(["breakfast", "lunch", "snack", "dinner", "dessert"]);
 export type Meal = z.infer<typeof mealSchema>;
@@ -139,6 +140,20 @@ export const mealChoiceSchema = baseEntitySchema.extend({
 });
 export type MealChoice = z.infer<typeof mealChoiceSchema>;
 
+/** Comida propia: una opción que agregaste a Desayuno, Almuerzo, etc. */
+export const ownMealSchema = baseEntitySchema.extend({
+  meal: mealSchema,
+  name: z.string().min(1),
+  /** Gramos aproximados; null si no se sabe. */
+  protein: z.number().int().min(0).max(300).nullable(),
+});
+export type OwnMeal = z.infer<typeof ownMealSchema>;
+
+/** ¿Ya está en la lista? Sin distinguir mayúsculas, tildes ni espacios de más. */
+export function hasOwnMeal(own: ReadonlyArray<Pick<OwnMeal, "name">>, name: string): boolean {
+  return own.some((m) => plain(m.name) === plain(name));
+}
+
 /** Lo que se elige para una comida: una opción de la lista u otra cosa escrita a mano. */
 export type MealPick = { optionKey: string } | { customName: string; customProtein: number | null };
 
@@ -151,13 +166,6 @@ export function hasChoice(choice: Partial<ChoiceFields> | undefined): boolean {
 export function choiceName(choice: Partial<ChoiceFields> | undefined): string | null {
   if (!choice) return null;
   return choice.customName ?? findOption(choice.optionKey ?? null)?.name ?? null;
-}
-
-/** Lo que se comió, para mostrarlo en detalle: nombre, proteína y para qué sirve (si es una opción del menú). */
-export function choiceDetail(choice: Partial<ChoiceFields> | undefined): { name: string; protein: number; why: string | null } | null {
-  const name = choiceName(choice);
-  if (!choice || !name) return null;
-  return { name, protein: choiceProtein(choice), why: choice.customName ? null : (findOption(choice.optionKey ?? null)?.why ?? null) };
 }
 
 export function choiceProtein(choice: Partial<ChoiceFields>): number {

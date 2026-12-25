@@ -4,13 +4,15 @@ import { useState } from "react";
 import { useSettings } from "@/modules/settings";
 import { cn } from "@/shared/lib/cn";
 import { Button, Icon, Sheet, useToast } from "@/shared/ui";
-import { useChooseMeal, useMealChoices } from "../application/use-meals";
-import { choiceName, findMeal, visibleOptions, type Meal, type MealChoice, type MealPick } from "../domain/meals";
+import { useChooseMeal, useMealChoices, useOwnMealActions, useOwnMeals } from "../application/use-meals";
+import { choiceName, findMeal, hasOwnMeal, visibleOptions, type Meal, type MealChoice, type MealPick, type OwnMeal } from "../domain/meals";
 
 interface MealPickerProps {
   date: string;
   /** Comida a elegir; null cierra el panel. */
   meal: Meal | null;
+  /** Abrir directo en "Agregar a la lista". */
+  adding?: boolean;
   onClose: () => void;
 }
 
@@ -21,135 +23,195 @@ const toPick = (choice: MealChoice | undefined): MealPick | null => {
 };
 
 /** Panel que sube desde abajo (celular) para anotar qué comiste en una comida. */
-export function MealPicker({ date, meal, onClose }: MealPickerProps) {
+export function MealPicker({ date, meal, adding = false, onClose }: MealPickerProps) {
   const def = meal ? findMeal(meal) : null;
   return (
     <Sheet open={def !== null} onClose={onClose} title={def?.name ?? ""}>
-      {meal && <MealOptions key={meal} date={date} meal={meal} onDone={onClose} scroll />}
+      {meal && <MealOptions key={meal} date={date} meal={meal} adding={adding} onDone={onClose} />}
     </Sheet>
   );
 }
 
 /**
- * Las opciones de una comida: elegir una de la lista u otra cosa escrita a mano.
- * En el celular va dentro del panel; en la compu, directo en la pantalla.
+ * Las opciones de una comida: elegir una de la lista, agregar una propia o anotar otra cosa solo por hoy.
+ * Se usa en Comida y en el bloque de esa comida en Hoy.
  */
-export function MealOptions({ date, meal, onDone, scroll = false }: { date: string; meal: Meal; onDone: () => void; scroll?: boolean }) {
+export function MealOptions({ date, meal, adding = false, onDone }: { date: string; meal: Meal; adding?: boolean; onDone: () => void }) {
   const toast = useToast();
   const { data: choices = [] } = useMealChoices(date);
   const { data: settings } = useSettings();
   const choose = useChooseMeal();
-  const [customOpen, setCustomOpen] = useState(false);
-  const [customName, setCustomName] = useState("");
-  const [customProtein, setCustomProtein] = useState("");
+  const { data: own = [] } = useOwnMeals(meal);
+  const ownActions = useOwnMealActions(meal);
+  // "list": se guarda en la lista de esta comida. "today": algo distinto solo por hoy.
+  const [form, setForm] = useState<"list" | "today" | null>(adding ? "list" : null);
 
   const def = findMeal(meal);
   const current = choices.find((c) => c.meal === meal);
   const options = visibleOptions(def, settings?.hiddenFoods ?? []);
 
-  const close = () => {
-    setCustomOpen(false);
-    setCustomName("");
-    setCustomProtein("");
-    onDone();
+  // Lo escrito solo por hoy se muestra aparte; si está en tu lista, se marca ahí.
+  const loose = current?.customName && !own.some((m) => m.name === current.customName) ? current.customName : null;
+
+  const addOwn = (name: string, protein: number | null) => {
+    // mutateAsync: el aviso sale aunque la ventana ya se haya cerrado.
+    void ownActions.add.mutateAsync({ name, protein }).then((added) => toast.showUndo(`«${added.name}» agregada a ${def.name}`, () => ownActions.remove.mutate(added.id)));
+    setForm(null);
+  };
+  const removeOwn = (item: OwnMeal) => {
+    ownActions.remove.mutate(item.id);
+    toast.showUndo(`«${item.name}» quitada de ${def.name}`, () => ownActions.restore.mutate(item.id));
   };
 
   const save = (pick: MealPick | null) => {
     const previous = toPick(current);
     choose.mutate({ date, meal, pick });
-    close();
+    onDone();
     const label = pick ? ("optionKey" in pick ? choiceName({ optionKey: pick.optionKey }) : pick.customName) : null;
     toast.showUndo(label ? `${def.name}: ${label}` : `${def.name} sin anotar`, () => choose.mutate({ date, meal, pick: previous }));
   };
 
-  const parsedProtein = customProtein.trim() === "" ? null : Number(customProtein);
-  const proteinValid = parsedProtein === null || (Number.isInteger(parsedProtein) && parsedProtein >= 0 && parsedProtein <= 300);
-
   return (
-        <div className={cn("flex flex-col gap-2", scroll && "-mx-1 max-h-[70dvh] overflow-y-auto px-1 pb-1")}>
-          <p className="flex-none text-[13px] text-muted">
-            {def.tip} Meta: ~{def.target} g de proteína.
-          </p>
+    <div className="flex flex-col gap-2">
+      <p className="text-[13px] text-muted">
+        {def.tip} Meta: ~{def.target} g de proteína.
+      </p>
 
-          {current?.customName && (
-            <OptionButton
-              name={current.customName}
-              detail="Lo escribiste vos"
-              protein={current.customProtein}
-              active
-              onClick={() => save(null)}
-            />
-          )}
-
-          {options.length === 0 && <p className="py-2 text-sm text-muted">Ocultaste todas las opciones de esta comida desde Ajustes.</p>}
-          {options.map((option) => {
-            const active = option.key === current?.optionKey;
-            return (
-              <OptionButton
-                key={option.key}
-                name={option.name}
-                detail={option.why}
-                protein={option.protein}
-                active={active}
-                onClick={() => save(active ? null : { optionKey: option.key })}
-              />
-            );
-          })}
-
-          {customOpen ? (
-            <form
-              className="flex flex-none flex-col gap-2 rounded-2xl border-2 border-line-soft bg-bg p-3"
-              onSubmit={(e) => {
-                e.preventDefault();
-                const name = customName.trim();
-                if (!name || !proteinValid) return;
-                save({ customName: name, customProtein: parsedProtein });
-              }}
-            >
-              <input
-                aria-label="Qué comiste"
-                value={customName}
-                onChange={(e) => setCustomName(e.target.value)}
-                placeholder="Ej. Empanadas de carne"
-                className="h-12 rounded-xl border border-line bg-surface px-3 text-base"
-              />
-              <label className="flex items-center gap-2 text-sm text-muted">
-                <input
-                  aria-label="Proteína aproximada en gramos"
-                  value={customProtein}
-                  onChange={(e) => setCustomProtein(e.target.value)}
-                  inputMode="numeric"
-                  placeholder="?"
-                  className="h-12 w-20 rounded-xl border border-line bg-surface px-3 text-base text-ink"
-                />
-                g de proteína aprox. Si no sabés, dejalo vacío.
-              </label>
-              <Button type="submit" variant="primary" disabled={!customName.trim() || !proteinValid}>
-                Anotar
-              </Button>
-            </form>
-          ) : (
-            <button
-              type="button"
-              onClick={() => setCustomOpen(true)}
-              className="flex min-h-14 flex-none cursor-pointer items-center gap-2 rounded-2xl border-2 border-dashed border-line px-3.5 text-left text-[15px] font-semibold text-muted"
-            >
-              <Icon name="plus" size={18} />
-              Comí otra cosa
-            </button>
-          )}
+      {form ? (
+        <MealForm
+          key={form}
+          title={form === "list" ? `Agregar a ${def.name}` : "Comí otra cosa"}
+          hint={form === "list" ? "Queda en tu lista para elegirla cualquier día." : "Se anota solo hoy."}
+          submitLabel={form === "list" ? "Agregar" : "Anotar"}
+          isRepeated={(name) => form === "list" && hasOwnMeal(own, name)}
+          onCancel={() => setForm(null)}
+          onSubmit={(name, protein) => (form === "list" ? addOwn(name, protein) : save({ customName: name, customProtein: protein }))}
+        />
+      ) : (
+        <div className="grid grid-cols-2 gap-2">
+          <Button className="gap-1 px-2 whitespace-nowrap" onClick={() => setForm("list")}>
+            <Icon name="plus" size={16} />
+            Agregar comida
+          </Button>
+          <Button onClick={() => setForm("today")}>Comí otra cosa</Button>
         </div>
+      )}
+
+      {loose && <OptionButton name={loose} detail="Solo hoy" protein={current?.customProtein ?? null} active onClick={() => save(null)} />}
+      {own.map((item) => {
+        const active = item.name === current?.customName;
+        return (
+          <OptionButton
+            key={item.id}
+            name={item.name}
+            detail="La agregaste vos"
+            protein={item.protein}
+            active={active}
+            onClick={() => save(active ? null : { customName: item.name, customProtein: item.protein })}
+            onRemove={() => removeOwn(item)}
+          />
+        );
+      })}
+
+      {options.length === 0 && own.length === 0 && <p className="py-2 text-sm text-muted">No hay opciones: ocultaste sus alimentos desde Ajustes. Podés agregar las tuyas.</p>}
+      {options.map((option) => {
+        const active = option.key === current?.optionKey;
+        return (
+          <OptionButton
+            key={option.key}
+            name={option.name}
+            detail={option.why}
+            protein={option.protein}
+            active={active}
+            onClick={() => save(active ? null : { optionKey: option.key })}
+          />
+        );
+      })}
+    </div>
   );
 }
 
-function OptionButton({ name, detail, protein, active, onClick }: { name: string; detail: string; protein: number | null; active: boolean; onClick: () => void }) {
+interface MealFormProps {
+  title: string;
+  hint: string;
+  submitLabel: string;
+  /** Ya está en la lista: no se vuelve a agregar. */
+  isRepeated: (name: string) => boolean;
+  onSubmit: (name: string, protein: number | null) => void;
+  onCancel: () => void;
+}
+
+/** Nombre y proteína aproximada de una comida escrita a mano. */
+function MealForm({ title, hint, submitLabel, isRepeated, onSubmit, onCancel }: MealFormProps) {
+  const [name, setName] = useState("");
+  const [protein, setProtein] = useState("");
+  const grams = protein.trim() === "" ? null : Number(protein);
+  const repeated = isRepeated(name);
+  const valid = name.trim().length > 0 && !repeated && (grams === null || (Number.isInteger(grams) && grams >= 0 && grams <= 300));
   return (
+    <form
+      className="flex flex-col gap-2 rounded-2xl border-2 border-line-soft bg-bg p-3"
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (valid) onSubmit(name.trim(), grams);
+      }}
+    >
+      <div className="flex flex-col">
+        <h3 className="text-[15px] font-semibold">{title}</h3>
+        <p className="text-[13px] text-muted">{hint}</p>
+      </div>
+      <input
+        aria-label="Qué comida"
+        autoFocus
+        value={name}
+        onChange={(e) => setName(e.target.value)}
+        placeholder="Ej. Empanadas de carne"
+        className="h-12 rounded-xl border border-line bg-surface px-3 text-base"
+      />
+      {repeated && <p className="text-[13px] text-warn-ink">Ya la tenés en la lista.</p>}
+      <label className="flex items-center gap-2 text-sm text-muted">
+        <input
+          aria-label="Proteína aproximada en gramos"
+          value={protein}
+          onChange={(e) => setProtein(e.target.value)}
+          inputMode="numeric"
+          placeholder="?"
+          className="h-12 w-20 rounded-xl border border-line bg-surface px-3 text-base text-ink"
+        />
+        g de proteína aprox. Si no sabés, dejalo vacío.
+      </label>
+      <div className="grid grid-cols-2 gap-2">
+        <Button onClick={onCancel}>Cancelar</Button>
+        <Button type="submit" variant="primary" disabled={!valid}>
+          {submitLabel}
+        </Button>
+      </div>
+    </form>
+  );
+}
+
+function OptionButton({
+  name,
+  detail,
+  protein,
+  active,
+  onClick,
+  onRemove,
+}: {
+  name: string;
+  detail: string;
+  protein: number | null;
+  active: boolean;
+  onClick: () => void;
+  onRemove?: () => void;
+}) {
+  const option = (
     <button
       type="button"
       aria-pressed={active}
       onClick={onClick}
       className={cn(
-        "flex min-h-14 flex-none cursor-pointer items-center gap-3 rounded-2xl border-2 px-3.5 py-3 text-left",
+        "flex min-h-14 min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-2xl border-2 px-3.5 py-3 text-left",
         active ? "border-ok bg-ok-soft" : "border-line-soft bg-bg",
       )}
     >
@@ -159,13 +221,24 @@ function OptionButton({ name, detail, protein, active, onClick }: { name: string
       </span>
       <span className="flex flex-none items-center gap-2">
         {protein !== null && <span className="text-sm font-semibold">{protein} g</span>}
-        <span
-          aria-hidden="true"
-          className={cn("flex size-6 items-center justify-center rounded-full border-2", active ? "border-ok bg-ok text-white" : "border-line")}
-        >
+        <span aria-hidden="true" className={cn("flex size-6 items-center justify-center rounded-full border-2", active ? "border-ok bg-ok text-white" : "border-line")}>
           {active && <Icon name="check" size={14} strokeWidth={3} />}
         </span>
       </span>
     </button>
+  );
+  if (!onRemove) return option;
+  return (
+    <div className="flex items-center gap-1">
+      {option}
+      <button
+        type="button"
+        aria-label={`Quitar ${name} de la lista`}
+        onClick={onRemove}
+        className="flex size-11 flex-none cursor-pointer items-center justify-center rounded-lg text-muted hover:bg-surface-muted"
+      >
+        <Icon name="trash" size={18} />
+      </button>
+    </div>
   );
 }

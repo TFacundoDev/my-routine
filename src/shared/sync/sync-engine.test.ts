@@ -69,6 +69,28 @@ describe("sincronización", () => {
     server = new FakeServer();
   });
 
+  it("al actualizar la app, llegan los tipos de datos que la versión vieja había salteado", async () => {
+    const a = device(server);
+    setDbForTesting(a.db);
+    await a.engine.prepare();
+    await a.engine.syncNow();
+    const at = "2026-12-25T10:00:00.000Z";
+    await server.push([{ type: "ownMeals", record: { id: "m1", meal: "breakfast", name: "Chipá", protein: 12, createdAt: at, updatedAt: at, deletedAt: null } }]);
+    // Como si la versión vieja ya hubiera pasado por ahí sin conocer "ownMeals".
+    await a.db.meta.put({ key: "sync.cursor", value: server.version });
+    await a.db.meta.put({ key: "sync.tables", value: ["words"] });
+    await a.db.words.put(word("w1", "pendiente de acá", at));
+
+    expect(await a.engine.prepare()).toBe(false);
+    await a.engine.syncNow();
+
+    expect(await a.db.ownMeals.get("m1")).toMatchObject({ name: "Chipá" });
+    expect(await a.db.words.get("w1")).toMatchObject({ word: "pendiente de acá" });
+    // Es una sola vez: la próxima arranca desde donde quedó.
+    await a.engine.prepare();
+    expect((await a.db.meta.get("sync.cursor"))?.value).toBe(server.version);
+  });
+
   it("la primera vez con la cuenta vacía, sube lo que ya había en el dispositivo", async () => {
     const a = device(server);
     setDbForTesting(a.db);

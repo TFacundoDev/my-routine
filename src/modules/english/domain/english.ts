@@ -43,6 +43,28 @@ export function practiceQueue(words: Word[], limit = 10): Word[] {
     .slice(0, limit);
 }
 
+/** Cuántas palabras entran en una práctica intensiva y cuántas veces pasa cada una. */
+export const DRILL_WORDS = 6;
+export const DRILL_REPEATS = 4;
+
+/**
+ * Tarjetas de la práctica intensiva: cada palabra pasa `times` veces, en vueltas mezcladas y
+ * sin que la misma salga dos veces seguidas.
+ */
+export function drillCards(words: Word[], times = DRILL_REPEATS, random: () => number = Math.random): Word[] {
+  const cards: Word[] = [];
+  for (let round = 0; round < times; round++) {
+    const lap = [...words];
+    for (let i = lap.length - 1; i > 0; i--) {
+      const j = Math.floor(random() * (i + 1));
+      [lap[i], lap[j]] = [lap[j]!, lap[i]!];
+    }
+    if (lap.length > 1 && lap[0]!.id === cards.at(-1)?.id) lap.push(lap.shift()!);
+    cards.push(...lap);
+  }
+  return cards;
+}
+
 /** Lo que respondés en cada tarjeta del juego. */
 export type PracticeAnswer = "missed" | "keep" | "known";
 
@@ -67,6 +89,8 @@ export function answerCard(round: PracticeRound, answer: PracticeAnswer): Practi
   const card = round.cards[round.index];
   if (!card) return round;
   const next: PracticeRound = { ...round, index: round.index + 1, results: { ...round.results, [card.id]: answer } };
+  // Si ya la sabés, no vuelve a salir en esta ronda.
+  if (answer === "known") next.cards = round.cards.filter((c, i) => i <= round.index || c.id !== card.id);
   if (answer === "missed" && !round.repeated.includes(card.id)) {
     next.cards = [...round.cards, card];
     next.repeated = [...round.repeated, card.id];

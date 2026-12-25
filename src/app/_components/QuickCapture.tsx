@@ -5,16 +5,16 @@ import { useWordMutations } from "@/modules/english";
 import { LearningCaptureForm } from "@/modules/learning";
 import { Button, Fab, Icon, Sheet, TextField, useToast, type IconName } from "@/shared/ui";
 
-type Step = "choose" | "word" | "learning";
+type Step = "choose" | "word" | "learning" | "idea";
 
 /**
  * Botón "+" de Hoy: anotar rápido una palabra de inglés o algo para aprender
- * (un tema nuevo o un concepto dentro de un tema), sin ir a Aprender.
+ * (un tema nuevo o un concepto dentro de un tema), sin salir de Hoy.
  */
 export function QuickCapture() {
   const [step, setStep] = useState<Step | null>(null);
   const close = () => setStep(null);
-  const title = step === "word" ? "Anotar una palabra" : step === "learning" ? "Anotar para aprender" : "¿Qué querés anotar?";
+  const title = step === "word" ? "Anotar una palabra" : step === "learning" ? "Anotar para aprender" : step === "idea" ? "Idea para un proyecto" : "¿Qué querés anotar?";
 
   return (
     <>
@@ -24,10 +24,12 @@ export function QuickCapture() {
           <div className="flex flex-col gap-2">
             <Choice icon="talk" title="Palabra de inglés" text="Va a Mis palabras para completarla después." onClick={() => setStep("word")} />
             <Choice icon="learn" title="Algo para aprender" text="Un tema nuevo o un concepto dentro de un tema." onClick={() => setStep("learning")} />
+            <Choice icon="edit" title="Idea para un proyecto" text="Un cambio o algo para agregar." onClick={() => setStep("idea")} />
           </div>
         )}
         {step === "word" && <WordForm onBack={() => setStep("choose")} onDone={close} />}
         {step === "learning" && <LearningCaptureForm onBack={() => setStep("choose")} onDone={close} />}
+        {step === "idea" && <LearningCaptureForm defaultTarget="idea" onBack={() => setStep("choose")} onDone={close} />}
       </Sheet>
     </>
   );

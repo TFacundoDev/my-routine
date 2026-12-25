@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { createEntity } from "@/shared/domain/entity";
 import { DEFAULT_ACTIVITIES, englishDay } from "./activities";
-import { answerCard, minutesOn, missingLabel, practiceQueue, roundSummary, startRound, wordStatus, type EnglishSession, type Word } from "./english";
+import { answerCard, minutesOn, missingLabel, practiceQueue, roundSummary, startRound, wordStatus, type EnglishSession, type Word, drillCards } from "./english";
+import { parseMeanings } from "./meanings";
 
 const word = (patch: Partial<Word>): Word => createEntity<Word>({ word: "deploy", translation: "", sentence: "", learned: false, ...patch });
 
@@ -50,12 +51,12 @@ describe("inglés del día", () => {
   it("con los minutos no alcanza: hace falta una actividad de cada tipo", () => {
     const day = englishDay([s("series", 25), s("tech-video", 20), s("dictation", 15)], 60, activities);
     expect(day.minutes).toBe(60);
-    expect(day.missing).toEqual(["speaking", "vocabulary"]);
+    expect(day.missing).toEqual(["speaking", "writing", "vocabulary"]);
     expect(day.complete).toBe(false);
   });
 
-  it("se cumple con los tres tipos y la meta de minutos", () => {
-    const day = englishDay([s("series", 25), s("ai-chat", 20), s("practice-words", 10), s("think-aloud", 10)], 60, activities);
+  it("se cumple con todos los tipos y la meta de minutos", () => {
+    const day = englishDay([s("series", 25), s("ai-chat", 20), s("practice-words", 10), s("think-aloud", 10), s("write-day", 10)], 60, activities);
     expect(day.missing).toEqual([]);
     expect(day.complete).toBe(true);
   });
@@ -76,7 +77,7 @@ describe("inglés del día", () => {
 
   it("si quitás todas las actividades de un tipo, ese tipo deja de faltar", () => {
     const sinHablar = activities.map((a) => (a.category === "speaking" ? { ...a, deletedAt: "2026-12-16T00:00:00.000Z" } : a));
-    const day = englishDay([s("series", 40), s("practice-words", 20)], 60, sinHablar);
+    const day = englishDay([s("series", 40), s("practice-words", 20), s("write-day", 5)], 60, sinHablar);
     expect(day.missing).toEqual([]);
     expect(day.complete).toBe(true);
   });
@@ -84,5 +85,42 @@ describe("inglés del día", () => {
   it("lo hecho con una actividad quitada conserva su nombre", () => {
     const quitada = activities.map((a) => (a.key === "series" ? { ...a, deletedAt: "2026-12-16T00:00:00.000Z" } : a));
     expect(englishDay([s("series", 25)], 60, quitada).done[0]?.title).toBe("Serie con subtítulos en inglés");
+  });
+});
+
+describe("práctica intensiva", () => {
+  const word = (id: string) => ({
+    id,
+    word: id,
+    translation: "t",
+    sentence: "s",
+    learned: false,
+    createdAt: "2026-01-01T00:00:00.000Z",
+    updatedAt: "2026-01-01T00:00:00.000Z",
+    deletedAt: null,
+  });
+
+  it("repite cada palabra sin ponerla dos veces seguidas", () => {
+    const cards = drillCards([word("a"), word("b"), word("c")], 4);
+    expect(cards).toHaveLength(12);
+    expect(cards.filter((c) => c.id === "a")).toHaveLength(4);
+    expect(cards.every((c, i) => c.id !== cards[i + 1]?.id)).toBe(true);
+  });
+
+  it("la que ya sabés no vuelve a salir", () => {
+    const round = answerCard(startRound(drillCards([word("a"), word("b")], 3, () => 0.9)), "known");
+    expect(round.cards.slice(1).some((c) => c.id === round.cards[0]!.id)).toBe(false);
+  });
+
+  it("lee la respuesta pegada sin pisar lo que ya estaba", () => {
+    const words = [
+      { ...word("bottleneck"), translation: "", sentence: "" },
+      { ...word("deploy"), translation: "desplegar", sentence: "" },
+    ];
+    const reply = "Acá van:\n| bottleneck | cuello de botella | It is the bottleneck. |\n- **deploy** | implementar | We deploy today.\nother | x | y";
+    expect(parseMeanings(reply, words)).toEqual([
+      { id: "bottleneck", word: "bottleneck", translation: "cuello de botella", sentence: "It is the bottleneck." },
+      { id: "deploy", word: "deploy", translation: "desplegar", sentence: "We deploy today." },
+    ]);
   });
 });

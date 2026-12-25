@@ -29,7 +29,7 @@ export function useActivityMutations() {
   const repo = getEnglishRepository;
   return {
     add: useMutation({ mutationFn: (draft: Omit<ActivityDraft, "key">) => repo().addActivity(draft), onSuccess: refresh }),
-    addSuggested: useMutation({ mutationFn: () => repo().addSuggestedActivities(), onSuccess: refresh }),
+    addSuggested: useMutation({ mutationFn: (category?: Activity["category"]) => repo().addSuggestedActivities(category), onSuccess: refresh }),
     save: useMutation({ mutationFn: (activity: Activity) => repo().saveActivity(activity), onSuccess: refresh }),
     remove: useMutation({ mutationFn: (id: string) => repo().deleteActivity(id), onSuccess: refresh }),
     restore: useMutation({ mutationFn: (id: string) => repo().restoreActivity(id), onSuccess: refresh }),

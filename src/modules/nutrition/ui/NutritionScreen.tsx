@@ -18,6 +18,7 @@ export function NutritionScreen() {
   const { data: settings } = useSettings();
   const nowMeal = mealNow(settings ? blocksForDate(date, settings) : [], minutesOfDay(now));
   const [openMeal, setOpenMeal] = useState<Meal | null>(null);
+  const [adding, setAdding] = useState(false);
   const isDesktop = useIsDesktop();
   // En la compu siempre hay una comida elegida: la que tocaste o la que corresponde ahora.
   const desktopMeal = openMeal ?? nowMeal ?? "breakfast";
@@ -90,13 +91,13 @@ export function NutritionScreen() {
           const chosen = hasChoice(choice) && choice ? { name: choiceName(choice), protein: choiceProtein(choice) } : null;
           const isNow = def.meal === nowMeal;
           return (
-            <li key={def.meal}>
+            <li key={def.meal} className="flex items-center gap-1.5">
               <button
                 type="button"
                 onClick={() => setOpenMeal(def.meal)}
                 aria-haspopup="dialog"
                 className={cn(
-                  "flex min-h-16 w-full cursor-pointer items-center gap-3 rounded-2xl border-2 bg-surface px-3.5 py-3 text-left",
+                  "flex min-h-16 min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-2xl border-2 bg-surface px-3.5 py-3 text-left",
                   isNow && !chosen ? "border-accent" : "border-transparent",
                 )}
               >
@@ -121,13 +122,28 @@ export function NutritionScreen() {
                   <Icon name="chevronRight" size={18} className="text-muted" />
                 )}
               </button>
+              <button
+                type="button"
+                aria-label={`Agregar una comida a ${def.name}`}
+                aria-haspopup="dialog"
+                onClick={() => {
+                  setAdding(true);
+                  setOpenMeal(def.meal);
+                }}
+                className="flex size-12 flex-none cursor-pointer items-center justify-center rounded-2xl bg-surface text-accent"
+              >
+                <Icon name="plus" size={20} />
+              </button>
             </li>
           );
         })}
       </ul>
       )}
 
-      {!isDesktop && <MealPicker date={date} meal={openMeal} onClose={() => setOpenMeal(null)} />}
+      {!isDesktop && <MealPicker date={date} meal={openMeal} adding={adding} onClose={() => {
+        setOpenMeal(null);
+        setAdding(false);
+      }} />}
     </div>
   );
 }

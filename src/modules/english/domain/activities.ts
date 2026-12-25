@@ -2,7 +2,7 @@ import { z } from "zod";
 import { baseEntitySchema } from "@/shared/domain/entity";
 import type { EnglishSession } from "./english";
 
-export const activityCategorySchema = z.enum(["listening", "speaking", "vocabulary"]);
+export const activityCategorySchema = z.enum(["listening", "speaking", "writing", "vocabulary"]);
 export type ActivityCategory = z.infer<typeof activityCategorySchema>;
 
 /** Actividad de práctica. Se puede crear, editar o quitar desde Ajustes → Inglés. */
@@ -24,7 +24,8 @@ export type ActivityDraft = Pick<Activity, "key" | "category" | "title" | "minut
 export const CATEGORIES: Array<{ value: ActivityCategory; label: string }> = [
   { value: "listening", label: "Escuchar" },
   { value: "speaking", label: "Hablar" },
-  { value: "vocabulary", label: "Vocabulario" },
+  { value: "writing", label: "Escribir" },
+  { value: "vocabulary", label: "Palabras" },
 ];
 
 /** Actividades sugeridas: no se cargan solas, solo si el usuario las pide. */
@@ -38,6 +39,9 @@ export const DEFAULT_ACTIVITIES: ActivityDraft[] = [
   { key: "ai-chat", category: "speaking", title: "Charla por voz con una IA", minutes: 20, how: "Elegí un tema o pedí una entrevista de práctica y hablen solo en inglés.", why: "conversar sin miedo a equivocarte" },
   { key: "exchange", category: "speaking", title: "Intercambio con una persona", minutes: 30, how: "Una llamada por Tandem o HelloTalk. Una o dos veces por semana alcanza.", why: "hablar con alguien real, que es lo que más mejora" },
   { key: "think-aloud", category: "speaking", title: "Pensar en voz alta", minutes: 10, how: "Mientras caminás o cocinás, narrá en inglés lo que hacés.", why: "formar frases rápido, sin traducir" },
+  { key: "write-day", category: "writing", title: "Contá tu día por escrito", minutes: 15, how: "Escribí 5 oraciones sobre lo que hiciste hoy. Después pedile a una IA que te las corrija y explique cada error.", why: "armar oraciones sin apuro y ver tus errores" },
+  { key: "write-words", category: "writing", title: "Oraciones con mis palabras", minutes: 10, how: "Elegí 6 palabras de Mis palabras y escribí una oración nueva con cada una.", why: "usar las palabras, no solo reconocerlas" },
+  { key: "write-chat", category: "writing", title: "Chat escrito con una IA", minutes: 15, how: "Elegí un tema y conversá por escrito solo en inglés. Pedí que marque tus errores al final.", why: "escribir rápido, como en un trabajo" },
   { key: "complete-words", category: "vocabulary", title: "Completar mis palabras", minutes: 10, how: "En Mis palabras → Incompletas: traducí cada palabra y escribí una oración tuya.", why: "que las palabras se queden" },
   { key: "practice-words", category: "vocabulary", title: "Practicar mis palabras", minutes: 10, how: "Tocá el botón de abajo a la derecha y elegí Flashcards.", why: "no olvidar lo que ya anotaste" },
   { key: "interview-phrases", category: "vocabulary", title: "Frases útiles", minutes: 10, how: "Aprendé 3 frases que te sirvan: para presentarte, para el trabajo o para viajar.", why: "tener respuestas listas" },

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createEntity } from "@/shared/domain/entity";
-import { belongsToBlock, inProgress, moveTopic, nextStatus, reorder, sortItems, topicProgress, topicsIn, type Topic, type TopicItem } from "./learning";
+import { belongsToBlock, inProgress, moveTopic, nextStatus, reorder, sortItems, topicProgress, topicsIn, type Topic, type TopicItem, lastSeen } from "./learning";
 
 describe("aprendizaje", () => {
   it("el estado rota: por aprender → aprendiendo → aprendido → por aprender", () => {
@@ -82,5 +82,20 @@ describe("aprendizaje por bloque", () => {
     expect(belongsToBlock({ blockId: "tarde" }, "manana", true)).toBe(false);
     expect(belongsToBlock({}, "manana", true)).toBe(true);
     expect(belongsToBlock({}, "tarde", false)).toBe(false);
+  });
+});
+
+describe("conceptos ya vistos", () => {
+  it("guarda la última fecha anterior a hoy de cada concepto", () => {
+    const seen = lastSeen(
+      [
+        { target: "item", refId: "a", date: "2026-12-01" },
+        { target: "item", refId: "a", date: "2026-12-10" },
+        { target: "item", refId: "b", date: "2026-12-25" },
+        { target: "project", refId: "p", date: "2026-12-02" },
+      ],
+      "2026-12-25",
+    );
+    expect([...seen]).toEqual([["a", "2026-12-10"]]);
   });
 });

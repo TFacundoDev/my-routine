@@ -14,6 +14,7 @@ import {
   type Topic,
   type TopicCategory,
   type TopicItem,
+  lastSeen,
 } from "../domain/learning";
 import type { LearningSnapshot, RestorableKind } from "../data/learning.repository";
 
@@ -90,6 +91,12 @@ export function useLearningBetween(from: string, to: string): Record<string, str
   }
   for (const note of range.data.notes) add(note.date, note.text);
   return byDay;
+}
+
+/** Qué conceptos ya habías visto otros días, y cuándo fue la última vez. */
+export function useSeenItems(today: string): ReadonlyMap<string, string> | undefined {
+  const { data } = useQuery({ queryKey: [...learningKeys.all, "seen"], queryFn: () => getLearningRepository().studyBetween("0000-01-01", "9999-12-31") });
+  return data ? lastSeen(data, today) : undefined;
 }
 
 export function useToggleStudy(date: string, blockId?: string) {

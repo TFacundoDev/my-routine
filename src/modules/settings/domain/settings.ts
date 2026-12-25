@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { baseEntitySchema } from "@/shared/domain/entity";
 import { isWeekend, timeToMinutes, weekdayIndex, type DateKey } from "@/shared/lib/dates";
+import { plain } from "@/shared/lib/text";
 
 /**
  * La acción de un bloque: qué hace en Hoy (abrir el gym, inglés, elegir comida, anotar km…).
@@ -235,7 +236,7 @@ export function cursadaStage(id: string = LEGACY_STAGE_IDS.classes): Stage {
 export function upgradeStages(raw: unknown): unknown {
   if (!isObject(raw) || !Array.isArray(raw.stages)) return raw;
   if (typeof raw.stagesRevision === "number" && raw.stagesRevision >= STAGES_REVISION) return raw;
-  const nameOf = (st: unknown) => (isObject(st) && typeof st.name === "string" ? normalize(st.name.trim()) : "");
+  const nameOf = (st: unknown) => (isObject(st) && typeof st.name === "string" ? plain(st.name.trim()) : "");
   const stages = raw.stages.map((st) => (isObject(st) && nameOf(st) === "fin de ano" ? { ...st, name: "Libre" } : st));
   if (!stages.some((st) => nameOf(st) === "cursada")) {
     const idTaken = stages.some((st) => isObject(st) && st.id === LEGACY_STAGE_IDS.classes);
@@ -250,15 +251,9 @@ export type Settings = z.infer<typeof settingsShape>;
 /** La configuración es un registro único: siempre tiene este id. */
 export const SETTINGS_ID = "00000000-0000-4000-8000-000000000001";
 
-const normalize = (title: string) =>
-  title
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "");
-
 /** Cuál comida sugiere un nombre ("Cena liviana" → cena). null si no se reconoce. */
 export function inferMealSlot(title: string): MealSlot | null {
-  const t = normalize(title);
+  const t = plain(title);
   if (t.includes("desayuno")) return "breakfast";
   if (t.includes("almuerzo")) return "lunch";
   if (t.includes("merienda")) return "snack";
@@ -272,7 +267,7 @@ export function inferMealSlot(title: string): MealSlot | null {
  * una vez que el bloque tiene acción, renombrarlo no la cambia. null si no se reconoce.
  */
 export function inferBlockKind(title: string): BlockKind | null {
-  const t = normalize(title);
+  const t = plain(title);
   if (/desayuno|almuerzo|merienda|cena|postre/.test(t)) return "meal";
   if (/ingles|vocabulario/.test(t)) return "english";
   if (/\bgym\b|gimnasio/.test(t)) return "gym";

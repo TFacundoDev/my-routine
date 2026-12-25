@@ -1,8 +1,6 @@
-import type { Metadata } from "next";
-import { EnglishScreen } from "@/modules/english";
+import { redirect } from "next/navigation";
 
-export const metadata: Metadata = { title: "Inglés" };
-
-export default function EnglishPage() {
-  return <EnglishScreen />;
+/** Dirección vieja: se mantiene para que no se rompan los accesos guardados. */
+export default function RedirectPage() {
+  redirect("/idiomas");
 }

@@ -89,6 +89,16 @@ export function describeStudyLog(log: StudyLog, data: { topics: Topic[]; items: 
   return { title: item.title, context: topic ? `Tema · ${topic.name}` : "Tema" };
 }
 
+/** Última vez que viste cada concepto antes de `today` (id → fecha). */
+export function lastSeen(logs: Array<Pick<StudyLog, "target" | "refId" | "date">>, today: string): Map<string, string> {
+  const seen = new Map<string, string>();
+  for (const log of logs) {
+    if (log.target !== "item" || log.date >= today) continue;
+    if (log.date > (seen.get(log.refId) ?? "")) seen.set(log.refId, log.date);
+  }
+  return seen;
+}
+
 export const STATUS_LABELS: Record<ItemStatus, string> = {
   0: "por aprender",
   1: "aprendiendo",
@@ -110,7 +120,7 @@ export function topicsIn(topics: Topic[], categoryId: string | null): Topic[] {
 
 /**
  * Temas con algún concepto en curso, primero; cada uno con esos conceptos.
- * Sirve para el apartado "En curso" de Aprender y los atajos de Hoy.
+ * Sirve para los atajos de Hoy.
  */
 export function inProgress(topics: Topic[], items: TopicItem[]): Array<{ topic: Topic; items: TopicItem[] }> {
   return topics.map((topic) => ({ topic, items: items.filter((i) => i.topicId === topic.id && i.status === 1) })).filter((g) => g.items.length > 0);
@@ -160,7 +170,7 @@ export function reorder<T extends { id: string; position: number | null }>(list:
 }
 
 /**
- * ¿Esto se anotó en este bloque? Lo anotado sin bloque (lo de antes, o lo marcado desde Aprender)
+ * ¿Esto se anotó en este bloque? Lo anotado sin bloque (lo de antes, o lo marcado desde Aprendizaje)
  * cuenta para el primer bloque de aprendizaje del día.
  */
 export function belongsToBlock(entry: { blockId?: string | undefined }, blockId: string, isFirstStudyBlock: boolean): boolean {
