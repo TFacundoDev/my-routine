@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
 import { useIsDesktop } from "@/shared/hooks/use-media-query";
 import { cn } from "@/shared/lib/cn";
 import { Disclosure, Icon, MasterDetail, MasterItem, PageHeader, TONES, type IconName, type Tone } from "@/shared/ui";
@@ -32,19 +32,34 @@ interface SettingsScreenProps {
   extraSections?: SettingsSectionDef[];
 }
 
-/** Sección pedida en la dirección (ej. /ajustes#account). La pantalla se muestra solo en el navegador. */
-const sectionFromHash = () => (typeof window === "undefined" ? null : window.location.hash.slice(1) || null);
+const onHashChange = (onChange: () => void) => {
+  window.addEventListener("hashchange", onChange);
+  return () => window.removeEventListener("hashchange", onChange);
+};
+
+/**
+ * Sección pedida en la dirección (ej. /ajustes#account). Al llegar desde otra pantalla, la dirección
+ * se actualiza después del primer dibujo: por eso no alcanza con leerla una sola vez al empezar.
+ */
+const useHashSection = () =>
+  useSyncExternalStore(
+    onHashChange,
+    () => window.location.hash.slice(1) || null,
+    () => null,
+  );
 
 export function SettingsScreen({ extraSections = [] }: SettingsScreenProps) {
-  const [initialSection] = useState(sectionFromHash);
-  const [open, setOpen] = useState<string | null>(initialSection);
+  const requested = useHashSection();
+  // Sin tocar nada todavía (undefined), manda la sección pedida en la dirección.
+  const [choice, setChoice] = useState<string | null | undefined>(undefined);
+  const open = choice === undefined ? requested : choice;
   const isDesktop = useIsDesktop();
-  const [selected, setSelected] = useState(initialSection ?? "schedule");
+  const selected = open ?? "schedule";
 
   // Un enlace como /ajustes#account abre directamente esa sección y la muestra.
   useEffect(() => {
-    if (initialSection) document.getElementById(`settings-${initialSection}`)?.scrollIntoView({ block: "start" });
-  }, [initialSection]);
+    if (requested) document.getElementById(`settings-${requested}`)?.scrollIntoView({ block: "start" });
+  }, [requested]);
 
   const sections: SettingsSectionDef[] = [
     { id: "schedule", title: "My schedule", description: "Stages and daily blocks", icon: "today", tone: "accent", content: <ScheduleSection /> },
@@ -69,7 +84,7 @@ export function SettingsScreen({ extraSections = [] }: SettingsScreenProps) {
               subtitle={s.description}
               leading={<SectionIcon icon={s.icon} tone={s.tone} />}
               active={selected === s.id}
-              onSelect={() => setSelected(s.id)}
+              onSelect={() => setChoice(s.id)}
             />
           ))}
         >
@@ -93,7 +108,7 @@ export function SettingsScreen({ extraSections = [] }: SettingsScreenProps) {
           <div key={s.id} id={`settings-${s.id}`} className="scroll-mt-4">
             <Disclosure
               open={open === s.id}
-              onToggle={() => setOpen((current) => (current === s.id ? null : s.id))}
+              onToggle={() => setChoice(open === s.id ? null : s.id)}
               header={
                 <span className="flex items-center gap-3">
                   <SectionIcon icon={s.icon} tone={s.tone} />

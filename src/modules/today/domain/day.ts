@@ -29,8 +29,15 @@ export function scheduleForDate(date: DateKey, settings: Pick<Settings, "schedul
   };
 }
 
+export interface UpcomingMilestone {
+  date: DateKey;
+  time: string | null;
+  label: string;
+  days: number;
+}
+
 /** Fechas importantes desde hoy en adelante, de la más cercana a la más lejana. */
-export function upcomingMilestones(date: DateKey, milestones: Milestone[]): Array<{ date: DateKey; time: string | null; label: string; days: number }> {
+export function upcomingMilestones(date: DateKey, milestones: Milestone[]): UpcomingMilestone[] {
   return milestones
     .filter((m) => m.date >= date)
     .sort((a, b) => a.date.localeCompare(b.date) || (timeToMinutes(a.time ?? "") ?? 24 * 60) - (timeToMinutes(b.time ?? "") ?? 24 * 60))
@@ -42,22 +49,11 @@ export function upcomingMilestones(date: DateKey, milestones: Milestone[]): Arra
     }));
 }
 
-export function nextMilestone(date: DateKey, milestones: Milestone[]): { label: string; days: number } | null {
-  const first = upcomingMilestones(date, milestones)[0];
-  return first ? { label: first.label, days: first.days } : null;
-}
-
-/** "hoy", "mañana" o "en N días". */
+/** "Hoy", "Mañana" o "en N días". */
 export function describeDaysLeft(days: number): string {
-  if (days === 0) return "today";
-  if (days === 1) return "tomorrow";
+  if (days === 0) return "Today";
+  if (days === 1) return "Tomorrow";
   return `in ${days} days`;
-}
-
-export function describeMilestone(m: { label: string; days: number }): string {
-  if (m.days === 0) return `Today: ${m.label}`;
-  if (m.days === 1) return `${m.label}: tomorrow`;
-  return `${m.label} in ${m.days} days`;
 }
 
 export interface PlannedBlock {
