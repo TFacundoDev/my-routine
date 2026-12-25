@@ -29,7 +29,7 @@ export const learningNoteSchema = baseEntitySchema.extend({
 export type LearningNote = z.infer<typeof learningNoteSchema>;
 
 /** 0 = por aprender, 1 = aprendiendo, 2 = aprendido. */
-export const itemStatusSchema = z.union([z.literal(0), z.literal(1), z.literal(2)]);
+const itemStatusSchema = z.union([z.literal(0), z.literal(1), z.literal(2)]);
 export type ItemStatus = z.infer<typeof itemStatusSchema>;
 
 export const topicItemSchema = baseEntitySchema.extend({
@@ -48,7 +48,7 @@ export const inboxItemSchema = baseEntitySchema.extend({
 export type InboxItem = z.infer<typeof inboxItemSchema>;
 
 /** Idea para un proyecto: un cambio o algo para agregar. Se tilda cuando la hiciste. */
-export const projectTaskSchema = z.object({
+const projectTaskSchema = z.object({
   id: z.string().min(1),
   text: z.string().min(1),
   done: z.boolean(),

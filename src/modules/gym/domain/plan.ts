@@ -8,10 +8,10 @@ import { nameInSpanish } from "./english-names";
  * los registros de series se asocian a esa clave, no al nombre. Por eso
  * cambiarle el nombre o las series a un ejercicio no pierde su historial.
  */
-export const measureSchema = z.enum(["reps", "seconds"]);
-export type Measure = z.infer<typeof measureSchema>;
+const measureSchema = z.enum(["reps", "seconds"]);
+type Measure = z.infer<typeof measureSchema>;
 
-export const exerciseDefSchema = z.object({
+const exerciseDefSchema = z.object({
   key: z.string().min(1),
   name: z.string().min(1).transform(nameInSpanish),
   sets: z.number().int().min(1).max(10),
@@ -24,7 +24,7 @@ export const exerciseDefSchema = z.object({
 });
 export type ExerciseDef = z.infer<typeof exerciseDefSchema>;
 
-export const dayPlanSchema = z.object({
+const dayPlanSchema = z.object({
   weekday: z.number().int().min(0).max(6),
   label: z.string().min(1).transform(nameInSpanish),
   name: z.string().min(1).transform(nameInSpanish),

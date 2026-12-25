@@ -32,7 +32,3 @@ export function softDelete<T extends BaseEntity>(entity: T, now: Date = new Date
   const iso = now.toISOString();
   return { ...entity, deletedAt: iso, updatedAt: iso };
 }
-
-export function isAlive(entity: BaseEntity): boolean {
-  return entity.deletedAt === null;
-}
