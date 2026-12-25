@@ -4,8 +4,9 @@ import Link from "next/link";
 import { useState } from "react";
 import { cn } from "@/shared/lib/cn";
 import { Button, Icon, useToast } from "@/shared/ui";
-import { useLearning, useLearningActions, useStudyDay, useToggleStudy, type StudyBlockRef } from "../application/use-learning";
-import { inProgress, sortItems, STATUS_LABELS, topicsIn, type LearningNote, type StudyLog } from "../domain/learning";
+import { useLearning, useLearningActions, useSeenItems, useStudyDay, useToggleStudy, type StudyBlockRef } from "../application/use-learning";
+import { inProgress, sortItems, topicProgress, topicsIn, type LearningNote, type StudyLog, type TopicItem } from "../domain/learning";
+import { ConceptTag } from "./ConceptTag";
 import { OptionsSheet } from "./OptionsSheet";
 
 /**
@@ -202,6 +203,8 @@ function ConceptPicker({ date, block, onDone }: { date: string; block?: StudyBlo
   const { data } = useLearning();
   const day = useStudyDay(date, block);
   const toggle = useToggleStudy(date, block?.id);
+  const actions = useLearningActions();
+  const seen = useSeenItems(date);
   // undefined = todavía no elegiste categoría; null = "Sin categoría".
   const [categoryId, setCategoryId] = useState<string | null | undefined>(undefined);
   const [topicId, setTopicId] = useState<string | null>(null);
@@ -226,6 +229,17 @@ function ConceptPicker({ date, block, onDone }: { date: string; block?: StudyBlo
   const q = query.trim().toLowerCase();
   const found = q ? data.items.filter((i) => i.title.toLowerCase().includes(q)).slice(0, 30) : [];
   const total = logged.size;
+  const row = (c: TopicItem, hint: string) => (
+    <ConceptRow
+      key={c.id}
+      item={c}
+      hint={hint}
+      seen={seen?.get(c.id)}
+      picked={logged.has(c.id)}
+      onToggle={() => toggle.mutate({ target: "item", refId: c.id })}
+      onLearned={(learned) => actions.saveItem.mutate({ ...c, status: learned ? 2 : 1 })}
+    />
+  );
 
   const back = () => {
     setForward(false);
@@ -271,17 +285,7 @@ function ConceptPicker({ date, block, onDone }: { date: string; block?: StudyBlo
         found.length === 0 ? (
           <p className="py-2 text-sm text-muted">No hay conceptos con «{query.trim()}».</p>
         ) : (
-          <ul className="flex flex-col gap-1.5">
-            {found.map((c) => (
-              <ConceptRow
-                key={c.id}
-                title={c.title}
-                hint={data.topics.find((t) => t.id === c.topicId)?.name ?? ""}
-                picked={logged.has(c.id)}
-                onToggle={() => toggle.mutate({ target: "item", refId: c.id })}
-              />
-            ))}
-          </ul>
+          <ul className="flex flex-col gap-1.5">{found.map((c) => row(c, data.topics.find((t) => t.id === c.topicId)?.name ?? ""))}</ul>
         )
       ) : (
         <>
@@ -313,12 +317,12 @@ function ConceptPicker({ date, block, onDone }: { date: string; block?: StudyBlo
               <ul className="flex flex-col gap-1.5">
                 {topicsShown.length === 0 && <p className="text-sm text-muted">Todavía no tenés temas acá.</p>}
                 {topicsShown.map((t) => {
-                  const n = data.items.filter((i) => i.topicId === t.id).length;
+                  const { learned, total: n } = topicProgress(data.items.filter((i) => i.topicId === t.id));
                   return (
                     <NavRow
                       key={t.id}
                       title={t.name}
-                      hint={n === 0 ? "Sin conceptos" : `${n} ${n === 1 ? "concepto" : "conceptos"}`}
+                      hint={n === 0 ? "Sin conceptos" : `${learned} de ${n} ${n === 1 ? "aprendido" : "aprendidos"}`}
                       picked={pickedIn(t.id)}
                       onClick={() => go(() => setTopicId(t.id))}
                     />
@@ -330,9 +334,7 @@ function ConceptPicker({ date, block, onDone }: { date: string; block?: StudyBlo
             {step === "concepts" && topic && (
               <ul className="flex flex-col gap-1.5">
                 {conceptsOf(topic.id).length === 0 && <p className="text-sm text-muted">Este tema todavía no tiene conceptos.</p>}
-                {conceptsOf(topic.id).map((c) => (
-                  <ConceptRow key={c.id} title={c.title} hint={STATUS_LABELS[c.status]} picked={logged.has(c.id)} onToggle={() => toggle.mutate({ target: "item", refId: c.id })} />
-                ))}
+                {conceptsOf(topic.id).map((c) => row(c, ""))}
               </ul>
             )}
           </div>
@@ -366,19 +368,26 @@ function NavRow({ title, hint, picked, onClick }: { title: string; hint: string;
   );
 }
 
-/** Concepto para marcar o desmarcar como estudiado en este bloque. */
-function ConceptRow({ title, hint, picked, onToggle }: { title: string; hint: string; picked: boolean; onToggle: () => void }) {
+/** Concepto para marcar o desmarcar como estudiado hoy; marcado, se puede dar por aprendido ahí mismo. */
+function ConceptRow({
+  item,
+  hint,
+  seen,
+  picked,
+  onToggle,
+  onLearned,
+}: {
+  item: TopicItem;
+  hint: string;
+  seen: string | undefined;
+  picked: boolean;
+  onToggle: () => void;
+  onLearned: (learned: boolean) => void;
+}) {
+  const learned = item.status === 2;
   return (
-    <li>
-      <button
-        type="button"
-        aria-pressed={picked}
-        onClick={onToggle}
-        className={cn(
-          "flex min-h-12 w-full cursor-pointer items-center gap-3 rounded-xl border px-3 py-2 text-left transition-[background-color,border-color,transform] duration-200 active:scale-[0.98]",
-          picked ? "border-ok bg-ok-soft" : "border-line bg-surface hover:bg-line-soft",
-        )}
-      >
+    <li className={cn("flex flex-col rounded-xl border transition-colors duration-200", picked ? "border-ok bg-ok-soft" : "border-line bg-surface")}>
+      <button type="button" aria-pressed={picked} onClick={onToggle} className="flex min-h-12 w-full cursor-pointer items-center gap-3 px-3 py-2 text-left active:scale-[0.98]">
         <span
           className={cn(
             "flex size-6 flex-none items-center justify-center rounded-md border-2 transition-colors duration-200",
@@ -388,10 +397,21 @@ function ConceptRow({ title, hint, picked, onToggle }: { title: string; hint: st
           {picked && <Icon name="check" size={14} strokeWidth={3} className="animate-[check-in_180ms_ease-out]" />}
         </span>
         <span className="flex min-w-0 flex-1 flex-col">
-          <span className="text-sm font-medium">{title}</span>
+          <span className="text-sm font-medium">{item.title}</span>
           {hint && <span className="text-xs text-muted">{hint}</span>}
         </span>
+        <ConceptTag status={item.status} seen={seen} />
       </button>
+      {picked && (
+        <button
+          type="button"
+          aria-pressed={learned}
+          onClick={() => onLearned(!learned)}
+          className="min-h-10 cursor-pointer self-start px-12 pb-1 text-left text-xs font-semibold text-accent"
+        >
+          {learned ? "Todavía lo estoy aprendiendo" : "Ya lo aprendí"}
+        </button>
+      )}
     </li>
   );
 }

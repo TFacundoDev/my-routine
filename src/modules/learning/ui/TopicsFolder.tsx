@@ -21,6 +21,7 @@ import { Icon, ProgressBar, Sheet, useConfirm, useToast } from "@/shared/ui";
 import { useLearningActions } from "../application/use-learning";
 import { moveTopic, nextStatus, reorder, topicProgress, topicsIn, type Topic, type TopicCategory, type TopicItem } from "../domain/learning";
 import { AddInline } from "./AddInline";
+import { ConceptTag } from "./ConceptTag";
 import { InlineText } from "./InlineText";
 import { OptionsSheet } from "./OptionsSheet";
 import { StatusDot } from "./StatusDot";
@@ -62,10 +63,10 @@ export function TopicsFolder({ topics, items, categories }: TopicsFolderProps) {
   const [renaming, setRenaming] = useState<string | null>(null);
   // Mientras se arrastra un tema entre categorías, se muestra cómo quedaría (todavía sin guardar).
   const [preview, setPreview] = useState<Topic[] | null>(null);
-  // Categorías plegadas (ids; "none" = Sin categoría). Por defecto, todas abiertas.
-  const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(new Set());
-  const toggleCollapsed = (id: string) =>
-    setCollapsed((prev) => {
+  // Categorías abiertas (ids; "none" = Sin categoría). Por defecto, todas plegadas.
+  const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set());
+  const toggleExpanded = (id: string) =>
+    setExpanded((prev) => {
       const next = new Set(prev);
       if (next.has(id)) next.delete(id);
       else next.add(id);
@@ -129,7 +130,7 @@ export function TopicsFolder({ topics, items, categories }: TopicsFolderProps) {
   };
 
   const loose = topicsIn(shown, null);
-  const sectionProps = { allTopics: shown, items, categories, openTopic, setOpenTopic, collapsed, onToggleCollapsed: toggleCollapsed };
+  const sectionProps = { allTopics: shown, items, categories, openTopic, setOpenTopic, expanded, onToggleExpanded: toggleExpanded, renaming, onRenamed: () => setRenaming(null) };
 
   return (
     <div className="flex flex-col gap-3">
@@ -141,16 +142,8 @@ export function TopicsFolder({ topics, items, categories }: TopicsFolderProps) {
                 <CategorySection
                   {...sectionProps}
                   handle={handle}
-                  title={
-                    <InlineText
-                      value={category.name}
-                      label="Nombre de la categoría"
-                      startEditing={renaming === category.id}
-                      onEditingChange={(editing) => !editing && setRenaming(null)}
-                      onSave={(name) => actions.saveCategory.mutate({ ...category, name })}
-                      className="text-[13px] font-bold tracking-wider text-muted uppercase"
-                    />
-                  }
+                  name={category.name}
+                  onRename={(name) => actions.saveCategory.mutate({ ...category, name })}
                   onMenu={() => setMenuFor(category)}
                   categoryId={category.id}
                   topics={topicsIn(shown, category.id)}
@@ -161,15 +154,14 @@ export function TopicsFolder({ topics, items, categories }: TopicsFolderProps) {
         </SortableContext>
         {/* Mientras se arrastra un tema, "Sin categoría" aparece aunque esté vacía, para poder soltarlo ahí. */}
         {(loose.length > 0 || categories.length === 0 || preview !== null) && (
-          <CategorySection
-            {...sectionProps}
-            title={<span className="flex-1 py-2 text-[13px] font-bold tracking-wider text-muted uppercase">{categories.length === 0 ? "Mis temas" : "Sin categoría"}</span>}
-            categoryId={null}
-            topics={loose}
-          />
+          <CategorySection {...sectionProps} name={categories.length === 0 ? "Mis temas" : "Sin categoría"} categoryId={null} topics={loose} />
         )}
       </DndContext>
-      <AddInline label="Nueva categoría" placeholder="Ej. Backend, Frontend, Bases de datos" onAdd={(name) => actions.addCategory.mutate(name)} />
+      <AddInline
+        label="Nueva categoría"
+        placeholder="Ej. Backend, Frontend, Bases de datos"
+        onAdd={(name) => actions.addCategory.mutate(name, { onSuccess: (c) => toggleExpanded(c.id) })}
+      />
 
       <OptionsSheet
         title={menuFor?.name ?? ""}
@@ -219,7 +211,10 @@ function SortableCategory({ category, children }: { category: TopicCategory; chi
 }
 
 interface CategorySectionProps {
-  title: ReactNode;
+  name: string;
+  onRename?: (name: string) => void;
+  renaming: string | null;
+  onRenamed: () => void;
   handle?: Handle;
   onMenu?: () => void;
   categoryId: string | null;
@@ -229,32 +224,55 @@ interface CategorySectionProps {
   categories: TopicCategory[];
   openTopic: string | null;
   setOpenTopic: (id: string | null) => void;
-  collapsed: ReadonlySet<string>;
-  onToggleCollapsed: (id: string) => void;
+  expanded: ReadonlySet<string>;
+  onToggleExpanded: (id: string) => void;
 }
 
-function CategorySection({ title, handle, onMenu, categoryId, topics, allTopics, items, categories, openTopic, setOpenTopic, collapsed, onToggleCollapsed }: CategorySectionProps) {
+function CategorySection({
+  name,
+  onRename,
+  renaming,
+  onRenamed,
+  handle,
+  onMenu,
+  categoryId,
+  topics,
+  allTopics,
+  items,
+  categories,
+  openTopic,
+  setOpenTopic,
+  expanded,
+  onToggleExpanded,
+}: CategorySectionProps) {
   const actions = useLearningActions();
   const key = categoryId ?? NONE;
-  const isCollapsed = collapsed.has(key);
+  // Sin categorías no hay nada que plegar: los temas se ven directo.
+  const isCollapsed = categories.length > 0 && !expanded.has(key);
   // Zona para soltar un tema en esta categoría aunque esté vacía o plegada.
   const { setNodeRef, isOver } = useDroppable({ id: `${ZONE}${key}` });
 
   return (
-    <div ref={setNodeRef} className={cn("flex flex-col gap-1 rounded-xl pb-2", isOver && "bg-accent-soft/50")}>
+    <div ref={setNodeRef} className={cn("flex flex-col gap-1 rounded-2xl bg-surface px-2 py-1", isOver && "bg-accent-soft")}>
       <div className="flex items-center gap-0.5">
         {handle && <DragHandle {...handle} className="-ml-1" />}
-        <button
-          type="button"
-          aria-expanded={!isCollapsed}
-          aria-label={`${isCollapsed ? "Mostrar" : "Ocultar"} los temas de la categoría`}
-          onClick={() => onToggleCollapsed(key)}
-          className="flex size-10 flex-none cursor-pointer items-center justify-center rounded-lg text-muted hover:bg-surface-muted"
-        >
-          <Icon name={isCollapsed ? "chevronRight" : "chevronDown"} size={18} />
-        </button>
-        {title}
-        <span className="flex-none text-[13px] text-muted tabular-nums">{topics.length}</span>
+        {onRename && renaming === categoryId ? (
+          <InlineText value={name} label="Nombre de la categoría" startEditing onEditingChange={(e) => !e && onRenamed()} onSave={onRename} />
+        ) : (
+          <button
+            type="button"
+            aria-expanded={!isCollapsed}
+            disabled={categories.length === 0}
+            onClick={() => onToggleExpanded(key)}
+            className="flex min-h-13 min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-lg px-1 text-left disabled:cursor-default"
+          >
+            {categories.length > 0 && <Icon name={isCollapsed ? "chevronRight" : "chevronDown"} size={18} className="flex-none text-muted" />}
+            <span className="min-w-0 flex-1 truncate text-[15px] font-bold">{name}</span>
+            <span className="flex-none text-[13px] text-muted">
+              {topics.length} {topics.length === 1 ? "tema" : "temas"}
+            </span>
+          </button>
+        )}
         {onMenu && (
           <button
             type="button"
@@ -453,8 +471,9 @@ export function ConceptRow({ item, handle }: { item: TopicItem; handle?: Handle 
           actions.deleteItem.mutate(item.id);
           toast.showUndo(`«${item.title}» borrado`, () => actions.restore.mutate({ kind: "item", id: item.id }));
         }}
-        className={cn("text-[15px]", item.status === 2 && "text-muted line-through", item.status === 1 && "font-semibold text-accent-ink")}
+        className={cn("text-[15px]", item.status === 2 && "text-muted", item.status === 1 && "font-semibold")}
       />
+      <ConceptTag status={item.status} />
       {handle && <DragHandle {...handle} />}
     </div>
   );

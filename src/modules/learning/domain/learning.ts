@@ -89,6 +89,16 @@ export function describeStudyLog(log: StudyLog, data: { topics: Topic[]; items: 
   return { title: item.title, context: topic ? `Tema · ${topic.name}` : "Tema" };
 }
 
+/** Última vez que viste cada concepto antes de `today` (id → fecha). */
+export function lastSeen(logs: Array<Pick<StudyLog, "target" | "refId" | "date">>, today: string): Map<string, string> {
+  const seen = new Map<string, string>();
+  for (const log of logs) {
+    if (log.target !== "item" || log.date >= today) continue;
+    if (log.date > (seen.get(log.refId) ?? "")) seen.set(log.refId, log.date);
+  }
+  return seen;
+}
+
 export const STATUS_LABELS: Record<ItemStatus, string> = {
   0: "por aprender",
   1: "aprendiendo",
