@@ -10,15 +10,15 @@ describe("consejos por ejercicio", () => {
   });
 
   it("reconoce el músculo aunque el nombre se parezca a otro ejercicio", () => {
-    expect(exerciseTips("Skull crushers").muscles).toBe("Triceps.");
-    expect(exerciseTips("Leg press calf raise").muscles).toBe("Calves.");
-    expect(exerciseTips("Seated leg curl").muscles).toContain("Hamstrings");
-    expect(exerciseTips("Side plank").muscles).toContain("Core");
+    expect(exerciseTips("Tríceps con soga").muscles).toBe("Tríceps.");
+    expect(exerciseTips("Gemelos de pie").muscles).toBe("Gemelos (pantorrillas).");
+    expect(exerciseTips("Curl femoral sentado").muscles).toContain("Isquiotibiales");
+    expect(exerciseTips("Plancha lateral").muscles).toContain("Abdomen");
   });
 
-  it("también reconoce un ejercicio escrito en español", () => {
-    expect(exerciseTips("Press francés").muscles).toBe("Triceps.");
-    expect(exerciseTips("Gemelos en prensa").muscles).toBe("Calves.");
+  it("también reconoce un ejercicio escrito en inglés", () => {
+    expect(exerciseTips("Skull crushers").muscles).toBe("Tríceps.");
+    expect(exerciseTips("Leg press calf raise").muscles).toBe("Gemelos (pantorrillas).");
   });
 
   it("un ejercicio desconocido recibe consejos generales", () => {

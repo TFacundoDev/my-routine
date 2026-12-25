@@ -57,7 +57,7 @@ export function Sheet({ open, onClose, title, children, focusField = true }: She
         aria-labelledby={titleId}
         onClick={(e) => e.stopPropagation()}
         className={cn(
-          "flex max-h-[90dvh] w-full max-w-lg flex-col rounded-t-3xl bg-surface pt-4 sm:max-h-[85dvh] sm:rounded-3xl sm:shadow-xl",
+          "flex max-h-[90dvh] w-full max-w-lg flex-col rounded-t-3xl bg-surface pt-4 text-ink sm:max-h-[85dvh] sm:rounded-3xl sm:shadow-xl",
           closing
             ? "animate-[sheet-out_180ms_ease-in_forwards] sm:animate-[pop-out_160ms_ease-in_forwards]"
             : "animate-[sheet-in_280ms_cubic-bezier(0.32,0.72,0,1)] sm:animate-[pop-in_220ms_cubic-bezier(0.32,0.72,0,1)]",

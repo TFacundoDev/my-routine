@@ -46,18 +46,18 @@ export function ExerciseHero({ exercise, name, replaced, sets, lastSession, rest
         <h2 className="font-display text-[28px] leading-tight font-bold break-words">{name}</h2>
         <div className="flex items-center justify-between gap-3">
           <p className="text-lg font-semibold">
-            {exercise.min === exercise.max ? exercise.max : `${exercise.min}–${exercise.max}`} {exercise.measure === "seconds" ? "sec" : "reps"}
+            {exercise.min === exercise.max ? exercise.max : `${exercise.min}–${exercise.max}`} {exercise.measure === "seconds" ? "seg" : "reps"}
           </p>
           <div className="flex flex-none gap-2">
-            <RoundButton icon="tip" label="How to do it" onClick={() => setPanel("tips")} />
+            <RoundButton icon="tip" label="Cómo hacerlo" onClick={() => setPanel("tips")} />
             {/* Un ejercicio agregado o renombrado a mano no tiene alternativas sugeridas. */}
-            {options.length > 0 && <RoundButton icon="swap" label="Change exercise" onClick={() => setPanel("swap")} />}
+            {options.length > 0 && <RoundButton icon="swap" label="Cambiar ejercicio" onClick={() => setPanel("swap")} />}
           </div>
         </div>
       </div>
 
       <div className="flex items-center justify-between gap-3">
-        <div role="group" aria-label="Sets" className="flex flex-wrap gap-2">
+        <div role="group" aria-label="Series" className="flex flex-wrap gap-2">
           {indexes.map((index) => {
             const isDone = logOf(index)?.done ?? false;
             return (
@@ -65,7 +65,7 @@ export function ExerciseHero({ exercise, name, replaced, sets, lastSession, rest
                 key={index}
                 type="button"
                 aria-pressed={index === current}
-                aria-label={`Set ${index}${isDone ? ", done" : ""}`}
+                aria-label={`Serie ${index}${isDone ? ", hecha" : ""}`}
                 onClick={() => setPicked(index)}
                 className={cn(
                   "flex size-11 cursor-pointer items-center justify-center rounded-full border-2 border-bg font-display text-lg font-bold transition-transform active:scale-85",
@@ -81,7 +81,7 @@ export function ExerciseHero({ exercise, name, replaced, sets, lastSession, rest
         {suggestion?.increase ? (
           <span className="flex-none animate-[bounce-in_420ms_ease-out] rounded-full bg-bg px-3 py-1.5 text-sm font-bold text-gym">↑ {formatKg(suggestion.kg)} kg</span>
         ) : (
-          last !== null && <span className="flex-none text-sm font-semibold">Last: {formatKg(last)} kg</span>
+          last !== null && <span className="flex-none text-sm font-semibold">Última: {formatKg(last)} kg</span>
         )}
       </div>
 
@@ -105,9 +105,9 @@ export function ExerciseHero({ exercise, name, replaced, sets, lastSession, rest
             className="absolute inset-y-0 left-0 bg-bg/25 transition-[width] duration-1000 ease-linear"
             style={{ width: `${(rest.remaining / rest.total) * 100}%` }}
           />
-          <span className="relative font-display text-xl font-bold tabular-nums">Rest {rest.label}</span>
+          <span className="relative font-display text-xl font-bold tabular-nums">Descanso {rest.label}</span>
           <button type="button" onClick={rest.stop} className="relative min-h-10 cursor-pointer rounded-lg px-3 text-sm font-bold">
-            Skip
+            Saltar
           </button>
         </div>
       )}
@@ -120,7 +120,7 @@ export function ExerciseHero({ exercise, name, replaced, sets, lastSession, rest
           ))}
         </ul>
       </Sheet>
-      <Sheet open={panel === "swap"} onClose={() => setPanel(null)} title="Change exercise">
+      <Sheet open={panel === "swap"} onClose={() => setPanel(null)} title="Cambiar ejercicio">
         <div className="flex flex-col gap-2 text-ink">
           {options.map((option) => (
             <button
@@ -135,7 +135,7 @@ export function ExerciseHero({ exercise, name, replaced, sets, lastSession, rest
               {option}
             </button>
           ))}
-          <p className="text-[13px] text-muted">Kept for next time, with its own weights.</p>
+          <p className="text-[13px] text-muted">Queda para la próxima, con sus propios pesos.</p>
         </div>
       </Sheet>
     </section>
@@ -165,10 +165,10 @@ function SetForm({ index, log, exercise, startKg, onSave }: SetFormProps) {
   return (
     <>
       <div className={cn("grid gap-2", withKg && "grid-cols-2")}>
-        {withKg && <Stepper label="kg" name={`Kilos, set ${index}`} value={kg} step={exercise.increment || 1} onChange={(value) => change({ kg: value })} />}
+        {withKg && <Stepper label="kg" name={`Kilos, serie ${index}`} value={kg} step={exercise.increment || 1} onChange={(value) => change({ kg: value })} />}
         <Stepper
-          label={exercise.measure === "seconds" ? "sec" : "reps"}
-          name={`${exercise.measure === "seconds" ? "Seconds" : "Reps"}, set ${index}`}
+          label={exercise.measure === "seconds" ? "seg" : "reps"}
+          name={`${exercise.measure === "seconds" ? "Segundos" : "Reps"}, serie ${index}`}
           value={reps}
           step={exercise.measure === "seconds" ? 5 : 1}
           onChange={(value) => change({ reps: value === null ? null : Math.round(value) })}
@@ -182,7 +182,7 @@ function SetForm({ index, log, exercise, startKg, onSave }: SetFormProps) {
           done ? "bg-transparent" : "bg-bg text-ink",
         )}
       >
-        {done ? `Undo set ${index}` : `Finish set ${index}`}
+        {done ? `Deshacer serie ${index}` : `Terminar serie ${index}`}
       </button>
     </>
   );

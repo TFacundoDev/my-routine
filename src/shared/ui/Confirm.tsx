@@ -10,6 +10,7 @@ export interface ConfirmOptions {
   message?: string;
   /** Texto del botón que confirma. Por defecto "Eliminar". */
   confirmLabel?: string;
+  cancelLabel?: string;
   /** "danger" (rojo) para lo que borra algo; "neutral" para el resto. Por defecto "danger". */
   tone?: "danger" | "neutral";
 }
@@ -62,7 +63,13 @@ function ConfirmDialog({ options, onFinish }: { options: ConfirmOptions; onFinis
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-6">
-      <button type="button" aria-label="Cancel" tabIndex={-1} onClick={() => onFinish(false)} className="absolute inset-0 cursor-default bg-black/45 backdrop-blur-[2px]" />
+      <button
+        type="button"
+        aria-label={options.cancelLabel ?? "Cancel"}
+        tabIndex={-1}
+        onClick={() => onFinish(false)}
+        className="absolute inset-0 cursor-default bg-black/45 backdrop-blur-[2px]"
+      />
       <div
         role="alertdialog"
         aria-modal="true"
@@ -86,7 +93,7 @@ function ConfirmDialog({ options, onFinish }: { options: ConfirmOptions; onFinis
             {options.confirmLabel ?? "Delete"}
           </Button>
           <Button ref={cancelRef} size="lg" variant="ghost" className="w-full text-muted" onClick={() => onFinish(false)}>
-            Cancel
+            {options.cancelLabel ?? "Cancel"}
           </Button>
         </div>
       </div>

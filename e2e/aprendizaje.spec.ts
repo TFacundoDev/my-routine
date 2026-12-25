@@ -51,6 +51,7 @@ test("anotar una idea desde Hoy aparece en el proyecto", async ({ page, start })
   await expect(page.getByText("Idea added to Mi Rutina")).toBeVisible();
 
   await page.goto("/aprendizaje/proyectos");
+  await page.getByRole("button", { name: /^Mi Rutina/ }).click();
   await page.getByRole("checkbox", { name: "Modo oscuro: pending" }).click();
   await expect(page.getByRole("button", { name: "1 done" })).toBeVisible();
 });
@@ -82,11 +83,26 @@ test("las manijas y los menús aparecen solo al editar", async ({ page, start })
   await expect(handle).toHaveCount(0);
 });
 
-test("en Proyectos las ideas se ven y se agregan sin abrir nada", async ({ page, start }) => {
+test("los proyectos arrancan cerrados y al tocarlos se despliegan sus ideas", async ({ page, start }) => {
   await start(learning());
   await page.goto("/aprendizaje/proyectos");
+  const project = page.getByRole("button", { name: /^Mi Rutina/ });
+  await expect(project).toHaveAttribute("aria-expanded", "false");
+  await expect(page.getByLabel("New idea for Mi Rutina")).toHaveCount(0);
+  await project.click();
   await page.getByLabel("New idea for Mi Rutina").fill("Arreglar el login");
   await page.keyboard.press("Enter");
   await expect(page.getByRole("checkbox", { name: "Arreglar el login: pending" })).toBeVisible();
   await expect(page.getByLabel("New idea for Mi Rutina")).toHaveValue("");
+
+  // Cerrado muestra cuántas quedan.
+  await project.click();
+  await expect(page.getByRole("checkbox")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Mi Rutina 1 idea to do" })).toBeVisible();
+
+  // Uno nuevo queda abierto para anotarle ideas.
+  await page.getByRole("button", { name: "Add a project" }).click();
+  await page.getByLabel("Name").fill("Juntada");
+  await page.getByRole("button", { name: "Add", exact: true }).click();
+  await expect(page.getByLabel("New idea for Juntada")).toBeVisible();
 });

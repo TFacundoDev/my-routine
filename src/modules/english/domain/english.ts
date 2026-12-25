@@ -18,11 +18,19 @@ export type EnglishSession = z.infer<typeof englishSessionSchema>;
 
 export type WordStatus = "pending" | "review" | "learned";
 
+export const WORD_STATUS_LABELS: Record<WordStatus, string> = { pending: "Incomplete", review: "Practicing", learned: "Learned" };
+
 /** Pendiente: le falta traducción u oración. Repasar: completa. Aprendida: marcada como sabida. */
 export function wordStatus(word: Pick<Word, "translation" | "sentence" | "learned">): WordStatus {
   if (word.learned) return "learned";
   if (!word.translation.trim() || !word.sentence.trim()) return "pending";
   return "review";
+}
+
+/** Qué le falta a una palabra para poder jugarla (null si está completa o ya la aprendiste). */
+export function missingLabel(word: Pick<Word, "translation" | "sentence" | "learned">): string | null {
+  if (wordStatus(word) !== "pending") return null;
+  return word.translation.trim() ? "Add a sentence" : "Add the meaning";
 }
 
 /**
@@ -36,15 +44,14 @@ export function practiceQueue(words: Word[], limit = 10): Word[] {
     .slice(0, limit);
 }
 
-/** Cuántas palabras entran en una práctica intensiva y cuántas veces pasa cada una. */
-export const DRILL_WORDS = 6;
-export const DRILL_REPEATS = 4;
+/** Cuántas palabras se eligen solas con "Pick for me". */
+export const SUGGESTED_WORDS = 6;
 
 /**
- * Tarjetas de la práctica intensiva: cada palabra pasa `times` veces, en vueltas mezcladas y
+ * Tarjetas para jugar con palabras elegidas: cada una pasa `times` veces, en vueltas mezcladas y
  * sin que la misma salga dos veces seguidas.
  */
-export function drillCards(words: Word[], times = DRILL_REPEATS, random: () => number = Math.random): Word[] {
+export function drillCards(words: Word[], times: number, random: () => number = Math.random): Word[] {
   const cards: Word[] = [];
   for (let round = 0; round < times; round++) {
     const lap = [...words];

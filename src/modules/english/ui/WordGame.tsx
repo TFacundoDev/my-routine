@@ -5,8 +5,8 @@ import { useWordMutations, useWords } from "../application/use-english";
 import { drillCards, practiceQueue, type Word } from "../domain/english";
 import { PracticeGame } from "./PracticeGame";
 
-/** Qué se juega: una ronda común, o unas pocas palabras elegidas repetidas muchas veces. */
-export type GameMode = { kind: "normal" } | { kind: "drill"; ids: string[] };
+/** Qué se juega: una ronda común, o las palabras elegidas, cada una las veces pedidas. */
+export type GameMode = { kind: "normal" } | { kind: "chosen"; ids: string[]; repeats: number };
 
 /**
  * Juego de flashcards con las palabras que estás practicando. Se abre desde el mazo.
@@ -18,7 +18,12 @@ export function WordGame({ mode, onClose }: { mode: GameMode | null; onClose: ()
   const [round, setRound] = useState<{ id: number; words: Word[] } | null>(null);
   const cardsFor = (m: GameMode) => {
     const playable = practiceQueue(words, Infinity);
-    return m.kind === "drill" ? drillCards(playable.filter((w) => m.ids.includes(w.id))) : practiceQueue(words);
+    return m.kind === "chosen"
+      ? drillCards(
+          playable.filter((w) => m.ids.includes(w.id)),
+          m.repeats,
+        )
+      : practiceQueue(words);
   };
 
   // Al abrir, arma la primera ronda (se guarda en el estado para que no cambie mientras se juega).

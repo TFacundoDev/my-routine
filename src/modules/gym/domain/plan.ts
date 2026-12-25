@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { baseEntitySchema } from "@/shared/domain/entity";
 import { newId } from "@/shared/lib/id";
-import { nameInEnglish } from "./legacy-names";
+import { nameInSpanish } from "./english-names";
 
 /**
  * Rutina semanal (lunes a viernes). Cada ejercicio tiene una clave estable:
@@ -13,22 +13,22 @@ export type Measure = z.infer<typeof measureSchema>;
 
 export const exerciseDefSchema = z.object({
   key: z.string().min(1),
-  name: z.string().min(1).transform(nameInEnglish),
+  name: z.string().min(1).transform(nameInSpanish),
   sets: z.number().int().min(1).max(10),
   min: z.number().int().min(1).max(300),
   max: z.number().int().min(1).max(300),
   measure: measureSchema,
   /** Kilos a sumar cuando corresponde progresar. */
   increment: z.number().min(0).max(20),
-  alternatives: z.array(z.string().transform(nameInEnglish)),
+  alternatives: z.array(z.string().transform(nameInSpanish)),
 });
 export type ExerciseDef = z.infer<typeof exerciseDefSchema>;
 
 export const dayPlanSchema = z.object({
   weekday: z.number().int().min(0).max(6),
-  label: z.string().min(1).transform(nameInEnglish),
-  name: z.string().min(1).transform(nameInEnglish),
-  focus: z.string().min(1).transform(nameInEnglish),
+  label: z.string().min(1).transform(nameInSpanish),
+  name: z.string().min(1).transform(nameInSpanish),
+  focus: z.string().min(1).transform(nameInSpanish),
   exercises: z.array(exerciseDefSchema),
 });
 export type DayPlan = z.infer<typeof dayPlanSchema>;
@@ -51,17 +51,17 @@ const ex = (key: string, name: string, sets: number, min: number, max: number, a
 
 /** Días en los que se puede entrenar con la rutina (lunes a viernes; el fin de semana tiene su horario). */
 export const TRAINING_WEEKDAYS: ReadonlyArray<{ weekday: number; label: string; name: string }> = [
-  { weekday: 0, label: "Mon", name: "Monday" },
-  { weekday: 1, label: "Tue", name: "Tuesday" },
-  { weekday: 2, label: "Wed", name: "Wednesday" },
-  { weekday: 3, label: "Thu", name: "Thursday" },
-  { weekday: 4, label: "Fri", name: "Friday" },
+  { weekday: 0, label: "Lun", name: "Lunes" },
+  { weekday: 1, label: "Mar", name: "Martes" },
+  { weekday: 2, label: "Mié", name: "Miércoles" },
+  { weekday: 3, label: "Jue", name: "Jueves" },
+  { weekday: 4, label: "Vie", name: "Viernes" },
 ];
 
 /** Día de entrenamiento nuevo, sin ejercicios. */
 export function trainingDay(weekday: number): DayPlan {
   const day = TRAINING_WEEKDAYS.find((d) => d.weekday === weekday) ?? TRAINING_WEEKDAYS[0]!;
-  return { weekday: day.weekday, label: day.label, name: day.name, focus: "Workout", exercises: [] };
+  return { weekday: day.weekday, label: day.label, name: day.name, focus: "Entrenamiento", exercises: [] };
 }
 
 /**
@@ -72,43 +72,43 @@ export function trainingDay(weekday: number): DayPlan {
 export const WEEK_PLAN: DayPlan[] = [
   {
     weekday: 0,
-    label: "Mon",
-    name: "Monday",
-    focus: "Push: chest, shoulders & triceps",
+    label: "Lun",
+    name: "Lunes",
+    focus: "Empuje: pecho, hombros y tríceps",
     exercises: [
-      ex("mon-bench", "Barbell bench press", 3, 8, 10, ["Dumbbell bench press", "Machine chest press", "Push-ups"], { increment: 2.5 }),
-      ex("wed-db-press", "Dumbbell shoulder press", 3, 8, 10, ["Machine shoulder press", "Barbell shoulder press", "Arnold press"]),
-      ex("ex-db-fly", "Dumbbell fly", 3, 10, 12, ["Pec deck", "Cable fly", "Cable crossover"], { increment: 1 }),
-      ex("ex-lateral", "Lateral raise", 3, 12, 15, ["Cable lateral raise", "Machine lateral raise", "Seated lateral raise"], { increment: 1 }),
-      ex("ex-pushdown", "Triceps pushdown", 3, 10, 12, ["Rope triceps pushdown", "Skull crushers", "Bench dips"], { increment: 1 }),
+      ex("mon-bench", "Press banca con barra", 3, 8, 10, ["Press banca con mancuernas", "Press de pecho en máquina", "Flexiones"], { increment: 2.5 }),
+      ex("wed-db-press", "Press militar con mancuernas", 3, 8, 10, ["Press de hombro en máquina", "Press militar con barra", "Press Arnold"]),
+      ex("ex-db-fly", "Aperturas con mancuernas", 3, 10, 12, ["Pec deck", "Aperturas en polea", "Cruce de poleas"], { increment: 1 }),
+      ex("ex-lateral", "Elevaciones laterales", 3, 12, 15, ["Laterales en polea", "Laterales en máquina", "Laterales sentado"], { increment: 1 }),
+      ex("ex-pushdown", "Extensión de tríceps en polea", 3, 10, 12, ["Tríceps con soga", "Press francés", "Fondos entre bancos"], { increment: 1 }),
     ],
   },
   {
     weekday: 2,
-    label: "Wed",
-    name: "Wednesday",
-    focus: "Legs & core",
+    label: "Mié",
+    name: "Miércoles",
+    focus: "Piernas y abdomen",
     exercises: [
-      ex("ex-squat", "Squat", 3, 8, 10, ["Smith machine squat", "Leg press", "Goblet squat"], { increment: 2.5 }),
-      ex("ex-rdl", "Romanian deadlift", 3, 8, 10, ["Dumbbell Romanian deadlift", "Hip thrust", "Dumbbell deadlift"], { increment: 2.5 }),
-      ex("ex-leg-press", "Leg press", 3, 10, 12, ["Lunges", "Bulgarian split squat", "Leg extension"]),
-      ex("ex-leg-curl", "Leg curl", 3, 10, 12, ["Seated leg curl", "Dumbbell leg curl", "Single-leg Romanian deadlift"], { increment: 1 }),
-      ex("ex-calves", "Standing calf raise", 3, 12, 15, ["Leg press calf raise", "Seated calf raise", "Single-leg calf raise"], { increment: 1 }),
-      ex("ex-plank", "Plank", 3, 30, 45, ["Side plank", "Dead bug", "Floor crunch"], { measure: "seconds", increment: 0 }),
+      ex("ex-squat", "Sentadilla", 3, 8, 10, ["Sentadilla en Smith", "Prensa de piernas", "Sentadilla goblet"], { increment: 2.5 }),
+      ex("ex-rdl", "Peso muerto rumano", 3, 8, 10, ["Peso muerto rumano con mancuernas", "Hip thrust", "Peso muerto con mancuernas"], { increment: 2.5 }),
+      ex("ex-leg-press", "Prensa de piernas", 3, 10, 12, ["Zancadas", "Sentadilla búlgara", "Extensión de cuádriceps"]),
+      ex("ex-leg-curl", "Curl femoral", 3, 10, 12, ["Curl femoral sentado", "Curl femoral con mancuerna", "Peso muerto rumano a una pierna"], { increment: 1 }),
+      ex("ex-calves", "Gemelos de pie", 3, 12, 15, ["Gemelos en prensa", "Gemelos sentado", "Gemelos a una pierna"], { increment: 1 }),
+      ex("ex-plank", "Plancha", 3, 30, 45, ["Plancha lateral", "Dead bug", "Crunch en el suelo"], { measure: "seconds", increment: 0 }),
     ],
   },
   {
     weekday: 4,
-    label: "Fri",
-    name: "Friday",
-    focus: "Pull: back & biceps",
+    label: "Vie",
+    name: "Viernes",
+    focus: "Tirón: espalda y bíceps",
     exercises: [
-      ex("ex-pulldown", "Lat pulldown", 3, 8, 10, ["Assisted pull-ups", "Pull-ups", "Close-grip pulldown"]),
-      ex("tue-barbell-row", "Barbell row", 3, 8, 10, ["Machine row", "Seated cable row", "Chest-supported dumbbell row"], { increment: 2.5 }),
-      ex("ex-db-row", "One-arm dumbbell row", 3, 10, 12, ["One-arm cable row", "Machine row", "Inverted row"]),
-      ex("ex-face-pull", "Face pull", 3, 12, 15, ["Dumbbell rear delt fly", "Reverse pec deck", "Cable rear delt fly"], { increment: 1 }),
-      ex("ex-db-curl", "Dumbbell curl", 3, 10, 12, ["EZ-bar curl", "Cable curl", "Concentration curl"], { increment: 1 }),
-      ex("ex-hammer", "Hammer curl", 3, 10, 12, ["Rope hammer curl", "Reverse curl", "Alternating curl"], { increment: 1 }),
+      ex("ex-pulldown", "Jalón al pecho", 3, 8, 10, ["Dominadas asistidas", "Dominadas", "Jalón con agarre cerrado"]),
+      ex("tue-barbell-row", "Remo con barra", 3, 8, 10, ["Remo en máquina", "Remo en polea baja", "Remo con mancuernas en banco"], { increment: 2.5 }),
+      ex("ex-db-row", "Remo con mancuerna a una mano", 3, 10, 12, ["Remo en polea a una mano", "Remo en máquina", "Remo invertido"]),
+      ex("ex-face-pull", "Face pull", 3, 12, 15, ["Pájaros con mancuernas", "Reverse pec deck", "Pájaros en polea"], { increment: 1 }),
+      ex("ex-db-curl", "Curl con mancuernas", 3, 10, 12, ["Curl con barra Z", "Curl en polea", "Curl concentrado"], { increment: 1 }),
+      ex("ex-hammer", "Curl martillo", 3, 10, 12, ["Curl martillo con soga", "Curl inverso", "Curl alterno"], { increment: 1 }),
     ],
   },
 ];
@@ -145,7 +145,7 @@ export function keyLifts(days: ReadonlyArray<Pick<DayPlan, "exercises">>): Array
 }
 
 /** Ejercicio nuevo agregado a mano, con una clave propia para su historial. */
-export function newExercise(name = "New exercise"): ExerciseDef {
+export function newExercise(name = "Nuevo ejercicio"): ExerciseDef {
   return { key: newId(), name, sets: 3, min: 8, max: 12, measure: "reps", increment: 2, alternatives: [] };
 }
 
