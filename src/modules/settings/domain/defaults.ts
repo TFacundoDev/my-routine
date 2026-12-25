@@ -19,6 +19,7 @@ export function defaultSettings(now: Date = new Date()): Settings {
     stagesRevision: STAGES_REVISION,
     calendar: { milestones: [] },
     hiddenFoods: [],
+    ownMeals: [],
     // Con cuenta, los datos ya se guardan en la nube: el aviso de respaldo arranca apagado.
     backupReminder: false,
     profile: null,

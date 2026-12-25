@@ -95,6 +95,16 @@ export type Milestone = z.infer<typeof milestoneSchema>;
 export const themeSchema = z.enum(["light", "dark", "auto"]);
 export type Theme = z.infer<typeof themeSchema>;
 
+/** Comida propia, agregada a una de las comidas del día. */
+export const ownMealSchema = z.object({
+  id: z.string().min(1),
+  meal: mealSlotSchema,
+  name: z.string().min(1),
+  /** Gramos aproximados; null si no se sabe. */
+  protein: z.number().int().min(0).max(300).nullable(),
+});
+export type OwnMeal = z.infer<typeof ownMealSchema>;
+
 export const goalsSchema = z.object({
   proteinGrams: z.number().int().min(40).max(300),
   englishMinutes: z.number().int().min(5).max(300),
@@ -126,6 +136,8 @@ const settingsShape = baseEntitySchema.extend({
     milestones: z.array(milestoneSchema),
   }),
   hiddenFoods: z.array(z.string()),
+  /** Comidas que agregaste vos a Desayuno, Almuerzo, etc. */
+  ownMeals: z.array(ownMealSchema).default([]),
   backupReminder: z.boolean(),
   profile: bodyProfileSchema.nullable().default(null),
   /** Versión del arreglo de etapas ya aplicado. Evita repetirlo (ej. volver a crear Cursada si la borrás). */

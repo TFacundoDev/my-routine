@@ -5,7 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import { categoryLabel, useEnglishDay } from "@/modules/english";
 import { useStudyDoneBlocks } from "@/modules/learning";
 import { useWorkoutProgress } from "@/modules/gym";
-import { hasChoice, MealPicker, useMealChoices, type Meal } from "@/modules/nutrition";
+import { hasChoice, useMealChoices, type Meal } from "@/modules/nutrition";
 import { BLOCK_ACTIONS, currentStage, isValidEnd, MEAL_SLOTS, padTime, unpadTime, useBackupReminder, useDownloadBackup, useSettings, useUpdateSettings, type BlockKind, type MealSlot } from "@/modules/settings";
 import { useNow } from "@/shared/hooks/use-now";
 import { formatClock, formatDayShort, minutesOfDay, timeToMinutes, todayKey } from "@/shared/lib/dates";
@@ -30,9 +30,12 @@ import {
 import { BlockDetail } from "./BlockDetail";
 import { BlockRow, type BlockProgress } from "./BlockRow";
 
-const LINKS: Partial<Record<BlockKind, { href: string; tone: "accent" | "gym" }>> = {
-  english: { href: "/aprender/ingles", tone: "accent" },
-  gym: { href: "/gym", tone: "gym" },
+/** Todo se completa desde Hoy; esto lleva a la sección para configurar o ver más. */
+const LINKS: Partial<Record<BlockKind, { href: string; label: string; tone: "accent" | "gym" }>> = {
+  english: { href: "/idiomas", label: "Ver más en Idiomas", tone: "accent" },
+  gym: { href: "/gym", label: "Ver más en Gym", tone: "gym" },
+  meal: { href: "/comida", label: "Ver más en Comida", tone: "accent" },
+  study: { href: "/aprendizaje/temas", label: "Ver más en Aprendizaje", tone: "accent" },
 };
 
 export function TodayScreen() {
@@ -48,7 +51,6 @@ export function TodayScreen() {
   const workout = useWorkoutProgress(date);
   const english = useEnglishDay(date, settings?.goals.englishMinutes ?? 60);
   const { data: mealChoices = [] } = useMealChoices(date);
-  const [mealFor, setMealFor] = useState<Meal | null>(null);
   const backup = useBackupReminder();
   const downloadBackup = useDownloadBackup();
   const [datesOpen, setDatesOpen] = useState(false);
@@ -144,20 +146,19 @@ export function TodayScreen() {
 
   const toggle = (block: PlannedBlock) => {
     // Una comida se marca anotando qué comiste.
-    const meal = mealOf(block);
-    if (meal) {
-      setMealFor(meal);
+    if (mealOf(block)) {
+      setDetailFor(block);
       return;
     }
     const wasDone = isBlockDone(block, manualDone, autoDone);
     if (wasDone && autoDone.has(block.id) && !manualDone.has(block.id)) {
-      toast.show({ message: "Se marcó solo al completarlo. Cambialo desde su pestaña." });
+      // Se marcó solo: se cambia tocando lo que hiciste adentro.
+      setDetailFor(block);
       return;
     }
     // Inglés, gym y aprendizaje no se marcan a mano: se completan haciendo lo que falta.
     if (!wasDone && completesItself(block)) {
       setDetailFor(block);
-      toast.show({ message: "Se marca solo cuando completás lo que falta." });
       return;
     }
     // Al marcar Correr se preguntan los km, con la meta ya escrita.
@@ -452,7 +453,6 @@ export function TodayScreen() {
         const block = plan.find((b) => b.id === detailId) ?? null;
         const isDone = block ? !skipped.has(block.id) && isBlockDone(block, manualDone, autoDone) : false;
         const linkTarget = block ? LINKS[block.kind] : undefined;
-        const meal = block ? mealOf(block) : null;
         return (
           <BlockDetail
             block={block}
@@ -463,9 +463,9 @@ export function TodayScreen() {
             progress={block ? progressFor(block.kind) : null}
             tone={linkTarget?.tone ?? "accent"}
             km={block?.kind === "run" && block && manualDone.has(block.id) ? formatKm(log.runKm ?? settings.goals.runKm) : null}
-            link={linkTarget ? { href: linkTarget.href, label: block?.kind === "gym" ? "Ir a Gym" : "Ir a Inglés" } : null}
+            link={linkTarget ?? null}
             onClose={() => setDetailFor(null)}
-            canMark={block ? isDone || !completesItself(block) : false}
+            canMark={block ? !mealOf(block) && (manualDone.has(block.id) || (!isDone && !completesItself(block))) : false}
             firstStudyId={firstStudyId}
             onToggle={() => {
               if (!block) return;
@@ -473,12 +473,7 @@ export function TodayScreen() {
               toggle(block);
             }}
             onEdit={
-              meal
-                ? () => {
-                    setDetailFor(null);
-                    setMealFor(meal);
-                  }
-                : block?.kind === "run" && isDone
+              block?.kind === "run" && isDone
                   ? () => {
                       setDetailFor(null);
                       openRunSheet(block);
@@ -488,8 +483,6 @@ export function TodayScreen() {
           />
         );
       })()}
-
-      <MealPicker date={date} meal={mealFor} onClose={() => setMealFor(null)} />
 
       <Sheet open={runFor !== null} onClose={() => setRunFor(null)} title="¿Cuántos km corriste?">
         {runFor && (

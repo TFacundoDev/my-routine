@@ -147,3 +147,10 @@ describe("arreglo de etapas (una sola vez)", () => {
     expect(settingsSchema.parse(previous).onboarding).toBe("done");
   });
 });
+
+describe("comidas propias", () => {
+  it("una configuración guardada antes de que existieran arranca sin ninguna", () => {
+    const { ownMeals: _ownMeals, ...old } = defaultSettings();
+    expect(settingsSchema.parse(old).ownMeals).toEqual([]);
+  });
+});

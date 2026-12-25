@@ -20,7 +20,11 @@ export function ActivitiesPanel() {
   const toggleEnglish = useToggleEnglish();
   const activities = useActivities() ?? [];
   const { addSuggested } = useActivityMutations();
-  const [category, setCategory] = useState<ActivityCategory>("speaking");
+  const [picked, setCategory] = useState<ActivityCategory | null>(null);
+  // Arranca en lo primero que falta hoy y ahí se queda: marcar algo no cambia de tipo.
+  const [first, setFirst] = useState<ActivityCategory | null>(null);
+  if (first === null && day) setFirst(day.missing[0] ?? "speaking");
+  const category = picked ?? first ?? "speaking";
   const [open, setOpen] = useState<string | null>(null);
 
   return (
