@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { cn } from "@/shared/lib/cn";
+import { matches } from "@/shared/lib/text";
 import { Button, Icon, useToast } from "@/shared/ui";
 import { useLearning, useLearningActions, useSeenItems, useStudyDay, useToggleStudy, type StudyBlockRef } from "../application/use-learning";
 import { inProgress, sortItems, topicProgress, topicsIn, type LearningNote, type StudyLog, type TopicItem } from "../domain/learning";
@@ -194,7 +195,6 @@ function QuickChip({ label, hint, picked, onClick }: { label: string; hint: stri
   );
 }
 
-/** Buscar cualquier concepto de tus temas para marcarlo como hecho hoy. */
 /**
  * Elegir conceptos de tus temas en pasos: categoría → tema → conceptos (podés marcar varios).
  * Si no usás categorías arranca en los temas. El buscador encuentra conceptos de cualquier tema.
@@ -226,8 +226,8 @@ function ConceptPicker({ date, block, onDone }: { date: string; block?: StudyBlo
   const group = groups.find((g) => g.id === categoryId);
   const step: "categories" | "topics" | "concepts" = topic ? "concepts" : usesCategories && categoryId === undefined ? "categories" : "topics";
   const topicsShown = usesCategories ? (group?.topics ?? []) : uncategorized;
-  const q = query.trim().toLowerCase();
-  const found = q ? data.items.filter((i) => i.title.toLowerCase().includes(q)).slice(0, 30) : [];
+  const q = query.trim();
+  const found = q ? data.items.filter((i) => matches(i.title, q)).slice(0, 30) : [];
   const total = logged.size;
   const row = (c: TopicItem, hint: string) => (
     <ConceptRow

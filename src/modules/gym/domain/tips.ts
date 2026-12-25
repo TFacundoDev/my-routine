@@ -1,3 +1,5 @@
+import { plain } from "@/shared/lib/text";
+
 /**
  * Consejos de entrenamiento: por objetivo (qué querés lograr) y por ejercicio.
  * Son pautas generales y conservadoras, no un plan médico.
@@ -221,15 +223,9 @@ const FALLBACK: ExercisePattern = {
   ],
 };
 
-const normalize = (s: string) =>
-  s
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "");
-
 /** Consejos de técnica para un ejercicio según su nombre. Si no se reconoce, consejos generales. */
 export function exerciseTips(name: string): { muscles: string | null; cues: string[] } {
-  const n = normalize(name);
+  const n = plain(name);
   const found = PATTERNS.find((p) => p.match.test(n)) ?? FALLBACK;
   return { muscles: found.muscles || null, cues: found.cues };
 }

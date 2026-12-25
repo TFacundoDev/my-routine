@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { matches } from "@/shared/lib/text";
 import { Fab, Icon, Sheet } from "@/shared/ui";
 import { useLearning } from "../application/use-learning";
 import { LearningCaptureForm } from "./LearningCaptureForm";
@@ -16,14 +17,14 @@ export function TopicsScreen() {
   if (!data) return <p className="pt-10 text-sm text-muted">Cargando…</p>;
   const { topics, items, inbox, categories } = data;
   const learned = items.filter((i) => i.status === 2).length;
-  const q = query.trim().toLowerCase();
+  const q = query.trim();
   // Por nombre del concepto o de su tema.
   const found = topics
     .map((topic) => {
       const own = items.filter((i) => i.topicId === topic.id);
-      return { topic, items: topic.name.toLowerCase().includes(q) ? own : own.filter((i) => i.title.toLowerCase().includes(q)) };
+      return { topic, items: matches(topic.name, q) ? own : own.filter((i) => matches(i.title, q)) };
     })
-    .filter((g) => g.items.length > 0 || g.topic.name.toLowerCase().includes(q));
+    .filter((g) => g.items.length > 0 || matches(g.topic.name, q));
 
   return (
     <div className="flex flex-col gap-3 pt-2 pb-44 lg:max-w-3xl lg:pb-28">
@@ -53,13 +54,13 @@ export function TopicsScreen() {
       {!q ? (
         <TopicsFolder topics={topics} items={items} categories={categories} />
       ) : found.length === 0 ? (
-        <p className="px-1 py-3 text-sm text-muted">No hay nada con «{query.trim()}».</p>
+        <p className="px-1 py-3 text-sm text-muted">No hay nada con «{q}».</p>
       ) : (
-        found.map(({ topic, items: matches }) => (
+        found.map(({ topic, items: shown }) => (
           <section key={topic.id} aria-label={topic.name} className="flex flex-col rounded-2xl bg-surface px-3 py-2">
             <h2 className="px-1 py-1.5 text-[15px] font-bold">{topic.name}</h2>
-            {matches.length === 0 && <p className="px-1 pb-1.5 text-[13px] text-muted">Todavía no tiene conceptos.</p>}
-            {matches.map((item) => (
+            {shown.length === 0 && <p className="px-1 pb-1.5 text-[13px] text-muted">Todavía no tiene conceptos.</p>}
+            {shown.map((item) => (
               <ConceptRow key={item.id} item={item} />
             ))}
           </section>
