@@ -6,10 +6,11 @@ App personal para organizar el día: bloques de rutina, gym, comida, inglés, ap
 
 | Pestaña | Para qué |
 |---|---|
-| **Hoy** | Bloques del día según la etapa (semestre, vacaciones, fin de semana). Inglés y gym se marcan solos al completarse. Modo "día liviano", eventos puntuales, chequeo de sueño y energía, y cierre del día sin culpa. |
+| **Hoy** | Bloques del día según la etapa. Todo se completa desde acá: elegir la comida, marcar inglés, anotar las series del gym o lo que estudiaste. También se puede saltear, reemplazar o agregar algo solo por hoy. |
 | **Gym** | Rutina de lunes a viernes, registro de series (kilos y reps), descanso automático, reemplazo de ejercicios y sugerencia de peso por progresión doble. |
-| **Comida** | Opciones para desayuno, merienda y postre con su proteína, y meta diaria. |
-| **Aprender** | *Inglés:* actividades por tipo, minutos del día, palabras con traducción y oración propia, práctica con tarjetas. *Programación:* bandeja para anotar conceptos, temas con puntos (por aprender → aprendiendo → aprendido) y notas. |
+| **Comida** | Opciones para cada comida con su proteína, comidas propias y meta diaria. |
+| **Idiomas** | Actividades de inglés por tipo, minutos del día, palabras con traducción y oración propia, y práctica con tarjetas. |
+| **Aprendizaje** | *Temas:* categorías, temas y conceptos (por aprender → en curso → aprendido). *Proyectos:* ideas y cambios pendientes de cada uno. |
 | **Progreso** | Resumen semanal: días completos/livianos/libres, números de la semana, tendencia de fuerza y peso corporal. |
 | **Ajustes** | Horarios por etapa, fechas importantes, alimentos que no comés, metas, tema claro/oscuro y respaldo de datos. |
 
@@ -20,8 +21,8 @@ App personal para organizar el día: bloques de rutina, gym, comida, inglés, ap
 - **Dexie** (IndexedDB) para guardar los datos en el dispositivo
 - **TanStack Query** para acceder a los datos
 - **Zod** para validar datos en los bordes
-- **Vitest** para tests de dominio y de persistencia
-- **ESLint** con reglas de arquitectura, **commitlint** con Conventional Commits y **GitHub Actions** para CI
+- **Vitest** para tests de dominio y de persistencia, **Playwright** para tests de pantallas
+- **ESLint** con reglas de arquitectura y **commitlint** con Conventional Commits
 
 ## Arquitectura
 
@@ -65,6 +66,7 @@ pnpm lint           # ESLint (incluye reglas de arquitectura)
 pnpm typecheck      # TypeScript
 pnpm test           # Vitest
 pnpm check          # los tres anteriores
+pnpm test:e2e       # pantallas, en celular y compu (la primera vez: pnpm exec playwright install chromium)
 pnpm build          # build de producción
 ```
 

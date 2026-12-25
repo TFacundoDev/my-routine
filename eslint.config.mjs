@@ -12,7 +12,7 @@ const config = [
   ...nextVitals,
   ...nextTs,
   {
-    ignores: [".next/**", "node_modules/**", "next-env.d.ts", "public/sw.js", "coverage/**"],
+    ignores: [".next/**", "node_modules/**", "next-env.d.ts", "public/sw.js", "coverage/**", "test-results/**"],
   },
   {
     files: ["src/**/*.{ts,tsx}"],
