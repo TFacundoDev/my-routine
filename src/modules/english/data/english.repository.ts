@@ -1,5 +1,5 @@
 import type { Activity, ActivityDraft } from "../domain/activities";
-import type { EnglishSession, Word } from "../domain/english";
+import type { EnglishSession, NewWord, Word } from "../domain/english";
 
 export interface EnglishRepository {
   sessionsBetween(from: string, to: string): Promise<EnglishSession[]>;
@@ -8,7 +8,7 @@ export interface EnglishRepository {
   removeSessions(date: string, activityKey: string): Promise<void>;
   words(): Promise<Word[]>;
   saveWord(word: Word): Promise<Word>;
-  addWord(text: string): Promise<Word>;
+  addWord(word: NewWord): Promise<Word>;
   deleteWord(id: string): Promise<void>;
   restoreWord(id: string): Promise<void>;
   /** Actividades de práctica, incluidas las quitadas (tienen `deletedAt`). */

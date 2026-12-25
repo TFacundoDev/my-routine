@@ -44,8 +44,20 @@ export function practiceQueue(words: Word[], limit = 10): Word[] {
     .slice(0, limit);
 }
 
+/** Lo que se anota de una palabra nueva: el significado se puede dejar para después. */
+export interface NewWord {
+  word: string;
+  translation?: string;
+}
+
+/** Todas las que se pueden elegir para jugar (las no aprendidas): primero las que ya tienen significado. */
+export function playableWords(words: Word[]): Word[] {
+  const hasMeaning = (w: Word) => Number(w.translation.trim() !== "");
+  return words.filter((w) => !w.learned).sort((a, b) => hasMeaning(b) - hasMeaning(a) || a.word.localeCompare(b.word));
+}
+
 /** Cuántas palabras se eligen solas con "Pick for me". */
-export const SUGGESTED_WORDS = 6;
+export const SUGGESTED_WORDS = 10;
 
 /**
  * Tarjetas para jugar con palabras elegidas: cada una pasa `times` veces, en vueltas mezcladas y
@@ -96,6 +108,12 @@ export function answerCard(round: PracticeRound, answer: PracticeAnswer): Practi
     next.repeated = [...round.repeated, card.id];
   }
   return next;
+}
+
+/** Escribir el significado de la tarjeta actual: vale para todas las veces que sale en la ronda. */
+export function describeCard(round: PracticeRound, translation: string): PracticeRound {
+  const id = round.cards[round.index]?.id;
+  return { ...round, cards: round.cards.map((c) => (c.id === id ? { ...c, translation } : c)) };
 }
 
 /** Resumen al terminar: cuántas palabras quedaron en cada respuesta (vale la última de cada una). */

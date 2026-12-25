@@ -64,10 +64,16 @@ export function weekdayShort(key: DateKey): string {
   return WEEKDAYS_SHORT[weekdayIndex(key)] ?? "";
 }
 
-/** "Lunes 30/11" */
-export function formatDayShort(key: DateKey): string {
+/** Las partes de una fecha, para mostrarlas por separado: "Monday", "Nov" y 30. */
+export function dayParts(key: DateKey): { weekday: string; month: string; day: number } {
   const d = parseDateKey(key);
-  return `${weekdayLong(key).slice(0, 3)}, ${MONTHS[d.getMonth()] ?? ""} ${d.getDate()}`;
+  return { weekday: weekdayLong(key), month: MONTHS[d.getMonth()] ?? "", day: d.getDate() };
+}
+
+/** "Mon, Nov 30" */
+export function formatDayShort(key: DateKey): string {
+  const { weekday, month, day } = dayParts(key);
+  return `${weekday.slice(0, 3)}, ${month} ${day}`;
 }
 
 /** "23 al 29 de noviembre" */

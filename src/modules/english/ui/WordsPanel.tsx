@@ -9,11 +9,17 @@ import { WordEditor } from "./WordEditor";
 
 const FILTERS: WordStatus[] = ["pending", "review", "learned"];
 
+interface WordsPanelProps {
+  /** Qué palabras se ven; null = lo que falta completar, si hay algo. */
+  filter: WordStatus | null;
+  onFilter: (filter: WordStatus) => void;
+  onComplete: () => void;
+}
+
 /** Tus palabras: cada una con su significado, o lo que le falta. Tocar una abre su tarjeta para editarla. */
-export function WordsPanel({ onComplete }: { onComplete: () => void }) {
+export function WordsPanel({ filter: picked, onFilter, onComplete }: WordsPanelProps) {
   const { data: words = [] } = useWords();
   const [editing, setEditing] = useState<Word | null>(null);
-  const [picked, setPicked] = useState<WordStatus | null>(null);
 
   const counts: Record<WordStatus, number> = { pending: 0, review: 0, learned: 0 };
   for (const w of words) counts[wordStatus(w)]++;
@@ -28,7 +34,7 @@ export function WordsPanel({ onComplete }: { onComplete: () => void }) {
         label="Filter words"
         compact
         value={filter}
-        onChange={setPicked}
+        onChange={onFilter}
         options={FILTERS.map((status) => ({ value: status, label: `${WORD_STATUS_LABELS[status]} ${counts[status]}` }))}
       />
       {filtered.length > 0 && (
@@ -47,7 +53,7 @@ export function WordsPanel({ onComplete }: { onComplete: () => void }) {
 }
 
 /** Un renglón: la palabra, debajo su significado (o lo que le falta) y el lápiz para editarla. */
-export function WordRow({ word, onEdit }: { word: Word; onEdit: () => void }) {
+function WordRow({ word, onEdit }: { word: Word; onEdit: () => void }) {
   const missing = missingLabel(word);
   return (
     <button type="button" aria-haspopup="dialog" onClick={onEdit} className="flex min-h-15 w-full cursor-pointer items-center justify-between gap-4 py-2.5 text-left">

@@ -25,9 +25,10 @@ const BLOCKS: Block[] = [
   { id: "leer", time: "22:00", end: "22:30", title: "Leer", kind: "generic" },
 ];
 
-function settings() {
+/** La configuración que usan los tests; `calendar` agrega fechas importantes. */
+export function settings(calendar: Partial<ReturnType<typeof defaultSettings>["calendar"]> = {}) {
   const base = defaultSettings(NOW);
-  return { ...base, onboarding: "done", updatedAt: AT, stages: base.stages.map((stage) => ({ ...stage, blocks: BLOCKS })) };
+  return { ...base, calendar: { ...base.calendar, ...calendar }, onboarding: "done", updatedAt: AT, stages: base.stages.map((stage) => ({ ...stage, blocks: BLOCKS })) };
 }
 
 /** Deja la app con un horario armado y los datos que pida el test, como si ya se viniera usando. */

@@ -3,20 +3,16 @@
 import { useState } from "react";
 import { currentStage } from "@/modules/settings";
 import { cn } from "@/shared/lib/cn";
-import { formatDayShort } from "@/shared/lib/dates";
 import { Cells, Icon, TONES } from "@/shared/ui";
 import type { DayPlan } from "../application/use-day-plan";
-import { describeDaysLeft, describeMilestone, nextMilestone, upcomingMilestones } from "../domain/day";
 import { blockStyle } from "./block-style";
 import { StageSheet } from "./StageSheet";
+import { UpcomingDates } from "./UpcomingDates";
 
 /** Avance del día, etapa y próximas fechas. En la compu es el panel de la derecha. */
 export function DayOverview({ date, plan }: { date: string; plan: DayPlan }) {
   const [stageOpen, setStageOpen] = useState(false);
-  const [datesOpen, setDatesOpen] = useState(false);
   const { settings, schedule, done, total } = plan;
-  const milestone = nextMilestone(date, settings.calendar.milestones);
-  const upcoming = upcomingMilestones(date, settings.calendar.milestones);
 
   return (
     <>
@@ -55,38 +51,8 @@ export function DayOverview({ date, plan }: { date: string; plan: DayPlan }) {
             <Icon name="chevronDown" size={14} />
             <span className="sr-only">Change stage</span>
           </button>
-          {milestone && (
-            <button
-              type="button"
-              aria-expanded={datesOpen}
-              aria-controls="upcoming-dates"
-              onClick={() => setDatesOpen((o) => !o)}
-              className="-ml-1 flex min-h-9 cursor-pointer items-center gap-1 self-start rounded-lg px-1 text-left text-sm lg:hidden"
-            >
-              {describeMilestone(milestone)}
-              <Icon name={datesOpen ? "chevronUp" : "chevronDown"} size={16} className="text-muted lg:hidden" />
-              <span className="sr-only">{datesOpen ? "Hide upcoming dates" : "Show upcoming dates"}</span>
-            </button>
-          )}
-          {/* En la compu las próximas fechas se ven siempre; en el celular se despliegan. */}
-          {upcoming.length > 0 && <span className="mt-2 hidden text-xs font-semibold text-muted lg:block">Upcoming dates</span>}
-          {upcoming.length > 0 && (
-            <ul id="upcoming-dates" aria-label="Upcoming dates" className={cn("mt-1 flex-col gap-1.5 rounded-2xl bg-surface p-3 lg:flex lg:bg-bg", datesOpen ? "flex" : "hidden")}>
-              {upcoming.map((m) => (
-                <li key={`${m.date}-${m.time}-${m.label}`} className="flex flex-col gap-0.5 text-sm">
-                  <span className="flex items-baseline justify-between gap-3">
-                    <span className="text-muted">
-                      {formatDayShort(m.date)}
-                      {m.time && ` · ${m.time}`}
-                    </span>
-                    <span className="flex-none text-[13px] font-semibold text-muted">{describeDaysLeft(m.days)}</span>
-                  </span>
-                  <span className="min-w-0">{m.label}</span>
-                </li>
-              ))}
-            </ul>
-          )}
         </div>
+        <UpcomingDates date={date} milestones={settings.calendar.milestones} />
       </aside>
       <StageSheet open={stageOpen} settings={settings} onClose={() => setStageOpen(false)} />
     </>

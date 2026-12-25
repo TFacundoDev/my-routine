@@ -8,12 +8,10 @@ import { WordSheet } from "./WordSheet";
 interface WordEditorProps {
   word: Word | null;
   onClose: () => void;
-  /** Además de guardarla (por ejemplo, para elegirla en el juego). */
-  onSaved?: (word: Word) => void;
 }
 
 /** La ventana de editar una palabra, con lo que pasa al guardarla o borrarla. */
-export function WordEditor({ word, onClose, onSaved }: WordEditorProps) {
+export function WordEditor({ word, onClose }: WordEditorProps) {
   const { save, remove, restore } = useWordMutations();
   const toast = useToast();
   const confirm = useConfirm();
@@ -34,7 +32,6 @@ export function WordEditor({ word, onClose, onSaved }: WordEditorProps) {
         onClose();
         const after = wordStatus(next);
         if (word && wordStatus(word) !== after) toast.show({ message: `“${next.word}” moved to ${WORD_STATUS_LABELS[after]}` });
-        onSaved?.(next);
       }}
       onDelete={deleteWord}
     />

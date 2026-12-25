@@ -1,5 +1,5 @@
 import { ROUTINE_ID } from "../src/modules/gym/domain/plan";
-import { doneBlock, entity, expect, openBlock, test } from "./fixtures";
+import { doneBlock, entity, expect, openBlock, settings, test } from "./fixtures";
 
 const routine = {
   ...entity({}),
@@ -172,4 +172,27 @@ test("sin conexión se guarda igual, y sigue ahí al volver a abrir la app", asy
   await page.goto("/hoy");
   await expect(doneBlock(page, "Leer")).toBeVisible();
   await expect(doneBlock(page, "Desayuno")).toBeVisible();
+});
+
+test("las próximas fechas se ven en Hoy, de la más cercana a la más lejana", async ({ page, start }) => {
+  await start({
+    settings: [
+      settings({
+        milestones: [
+          { date: "2027-02-15", label: "Final de Métodos" },
+          { date: "2026-12-14", label: "Ya pasó" },
+          { date: "2026-12-23", label: "Entrega", time: "9:30" },
+        ],
+      }),
+    ],
+  });
+  const dates = page.getByRole("region", { name: "Upcoming dates" });
+  await expect(dates.getByText("in 2 days")).toBeVisible();
+  // En el celular se ve la primera y al tocarla, el resto; en la compu ya están todas.
+  const toggle = dates.getByRole("button", { name: /Entrega/ });
+  if (await toggle.isVisible()) await toggle.click();
+  await expect(dates.getByText("Final de Métodos")).toBeVisible();
+  await expect(dates.getByText("Ya pasó")).toHaveCount(0);
+  await dates.getByRole("link", { name: "Edit dates" }).click();
+  await expect(page.getByLabel("Date of Entrega")).toBeVisible();
 });

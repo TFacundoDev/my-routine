@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { createEntity } from "@/shared/domain/entity";
 import { DEFAULT_ACTIVITIES, englishDay } from "./activities";
-import { answerCard, minutesOn, practiceQueue, roundSummary, startRound, wordStatus, type EnglishSession, type Word, drillCards } from "./english";
+import { answerCard, describeCard, playableWords, minutesOn, practiceQueue, roundSummary, startRound, wordStatus, type EnglishSession, type Word, drillCards } from "./english";
 import { parseMeanings } from "./meanings";
 
 const word = (patch: Partial<Word>): Word => createEntity<Word>({ word: "deploy", translation: "", sentence: "", learned: false, ...patch });
@@ -108,6 +108,17 @@ describe("práctica intensiva", () => {
   it("la que ya sabés no vuelve a salir", () => {
     const round = answerCard(startRound(drillCards([word("a"), word("b")], 3, () => 0.9)), "known");
     expect(round.cards.slice(1).some((c) => c.id === round.cards[0]!.id)).toBe(false);
+  });
+
+  it("se puede jugar con todas las no aprendidas: primero las que tienen significado", () => {
+    const words = [word("b"), { ...word("sin"), translation: "" }, word("a"), { ...word("sabida"), learned: true }];
+    expect(playableWords(words).map((w) => w.id)).toEqual(["a", "b", "sin"]);
+  });
+
+  it("el significado escrito en una tarjeta vale para todas las veces que sale", () => {
+    const sin = { ...word("whereas"), translation: "" };
+    const round = describeCard(startRound([sin, word("a"), sin]), "mientras que");
+    expect(round.cards.map((c) => c.translation === "mientras que")).toEqual([true, false, true]);
   });
 
   it("lee la respuesta pegada sin pisar lo que ya estaba", () => {
