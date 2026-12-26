@@ -2,7 +2,7 @@ import { createEntity, softDelete, touch } from "@/shared/domain/entity";
 import { getDb } from "@/shared/infrastructure/db";
 import { LocalTable } from "@/shared/infrastructure/local-table";
 import { activitySchema, DEFAULT_ACTIVITIES, type Activity, type ActivityDraft } from "../domain/activities";
-import { englishSessionSchema, wordSchema, type EnglishSession, type NewWord, type Word } from "../domain/english";
+import { englishSessionSchema, sortWords, wordSchema, type EnglishSession, type NewWord, type Word } from "../domain/english";
 import type { EnglishRepository } from "./english.repository";
 
 export class LocalEnglishRepository implements EnglishRepository {
@@ -24,15 +24,19 @@ export class LocalEnglishRepository implements EnglishRepository {
   }
 
   async words(): Promise<Word[]> {
-    return (await this.wordTable.all()).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+    return sortWords(await this.wordTable.all());
   }
 
   saveWord(word: Word): Promise<Word> {
     return this.wordTable.put(touch(word, {}));
   }
 
+  async saveWords(words: Word[]): Promise<void> {
+    for (const word of words) await this.saveWord(word);
+  }
+
   addWord({ word, translation = "" }: NewWord): Promise<Word> {
-    return this.wordTable.put(createEntity<Word>({ word: word.trim(), translation: translation.trim(), sentence: "", learned: false }));
+    return this.wordTable.put(createEntity<Word>({ word: word.trim(), translation: translation.trim(), sentence: "", learned: false, position: null }));
   }
 
   async deleteWord(id: string): Promise<void> {

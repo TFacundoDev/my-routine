@@ -4,7 +4,8 @@ import { useState } from "react";
 import { cn } from "@/shared/lib/cn";
 import { Icon, type IconName } from "@/shared/ui";
 import type { LearningSnapshot } from "../data/learning.repository";
-import { openIdeas, sortItems, topicsIn, type Project, type Topic, type TopicItem } from "../domain/learning";
+import { sortItems, topicsIn, type Project, type Topic, type TopicItem } from "../domain/learning";
+import { IdeaList } from "./IdeaList";
 import { ConceptPickRow, FolderRow, PickRow, type StudyPicker } from "./StudyRows";
 
 type Tab = "projects" | "topics";
@@ -57,7 +58,7 @@ export function StudyBrowser({ data, picker }: { data: LearningSnapshot; picker:
       {tab === "projects" && (
         <ul className="flex animate-[fade-in_160ms_ease-out] flex-col divide-y divide-line-soft">
           {data.projects.map((p) => (
-            <FolderRow key={p.id} title={p.name} picked={picker.countIn(p.id)} {...folder(p.id)}>
+            <FolderRow key={p.id} title={p.name} picked={p.tasks.filter((t) => t.doneOn === picker.date).length + (picker.isPicked(p.id) ? 1 : 0)} {...folder(p.id)}>
               <ProjectIdeas project={p} picker={picker} />
             </FolderRow>
           ))}
@@ -90,10 +91,10 @@ function ProjectIdeas({ project, picker }: { project: Project; picker: StudyPick
   const [text, setText] = useState("");
   return (
     <>
-      <ul className="flex flex-col gap-1.5">
-        {openIdeas(project, picker.ideasToday).map((task) => (
-          <PickRow key={task.id} title={task.text} picked={picker.ideasToday.has(task.id)} onToggle={() => picker.toggleIdea(project.id, task.id)} />
-        ))}
+      <IdeaList project={project} date={picker.date} className="gap-1.5">
+        {(task, drag) => <PickRow title={task.text} picked={task.done} onToggle={() => picker.toggleIdea(project.id, task)} drag={drag} />}
+      </IdeaList>
+      <ul>
         <PickRow title="I worked on it" hint="Without choosing an idea" picked={picker.isPicked(project.id)} onToggle={() => picker.toggleProject(project.id)} />
       </ul>
       <form

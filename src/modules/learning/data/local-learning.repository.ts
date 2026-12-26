@@ -19,8 +19,8 @@ import {
   type Topic,
   type TopicItem,
 } from "../domain/learning";
-import { belongsToBlock, sortItems } from "../domain/learning";
-import type { LearningRepository, LearningSnapshot, RestorableKind, StudyRef } from "./learning.repository";
+import { belongsToBlock, markIdea, sortItems, withIdeaDays } from "../domain/learning";
+import type { LearningRepository, LearningSnapshot, RestorableKind, StudyBlockRef, StudyRef } from "./learning.repository";
 
 const TABLE_BY_KIND: Record<RestorableKind, TableName> = {
   topic: "topics",
@@ -41,10 +41,17 @@ export class LocalLearningRepository implements LearningRepository {
   private readonly notes = new LocalTable<LearningNote>("learningNotes", learningNoteSchema);
 
   async load(): Promise<LearningSnapshot> {
-    const [topics, items, inbox, projects, categories] = await Promise.all([this.topics.all(), this.items.all(), this.inbox.all(), this.projects.all(), this.categories.all()]);
+    const [topics, items, inbox, projects, categories, logs] = await Promise.all([
+      this.topics.all(),
+      this.items.all(),
+      this.inbox.all(),
+      this.projects.all(),
+      this.categories.all(),
+      this.logs.all(),
+    ]);
     return {
       categories: categories.sort((a, b) => a.position - b.position),
-      projects: projects.sort((a, b) => a.position - b.position),
+      projects: withIdeaDays(projects, logs).sort((a, b) => a.position - b.position),
       topics: topics.sort((a, b) => a.position - b.position),
       items: sortItems(items),
       inbox: inbox.sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
@@ -156,6 +163,13 @@ export class LocalLearningRepository implements LearningRepository {
     const existing = (await this.logs.where("date", date)).find((l) => l.target === target && l.refId === refId && l.taskId === taskId && (block ? belongsToBlock(l, block.id, block.first) : !l.blockId));
     if (existing) await this.logs.put(softDelete(existing));
     else await this.logs.put(createEntity<StudyLog>({ date, target, refId, ...(taskId ? { taskId } : {}), ...(block ? { blockId: block.id } : {}) }));
+  }
+
+  async setIdeaDone(date: string, projectId: string, taskId: string, done: boolean, block?: StudyBlockRef): Promise<void> {
+    const logs = (await this.logs.where("date", date)).filter((l) => l.refId === projectId && l.taskId === taskId);
+    if (!done) await Promise.all(logs.map((l) => this.logs.put(softDelete(l))));
+    else if (block && logs.length === 0) await this.logs.put(createEntity<StudyLog>({ date, target: "project", refId: projectId, taskId, blockId: block.id }));
+    await this.updateProjectTasks(projectId, (tasks) => tasks.map((t) => (t.id === taskId ? markIdea(t, done ? date : null) : t)));
   }
 
   async notesOn(date: string): Promise<LearningNote[]> {

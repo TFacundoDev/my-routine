@@ -43,8 +43,8 @@ export const DEFAULT_ACTIVITIES: ActivityDraft[] = [
   { key: "write-day", category: "writing", title: "Write about your day", minutes: 15, how: "Write 5 sentences about what you did today. Then ask an AI to correct them and explain each mistake.", why: "build sentences at your own pace and see your mistakes" },
   { key: "write-words", category: "writing", title: "Sentences with my words", minutes: 10, how: "Choose 6 of your words and write a new sentence with each one.", why: "use the words, not just recognize them" },
   { key: "write-chat", category: "writing", title: "Text chat with an AI", minutes: 15, how: "Choose a topic and chat in writing, only in English. Ask it to point out your mistakes at the end.", why: "write fast, like at work" },
-  { key: "complete-words", category: "vocabulary", title: "Complete my words", minutes: 10, how: "In Languages → Incomplete: translate each word and write your own sentence.", why: "make the words stick" },
-  { key: "practice-words", category: "vocabulary", title: "Practice my words", minutes: 10, how: "In Languages, tap Play on the deck.", why: "remember what you've saved" },
+  { key: "complete-words", category: "vocabulary", title: "Complete my words", minutes: 10, how: "In the English tab → Incomplete: translate each word and write your own sentence.", why: "make the words stick" },
+  { key: "practice-words", category: "vocabulary", title: "Practice my words", minutes: 10, how: "In the English tab, tap Play on the deck.", why: "remember what you've saved" },
   { key: "interview-phrases", category: "vocabulary", title: "Useful phrases", minutes: 10, how: "Learn 3 phrases you can use: to introduce yourself, at work or when traveling.", why: "have answers ready" },
 ];
 

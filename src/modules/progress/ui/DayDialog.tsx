@@ -102,7 +102,7 @@ function DayDetail({ date, today }: { date: string; today: string }) {
           )}
         </Part>
 
-        <Part icon="talk" title="Languages">
+        <Part icon="talk" title="English">
           {!english || (english.minutes === 0 && !newWords) ? (
             <Empty />
           ) : (

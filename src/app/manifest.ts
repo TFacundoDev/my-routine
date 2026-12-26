@@ -4,7 +4,7 @@ export default function manifest(): MetadataRoute.Manifest {
   return {
     name: "My Routine",
     short_name: "My Routine",
-    description: "Daily routine: habits, gym, food, languages, learning and weekly progress.",
+    description: "Daily routine: habits, gym, food, English, learning and weekly progress.",
     start_url: "/hoy",
     scope: "/",
     display: "standalone",

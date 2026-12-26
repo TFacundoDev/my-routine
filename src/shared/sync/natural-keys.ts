@@ -14,8 +14,16 @@ export const NATURAL_KEYS: Partial<Record<TableName, (r: StoredRecord) => string
   bodyWeights: (r) => String(r.weekStart),
   mealChoices: (r) => `${String(r.date)}|${String(r.meal)}`,
   englishActivities: (r) => String(r.key),
-  studyLogs: (r) => `${String(r.date)}|${String(r.target)}|${String(r.refId)}${typeof r.blockId === "string" && r.blockId ? `|${r.blockId}` : ""}`,
+  studyLogs: studyLogKey,
 };
+
+/** Cada concepto o proyecto se anota una vez por día y por bloque. Las ideas de un proyecto van aparte: se pueden hacer varias en un día. */
+function studyLogKey(r: StoredRecord): string {
+  const parts = [String(r.date), String(r.target), String(r.refId)];
+  if (typeof r.blockId === "string" && r.blockId) parts.push(r.blockId);
+  if (typeof r.taskId === "string" && r.taskId) parts.push(`idea:${r.taskId}`);
+  return parts.join("|");
+}
 
 /**
  * Los registros de una tabla ordenados por su clave natural, para buscar los que chocan sin releer la

@@ -93,7 +93,7 @@ const STEPS: Step[] = [
       <Points
         items={[
           "Set up your practice activities (listening, speaking, writing and words), each with its minutes.",
-          "Check them off in Today or in Languages, and the minutes add up.",
+          "Check them off in Today or in English, and the minutes add up.",
           "You can also save new words and review them with cards.",
         ]}
       />

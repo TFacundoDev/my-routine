@@ -81,15 +81,11 @@ export function useToggleStudy(date: string, block?: StudyBlockRef) {
   });
 }
 
-/** Marcar una idea de un proyecto como hecha ese día (o desmarcarla). También queda tildada en Proyectos. */
+/** Tildar una idea como hecha ese día (o dejarla pendiente). Con bloque, queda anotada también en Hoy. */
 export function useToggleIdea(date: string, block?: StudyBlockRef) {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: async ({ projectId, taskId, done }: { projectId: string; taskId: string; done: boolean }) => {
-      const repo = getLearningRepository();
-      await repo.toggleStudy(date, "project", projectId, { block, taskId });
-      await repo.updateProjectTasks(projectId, (tasks) => tasks.map((t) => (t.id === taskId ? { ...t, done } : t)));
-    },
+    mutationFn: ({ projectId, taskId, done }: { projectId: string; taskId: string; done: boolean }) => getLearningRepository().setIdeaDone(date, projectId, taskId, done, block),
     onSuccess: () => client.invalidateQueries({ queryKey: learningKeys.all }),
   });
 }
@@ -100,9 +96,9 @@ export function useAddDoneIdea(date: string, block?: StudyBlockRef) {
   return useMutation({
     mutationFn: async ({ projectId, text }: { projectId: string; text: string }) => {
       const repo = getLearningRepository();
-      const task = { id: newId(), text, done: true };
+      const task = { id: newId(), text, done: false };
       await repo.updateProjectTasks(projectId, (tasks) => [...tasks, task]);
-      await repo.toggleStudy(date, "project", projectId, { block, taskId: task.id });
+      await repo.setIdeaDone(date, projectId, task.id, true, block);
     },
     onSuccess: () => client.invalidateQueries({ queryKey: learningKeys.all }),
   });

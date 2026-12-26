@@ -3,18 +3,17 @@
 import type { ReactNode } from "react";
 import { cn } from "@/shared/lib/cn";
 import { Icon } from "@/shared/ui";
-import type { TopicItem } from "../domain/learning";
+import type { DragProps } from "@/shared/ui/SortableList";
+import type { ProjectTask, TopicItem } from "../domain/learning";
 import { ConceptTag } from "./ConceptTag";
 
 /** Lo que las listas necesitan para mostrar qué está marcado hoy y para marcarlo. */
 export interface StudyPicker {
+  date: string;
   /** Conceptos y proyectos (sin idea) marcados, por id. */
   isPicked: (id: string) => boolean;
-  ideasToday: ReadonlySet<string>;
-  /** Cuántas cosas de un proyecto marcaste hoy. */
-  countIn: (projectId: string) => number;
   toggleProject: (projectId: string) => void;
-  toggleIdea: (projectId: string, taskId: string) => void;
+  toggleIdea: (projectId: string, task: ProjectTask) => void;
   addDoneIdea: (projectId: string, text: string) => void;
   concept: (item: TopicItem) => { picked: boolean; seen: string | undefined; onToggle: () => void; onLearned: (learned: boolean) => void };
 }
@@ -25,14 +24,16 @@ interface PickRowProps {
   hint?: string | undefined;
   picked: boolean;
   onToggle: () => void;
+  /** Si la fila se puede arrastrar para ordenarla. */
+  drag?: DragProps;
   trailing?: ReactNode;
   children?: ReactNode;
 }
 
 /** Algo que se puede marcar como hecho hoy. Se marcan todos los que quieras. */
-export function PickRow({ title, hint, picked, onToggle, trailing, children }: PickRowProps) {
+export function PickRow({ title, hint, picked, onToggle, drag, trailing, children }: PickRowProps) {
   return (
-    <li className={cn("flex flex-col rounded-2xl transition-colors", picked ? "bg-learn-soft text-learn-ink" : "bg-bg")}>
+    <li {...drag} className={cn("flex flex-col rounded-2xl", !drag && "transition-colors", picked ? "bg-learn-soft text-learn-ink" : "bg-bg", drag?.className)}>
       <button
         type="button"
         aria-pressed={picked}

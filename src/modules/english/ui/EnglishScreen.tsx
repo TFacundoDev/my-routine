@@ -27,7 +27,7 @@ export function EnglishScreen() {
 
   return (
     <div className="flex flex-col gap-5 pb-44 lg:pb-28">
-      <PageHeader title="Languages" aside={<ProgressRing value={day?.minutes ?? 0} max={goal} label="English minutes today" />} />
+      <PageHeader title="English" aside={<ProgressRing value={day?.minutes ?? 0} max={goal} label="English minutes today" />} />
       <div className="flex flex-col gap-6 lg:grid lg:grid-cols-2 lg:items-start lg:gap-8">
         <div className="flex flex-col gap-6">
           <ActivitiesPanel />

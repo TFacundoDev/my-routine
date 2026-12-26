@@ -8,6 +8,8 @@ export interface EnglishRepository {
   removeSessions(date: string, activityKey: string): Promise<void>;
   words(): Promise<Word[]>;
   saveWord(word: Word): Promise<Word>;
+  /** Guarda varias juntas (al reordenarlas). */
+  saveWords(words: Word[]): Promise<void>;
   addWord(word: NewWord): Promise<Word>;
   deleteWord(id: string): Promise<void>;
   restoreWord(id: string): Promise<void>;

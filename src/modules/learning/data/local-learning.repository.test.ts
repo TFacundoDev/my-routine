@@ -68,4 +68,21 @@ describe("aprendizaje del día (local)", () => {
     await repo.toggleStudy("2026-12-10", "item", item.id, { block: { id: "manana", first: true } });
     expect(await repo.studyDay("2026-12-10")).toEqual([]);
   });
+
+  it("varias ideas del mismo proyecto quedan hechas el mismo día; destildar una no toca las otras", async () => {
+    const repo = new LocalLearningRepository();
+    const project = await repo.addProject("CVA");
+    await repo.updateProjectTasks(project.id, () => ["a", "b", "c"].map((id) => ({ id, text: id, done: false })));
+    const block = { id: "manana", first: true };
+    // A la vez, como al tocarlas rápido.
+    await Promise.all(["a", "b", "c"].map((id) => repo.setIdeaDone("2026-12-26", project.id, id, true, block)));
+    await repo.setIdeaDone("2026-12-26", project.id, "b", false, block);
+    expect((await repo.studyDay("2026-12-26")).map((l) => l.taskId).sort()).toEqual(["a", "c"]);
+    const saved = (await repo.load()).projects.find((p) => p.id === project.id);
+    expect(saved?.tasks).toEqual([
+      { id: "a", text: "a", done: true, doneOn: "2026-12-26" },
+      { id: "b", text: "b", done: false },
+      { id: "c", text: "c", done: true, doneOn: "2026-12-26" },
+    ]);
+  });
 });

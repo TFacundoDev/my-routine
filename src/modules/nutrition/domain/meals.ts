@@ -186,6 +186,12 @@ function findOption(key: string | null): MealOption | undefined {
   return undefined;
 }
 
+/** El plato por un lado y con qué va por el otro: "Eggs + toast + milk" → "Eggs" y "toast + milk". */
+export function splitName(name: string): { main: string; sides: string | null } {
+  const [main = name, ...sides] = name.split(" + ");
+  return { main, sides: sides.length > 0 ? sides.join(" + ") : null };
+}
+
 /** Proteína de lo que se anotó en el día. */
 export function proteinForDay(choices: Partial<ChoiceFields>[]): number {
   return choices.reduce((sum, c) => sum + choiceProtein(c), 0);

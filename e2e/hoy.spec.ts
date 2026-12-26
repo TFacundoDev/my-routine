@@ -18,9 +18,9 @@ const routine = {
 test("agregar una comida propia y elegirla marca el bloque, y queda guardada", async ({ page, start }) => {
   await start();
   const dialog = await openBlock(page, "Desayuno");
-  await dialog.getByRole("button", { name: "Add a meal" }).click();
+  await dialog.getByRole("button", { name: "Something else" }).click();
   await dialog.getByLabel("What meal").fill("Chipá con mate");
-  await dialog.getByRole("button", { name: "Add", exact: true }).click();
+  await dialog.getByRole("button", { name: "Add to Breakfast" }).click();
   await dialog.getByRole("button", { name: /^Chipá con mate/ }).click();
   await expect(doneBlock(page, "Desayuno")).toBeVisible();
 
@@ -29,10 +29,10 @@ test("agregar una comida propia y elegirla marca el bloque, y queda guardada", a
   const again = await openBlock(page, "Desayuno");
   await expect(again.getByRole("button", { name: /^Chipá con mate/ })).toHaveAttribute("aria-pressed", "true");
   // La misma no se agrega dos veces.
-  await again.getByRole("button", { name: "Add a meal" }).click();
+  await again.getByRole("button", { name: "Something else" }).click();
   await again.getByLabel("What meal").fill("chipá con MATE");
   await expect(again.getByText("It's already on your list.")).toBeVisible();
-  await expect(again.getByRole("button", { name: "Add", exact: true })).toBeDisabled();
+  await expect(again.getByRole("button", { name: "Add to Breakfast" })).toBeDisabled();
 });
 
 test("quitar una comida de la lista no borra lo que ya comiste hoy", async ({ page, start }) => {
@@ -160,9 +160,9 @@ test("sin conexión se guarda igual, y sigue ahí al volver a abrir la app", asy
   await page.getByLabel("Mark Leer").click();
   await expect(doneBlock(page, "Leer")).toBeVisible();
   const dialog = await openBlock(page, "Desayuno");
-  await dialog.getByRole("button", { name: "Add a meal" }).click();
+  await dialog.getByRole("button", { name: "Something else" }).click();
   await dialog.getByLabel("What meal").fill("Chipá");
-  await dialog.getByRole("button", { name: "Add", exact: true }).click();
+  await dialog.getByRole("button", { name: "Add to Breakfast" }).click();
   await dialog.getByRole("button", { name: /^Chipá/ }).click();
   await expect(doneBlock(page, "Desayuno")).toBeVisible();
 
