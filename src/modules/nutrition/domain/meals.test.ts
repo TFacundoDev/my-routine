@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { choiceName, currentMeal, mealInSchedule, findMeal, MEALS, proteinForDay, visibleOptions } from "./meals";
+import { choiceName, currentMeal, mealInSchedule, findMeal, MEALS, proteinForDay, splitName, visibleOptions } from "./meals";
 
 describe("comidas", () => {
   it("tiene las cinco comidas del día", () => {
@@ -56,5 +56,12 @@ describe("comida de ahora según tu horario", () => {
   });
   it("si tu horario no tiene comidas, no decide", () => {
     expect(mealInSchedule([{ start: 600, end: 700 }], 650)).toBeUndefined();
+  });
+});
+
+describe("nombre de una comida", () => {
+  it("separa el plato de lo que lo acompaña", () => {
+    expect(splitName("3 scrambled eggs + toast + milk")).toEqual({ main: "3 scrambled eggs", sides: "toast + milk" });
+    expect(splitName("Chicken with rice")).toEqual({ main: "Chicken with rice", sides: null });
   });
 });

@@ -8,7 +8,7 @@ import { useIsDesktop } from "@/shared/hooks/use-media-query";
 import { useNow } from "@/shared/hooks/use-now";
 import { Icon, MasterDetail, MasterItem, PageHeader, TONES } from "@/shared/ui";
 import { useMealChoices } from "../application/use-meals";
-import { choiceName, choiceProtein, currentMeal, findMeal, mealInSchedule, hasChoice, MEALS, proteinForDay, type Meal } from "../domain/meals";
+import { choiceName, choiceProtein, currentMeal, findMeal, mealInSchedule, hasChoice, MEALS, proteinForDay, type Meal, type MealDef } from "../domain/meals";
 import { MealOptions, MealPicker } from "./MealPicker";
 
 export function NutritionScreen() {
@@ -18,7 +18,6 @@ export function NutritionScreen() {
   const { data: settings } = useSettings();
   const nowMeal = mealNow(settings ? blocksForDate(date, settings) : [], minutesOfDay(now));
   const [openMeal, setOpenMeal] = useState<Meal | null>(null);
-  const [adding, setAdding] = useState(false);
   const isDesktop = useIsDesktop();
   // En la compu siempre hay una comida elegida: la que tocaste o la que corresponde ahora.
   const desktopMeal = openMeal ?? nowMeal ?? "breakfast";
@@ -43,25 +42,49 @@ export function NutritionScreen() {
       <Icon name={MEAL_ICONS[meal]} size={22} />
     </span>
   );
+  /** Los gramos que sumó; sin elegir, los que convendría sumar. */
+  const grams = (def: MealDef) => {
+    const chosen = chosenFor(def.meal);
+    return (
+      <span className={cn("flex-none pr-1 font-display text-lg font-bold tabular-nums", !chosen && "text-muted")}>
+        {!chosen && <span className="sr-only">Aim for </span>}
+        {chosen ? chosen.protein : def.target} g
+      </span>
+    );
+  };
   const nowTag = <span className="rounded-full bg-food px-2 py-0.5 text-xs font-bold text-bg">Now</span>;
+  const left = Math.max(0, goal - protein);
   const hero = (
     <section aria-label="Protein today" className="flex flex-col gap-4 rounded-3xl bg-food p-5 text-bg">
-      <p className="flex items-baseline gap-2">
-        <span className="font-display text-[52px] leading-none font-bold tabular-nums">{protein}</span>
-        <span className="text-lg font-semibold">/ {goal} g protein</span>
-      </p>
+      <div className="flex items-end justify-between gap-3">
+        <p className="flex items-baseline gap-2">
+          <span className="font-display text-[52px] leading-none font-bold tabular-nums">{protein}</span>
+          <span className="text-lg font-semibold">/ {goal} g protein</span>
+        </p>
+        <span className="pb-1 text-right text-sm font-semibold whitespace-nowrap">{left > 0 ? `${left} g to go` : "Goal reached"}</span>
+      </div>
+      {/* Un tramo por comida, con su dibujo: se ve de dónde salió la proteína. */}
       <div
         role="progressbar"
         aria-label="Protein today"
         aria-valuemin={0}
         aria-valuemax={goal}
         aria-valuenow={Math.min(protein, goal)}
-        className="h-3 overflow-hidden rounded-full bg-bg/25"
+        className="flex h-9 gap-1 overflow-hidden rounded-xl bg-bg/20"
       >
-        <div
-          className="h-full origin-left animate-[grow-x_600ms_cubic-bezier(0.3,1,0.4,1)] rounded-full bg-bg transition-[width] duration-500"
-          style={{ width: `${Math.min(100, (protein / goal) * 100)}%` }}
-        />
+        {MEALS.map((def) => {
+          const grams = chosenFor(def.meal)?.protein ?? 0;
+          if (grams === 0) return null;
+          return (
+            <span
+              key={def.meal}
+              className="flex h-full origin-left animate-[grow-x_600ms_cubic-bezier(0.3,1,0.4,1)] items-center justify-center overflow-hidden rounded-lg bg-bg text-food transition-[width] duration-500"
+              style={{ width: `${(grams / Math.max(goal, protein)) * 100}%` }}
+            >
+              <Icon name={MEAL_ICONS[def.meal]} size={18} className="flex-none" />
+            </span>
+          );
+        })}
       </div>
     </section>
   );
@@ -72,7 +95,7 @@ export function NutritionScreen() {
       {isDesktop ? (
         // Compu: la proteína y las comidas a la izquierda; las opciones de la elegida a la derecha, sin ventana.
         <MasterDetail
-          listWidth="340px"
+          listWidth="360px"
           list={
             <>
               <div className="mb-2">{hero}</div>
@@ -91,15 +114,15 @@ export function NutritionScreen() {
                     active={def.meal === desktopMeal}
                     onSelect={() => setOpenMeal(def.meal)}
                     leading={mealIcon(def.meal)}
-                    trailing={chosen && <span className="text-sm font-semibold">{chosen.protein} g</span>}
+                    trailing={grams(def)}
                   />
                 );
               })}
             </>
           }
         >
-          <section aria-labelledby="meal-title" className="flex flex-col gap-3 rounded-3xl bg-surface p-5">
-            <h2 id="meal-title" className="font-display text-xl font-bold">
+          <section aria-labelledby="meal-title" className="flex flex-col gap-1 rounded-3xl bg-surface p-5">
+            <h2 id="meal-title" className="font-display text-2xl font-bold">
               {findMeal(desktopMeal).name}
             </h2>
             <MealOptions key={desktopMeal} date={date} meal={desktopMeal} onDone={() => undefined} />
@@ -113,12 +136,15 @@ export function NutritionScreen() {
               const chosen = chosenFor(def.meal);
               const isNow = def.meal === nowMeal && !chosen;
               return (
-                <li key={def.meal} className={cn("flex items-center rounded-2xl border-2 bg-surface pr-1.5", isNow ? "border-food" : "border-transparent")}>
+                <li key={def.meal}>
                   <button
                     type="button"
                     onClick={() => setOpenMeal(def.meal)}
                     aria-haspopup="dialog"
-                    className="flex min-h-16 min-w-0 flex-1 cursor-pointer items-center gap-3 py-2.5 pl-3 text-left transition-transform active:scale-[0.98]"
+                    className={cn(
+                      "flex min-h-19 w-full cursor-pointer items-center gap-3 rounded-3xl border-2 bg-surface px-3 py-3 text-left transition-transform active:scale-[0.98]",
+                      isNow ? "border-food" : "border-transparent",
+                    )}
                   >
                     {mealIcon(def.meal)}
                     <span className="flex min-w-0 flex-1 flex-col gap-0.5">
@@ -126,35 +152,15 @@ export function NutritionScreen() {
                         {def.name}
                         {isNow && nowTag}
                       </span>
-                      {chosen && <span className="truncate text-[13px] text-muted">{chosen.name}</span>}
+                      {chosen && <span className="line-clamp-2 text-[13px] leading-snug text-muted">{chosen.name}</span>}
                     </span>
-                    {chosen && <span className="text-sm font-semibold">{chosen.protein} g</span>}
-                  </button>
-                  <button
-                    type="button"
-                    aria-label={`Add a meal to ${def.name}`}
-                    aria-haspopup="dialog"
-                    onClick={() => {
-                      setAdding(true);
-                      setOpenMeal(def.meal);
-                    }}
-                    className="flex size-11 flex-none cursor-pointer items-center justify-center rounded-xl text-food"
-                  >
-                    <Icon name="plus" size={20} />
+                    {grams(def)}
                   </button>
                 </li>
               );
             })}
           </ul>
-          <MealPicker
-            date={date}
-            meal={openMeal}
-            adding={adding}
-            onClose={() => {
-              setOpenMeal(null);
-              setAdding(false);
-            }}
-          />
+          <MealPicker date={date} meal={openMeal} onClose={() => setOpenMeal(null)} />
         </>
       )}
     </div>
