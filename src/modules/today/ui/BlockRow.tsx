@@ -19,11 +19,11 @@ interface BlockRowProps {
   onOptions: () => void;
 }
 
-/** Tarjeta del bloque: su casilla (con el ícono y el color de la sección), nombre y horario. */
+/** Tarjeta del bloque: su casilla (vacía o llena, del color de la sección), nombre y horario. */
 export function BlockRow({ block, done, skipped, current, past = false, minutesLeft = null, onToggle, onOpen, onOptions }: BlockRowProps) {
   const highlighted = current && !done && !skipped;
   const faded = past && !done && !skipped && !current;
-  const { tone, icon } = blockStyle(block);
+  const { tone } = blockStyle(block);
   return (
     <div
       className={cn(
@@ -43,7 +43,7 @@ export function BlockRow({ block, done, skipped, current, past = false, minutesL
         {skipped ? (
           <span aria-hidden="true" className="flex size-7 flex-none items-center justify-center rounded-full border-2 border-dashed border-line" />
         ) : (
-          <CheckButton tone={tone} icon={icon} checked={done} onToggle={onToggle} label={`${done ? "Unmark" : "Mark"} ${block.title}`} />
+          <CheckButton tone={tone} checked={done} onToggle={onToggle} label={`${done ? "Unmark" : "Mark"} ${block.title}`} />
         )}
         <button type="button" aria-haspopup="dialog" onClick={onOpen} className="flex min-w-0 flex-1 cursor-pointer flex-col gap-0.5 text-left">
           <span className={cn("text-base font-semibold", done && "text-muted line-through", (skipped || faded) && "text-muted")}>{block.title}</span>
