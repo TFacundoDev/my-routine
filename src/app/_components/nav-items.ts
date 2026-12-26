@@ -8,6 +8,6 @@ export const NAV_ITEMS: Array<{ href: string; match: string; label: string; icon
   { href: "/hoy", match: "/hoy", label: "Today", icon: "today", active: "text-accent" },
   { href: "/gym", match: "/gym", label: "Gym", icon: "gym", active: "text-gym" },
   { href: "/comida", match: "/comida", label: "Food", icon: "food", active: "text-food" },
-  { href: "/idiomas", match: "/idiomas", label: "Languages", icon: "talk", active: "text-accent" },
+  { href: "/idiomas", match: "/idiomas", label: "English", icon: "talk", active: "text-accent" },
   { href: "/aprendizaje/temas", match: "/aprendizaje", label: "Learning", icon: "learn", active: "text-learn" },
 ];

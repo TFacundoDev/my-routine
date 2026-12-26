@@ -64,7 +64,23 @@ test("en Hoy se marcan varias ideas de un proyecto y quedan hechas también ahí
   await page.goto("/aprendizaje/proyectos");
   await page.getByRole("button", { name: "Mi Rutina 2 ideas to do" }).click();
   await expect(page.getByRole("checkbox", { name: "Modo oscuro: pending" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "2 done" })).toBeVisible();
+  // Lo hecho hoy sigue a la vista, tildado, hasta que termine el día.
+  await expect(page.getByRole("checkbox", { name: "Arreglar el login: done" })).toBeVisible();
+  await expect(page.getByRole("checkbox", { name: "Publicar la app: done" })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Completed/ })).toHaveCount(0);
+});
+
+test("las ideas hechas otros días están en Completed y se pueden volver a abrir", async ({ page, start }) => {
+  const done = (id: string, text: string, doneOn?: string) => ({ id, text, done: true, ...(doneOn && { doneOn }) });
+  await start({ projects: [entity({ name: "CVA", position: 0, tasks: [done("a", "Catálogo", "2026-12-01"), done("b", "Logo"), { id: "c", text: "Admin", done: false }] })] });
+  await page.goto("/aprendizaje/proyectos");
+  await page.getByRole("button", { name: "Completed 2" }).click();
+  await expect(page.getByRole("heading", { name: "Tue, Dec 1" })).toBeVisible();
+  await page.getByRole("checkbox", { name: "Logo: done", exact: true }).click();
+  await expect(page.getByText("Back in CVA")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Completed 1" })).toBeVisible();
+  await page.getByRole("button", { name: "CVA 2 ideas to do" }).click();
+  await expect(page.getByRole("checkbox", { name: "Logo: pending" })).toBeVisible();
 });
 
 test("en Hoy un solo campo busca lo que hiciste o lo anota", async ({ page, start }) => {
@@ -92,7 +108,7 @@ test("anotar una idea desde Hoy aparece en el proyecto", async ({ page, start })
   await page.goto("/aprendizaje/proyectos");
   await page.getByRole("button", { name: /^Mi Rutina/ }).click();
   await page.getByRole("checkbox", { name: "Modo oscuro: pending" }).click();
-  await expect(page.getByRole("button", { name: "1 done" })).toBeVisible();
+  await expect(page.getByRole("checkbox", { name: "Modo oscuro: done" })).toBeVisible();
 });
 
 test("dentro de un tema se cambia el estado de un concepto y se agregan otros", async ({ page, start }) => {

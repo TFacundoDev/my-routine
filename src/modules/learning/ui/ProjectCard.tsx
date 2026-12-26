@@ -1,11 +1,12 @@
 "use client";
 
 import { useState } from "react";
+import { useToday } from "@/shared/hooks/use-today";
 import { newId } from "@/shared/lib/id";
 import { cn } from "@/shared/lib/cn";
 import { Icon, useToast } from "@/shared/ui";
-import { useLearningActions } from "../application/use-learning";
-import type { Project, ProjectTask } from "../domain/learning";
+import { useLearningActions, useToggleIdea } from "../application/use-learning";
+import { openIdeas, type Project, type ProjectTask } from "../domain/learning";
 import { InlineText } from "./InlineText";
 
 interface ProjectCardProps {
@@ -14,17 +15,17 @@ interface ProjectCardProps {
   onToggle: () => void;
 }
 
-/** Un proyecto como bloque: cerrado muestra cuántas ideas quedan; al tocarlo se despliegan, con un renglón para anotar otra. */
+/** Un proyecto como bloque: cerrado muestra cuántas ideas quedan; al tocarlo se despliegan, con un renglón para anotar otra. Las que hacés quedan tildadas hasta que termina el día. */
 export function ProjectCard({ project, expanded, onToggle }: ProjectCardProps) {
   const actions = useLearningActions();
   const toast = useToast();
-  const [showDone, setShowDone] = useState(false);
   const [text, setText] = useState("");
+  const today = useToday();
+  const toggleIdea = useToggleIdea(today);
   const pending = project.tasks.filter((t) => !t.done);
-  const done = project.tasks.filter((t) => t.done);
 
   const change = (updater: (tasks: ProjectTask[]) => ProjectTask[]) => actions.updateProjectTasks.mutate({ id: project.id, updater });
-  const update = (id: string, changes: Partial<ProjectTask>) => change((tasks) => tasks.map((t) => (t.id === id ? { ...t, ...changes } : t)));
+  const rename = (id: string, text: string) => change((tasks) => tasks.map((t) => (t.id === id ? { ...t, text } : t)));
   const removeTask = (task: ProjectTask) => {
     const index = project.tasks.findIndex((t) => t.id === task.id);
     change((tasks) => tasks.filter((t) => t.id !== task.id));
@@ -39,7 +40,7 @@ export function ProjectCard({ project, expanded, onToggle }: ProjectCardProps) {
         role="checkbox"
         aria-checked={task.done}
         aria-label={`${task.text}: ${task.done ? "done" : "pending"}`}
-        onClick={() => update(task.id, { done: !task.done })}
+        onClick={() => toggleIdea.mutate({ projectId: project.id, taskId: task.id, done: !task.done })}
         className="flex size-11 flex-none cursor-pointer items-center justify-center"
       >
         <span className={cn("flex size-6 items-center justify-center rounded-md border-2", task.done ? "border-ok bg-ok text-white" : "border-line")}>
@@ -49,7 +50,7 @@ export function ProjectCard({ project, expanded, onToggle }: ProjectCardProps) {
       <InlineText
         value={task.text}
         label="Idea"
-        onSave={(next) => update(task.id, { text: next })}
+        onSave={(next) => rename(task.id, next)}
         onDelete={() => removeTask(task)}
         className={cn("text-[15px]", task.done && "text-muted line-through")}
       />
@@ -71,7 +72,7 @@ export function ProjectCard({ project, expanded, onToggle }: ProjectCardProps) {
       </h2>
       {expanded && (
         <div className="flex animate-[fade-in_160ms_ease-out] flex-col px-2 pb-2">
-          <ul className="flex flex-col">{pending.map(row)}</ul>
+          <ul className="flex flex-col">{openIdeas(project, today).map(row)}</ul>
           <form
             className="flex min-h-11 items-center gap-0.5"
             onSubmit={(e) => {
@@ -98,17 +99,6 @@ export function ProjectCard({ project, expanded, onToggle }: ProjectCardProps) {
               className="h-11 min-w-0 flex-1 rounded-lg bg-transparent text-[15px] placeholder:text-muted"
             />
           </form>
-          {done.length > 0 && (
-            <button
-              type="button"
-              aria-expanded={showDone}
-              onClick={() => setShowDone((shown) => !shown)}
-              className="min-h-10 cursor-pointer self-start px-3 text-[13px] font-semibold text-muted hover:text-ink"
-            >
-              {showDone ? "Hide done" : `${done.length} done`}
-            </button>
-          )}
-          {showDone && <ul className="flex flex-col">{done.map(row)}</ul>}
         </div>
       )}
     </li>

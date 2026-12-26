@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createEntity } from "@/shared/domain/entity";
-import { belongsToBlock, describeStudyLog, moveTopic, nextStatus, reorder, searchStudy, sortItems, topicProgress, topicsIn, type Project, type Topic, type TopicItem, lastSeen } from "./learning";
+import { belongsToBlock, describeStudyLog, moveTopic, nextStatus, reorder, searchStudy, sortItems, topicProgress, topicsIn, type Project, type Topic, type TopicItem, lastSeen, completedIdeas, markIdea, openIdeas, withIdeaDays } from "./learning";
 
 describe("aprendizaje", () => {
   it("el estado rota: por aprender → aprendiendo → aprendido → por aprender", () => {
@@ -53,7 +53,7 @@ describe("buscar lo que hiciste", () => {
     { id: "logo", text: "Logo nuevo", done: true },
   ]);
   const data = { topics: [topic("Docker", 0)], items: [item("Imágenes", "Docker", 1), item("Volúmenes", "Docker", 0)], projects: [cva] };
-  const found = (query: string, today: string[] = []) => searchStudy(query, data, new Set(today)).map((m) => (m.kind === "idea" ? m.task.id : m.kind === "project" ? m.project.id : m.item.id));
+  const found = (query: string, date = "2026-12-26") => searchStudy(query, data, date).map((m) => (m.kind === "idea" ? m.task.id : m.kind === "project" ? m.project.id : m.item.id));
 
   it("encuentra ideas, proyectos y conceptos; el nombre de un tema trae los suyos", () => {
     expect(found("login")).toEqual(["login"]);
@@ -65,13 +65,40 @@ describe("buscar lo que hiciste", () => {
 
   it("las ideas ya hechas no aparecen, salvo las que marcaste hoy", () => {
     expect(found("logo")).toEqual([]);
-    expect(found("logo", ["logo"])).toEqual(["logo"]);
+    const done = { ...data, projects: [project("CVA", [markIdea({ id: "logo", text: "Logo nuevo", done: false }, "2026-12-26")])] };
+    expect(searchStudy("logo", done, "2026-12-26")).toHaveLength(1);
+    expect(searchStudy("logo", done, "2026-12-27")).toHaveLength(0);
   });
 
   it("lo hecho en un proyecto dice la idea; si se borró, queda el proyecto", () => {
     const log = { ...base, id: "l", date: "2026-12-21", target: "project" as const, refId: "CVA" };
     expect(describeStudyLog({ ...log, taskId: "login" }, data)).toEqual({ title: "Arreglar el login", context: "Project · CVA" });
     expect(describeStudyLog({ ...log, taskId: "borrada" }, data)).toEqual({ title: "CVA", context: "Project" });
+  });
+});
+
+describe("ideas completadas", () => {
+  const idea = (id: string, doneOn?: string) => ({ id, text: id, done: true, ...(doneOn ? { doneOn } : {}) });
+  const project = (id: string, tasks: Project["tasks"]): Project => ({ ...base, id, name: id, position: 0, tasks });
+  const projects = [project("CVA", [idea("hoy", "2026-12-26"), idea("ayer", "2026-12-25"), { id: "falta", text: "falta", done: false }]), project("Juntada", [idea("vieja"), idea("ayer-2", "2026-12-25")])];
+
+  it("las de hoy siguen en su proyecto, en su lugar, y las demás se agrupan por día", () => {
+    expect(openIdeas(projects[0]!, "2026-12-26").map((t) => t.id)).toEqual(["hoy", "falta"]);
+    expect(completedIdeas(projects, "2026-12-26").map((d) => [d.date, d.ideas.map((i) => i.task.id)])).toEqual([
+      ["2026-12-25", ["ayer", "ayer-2"]],
+      [null, ["vieja"]],
+    ]);
+  });
+
+  it("al otro día pasan a completadas", () => {
+    expect(openIdeas(projects[0]!, "2026-12-27").map((t) => t.id)).toEqual(["falta"]);
+    expect(completedIdeas(projects, "2026-12-27")[0]).toMatchObject({ date: "2026-12-26" });
+  });
+
+  it("dejarla pendiente le saca el día, y las de antes lo toman de lo anotado", () => {
+    expect(markIdea(idea("a", "2026-12-25"), null)).toEqual({ id: "a", text: "a", done: false });
+    const log = { ...base, id: "l", date: "2026-12-22", target: "project" as const, refId: "Juntada", taskId: "vieja" };
+    expect(withIdeaDays(projects, [log])[1]?.tasks[0]).toMatchObject({ doneOn: "2026-12-22" });
   });
 });
 

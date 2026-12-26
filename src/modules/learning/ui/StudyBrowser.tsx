@@ -57,7 +57,7 @@ export function StudyBrowser({ data, picker }: { data: LearningSnapshot; picker:
       {tab === "projects" && (
         <ul className="flex animate-[fade-in_160ms_ease-out] flex-col divide-y divide-line-soft">
           {data.projects.map((p) => (
-            <FolderRow key={p.id} title={p.name} picked={picker.countIn(p.id)} {...folder(p.id)}>
+            <FolderRow key={p.id} title={p.name} picked={p.tasks.filter((t) => t.doneOn === picker.date).length + (picker.isPicked(p.id) ? 1 : 0)} {...folder(p.id)}>
               <ProjectIdeas project={p} picker={picker} />
             </FolderRow>
           ))}
@@ -91,8 +91,8 @@ function ProjectIdeas({ project, picker }: { project: Project; picker: StudyPick
   return (
     <>
       <ul className="flex flex-col gap-1.5">
-        {openIdeas(project, picker.ideasToday).map((task) => (
-          <PickRow key={task.id} title={task.text} picked={picker.ideasToday.has(task.id)} onToggle={() => picker.toggleIdea(project.id, task.id)} />
+        {openIdeas(project, picker.date).map((task) => (
+          <PickRow key={task.id} title={task.text} picked={task.done} onToggle={() => picker.toggleIdea(project.id, task)} />
         ))}
         <PickRow title="I worked on it" hint="Without choosing an idea" picked={picker.isPicked(project.id)} onToggle={() => picker.toggleProject(project.id)} />
       </ul>

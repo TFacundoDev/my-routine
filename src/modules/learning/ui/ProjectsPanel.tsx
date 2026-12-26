@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Button, Icon, Sheet, TextField } from "@/shared/ui";
 import { useLearningActions } from "../application/use-learning";
 import type { Project } from "../domain/learning";
+import { CompletedIdeas } from "./CompletedIdeas";
 import { ProjectCard } from "./ProjectCard";
 import { ProjectsEditor } from "./ProjectsEditor";
 
@@ -38,6 +39,7 @@ export function ProjectsPanel({ projects, adding, onAdding }: { projects: Projec
             <Icon name="edit" size={16} />
             Edit projects
           </button>
+          <CompletedIdeas projects={projects} />
         </div>
       )}
       <Sheet open={adding} onClose={() => onAdding(false)} title="New project">

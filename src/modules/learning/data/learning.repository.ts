@@ -50,6 +50,11 @@ export interface LearningRepository {
   studyDay(date: string): Promise<StudyLog[]>;
   /** Anota o desanota algo hecho en el día (si ya estaba, lo quita). */
   toggleStudy(date: string, target: StudyLog["target"], refId: string, ref?: StudyRef): Promise<void>;
+  /**
+   * Tilda una idea como hecha ese día, o la deja pendiente. Con bloque, además queda anotada en ese bloque de Hoy.
+   * Destildarla la saca de todo lo anotado ese día.
+   */
+  setIdeaDone(date: string, projectId: string, taskId: string, done: boolean, block?: StudyBlockRef): Promise<void>;
   /** Notas libres de lo aprendido en un día. */
   notesOn(date: string): Promise<LearningNote[]>;
   /** Notas de un rango de fechas (para el calendario). */

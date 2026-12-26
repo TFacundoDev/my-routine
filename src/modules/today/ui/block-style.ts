@@ -10,7 +10,7 @@ interface BlockStyle {
 }
 
 const LINKS: Partial<Record<BlockKind, BlockStyle["link"]>> = {
-  english: { href: "/idiomas", label: "Open Languages" },
+  english: { href: "/idiomas", label: "Open English" },
   gym: { href: "/gym", label: "Open Gym" },
   meal: { href: "/comida", label: "Open Food" },
   study: { href: "/aprendizaje/temas", label: "Open Learning" },

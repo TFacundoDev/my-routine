@@ -357,4 +357,22 @@ describe("sincronización", () => {
       expect(await db.dayLogs.get("33333333-3333-4333-8333-333333333333")).toMatchObject({ doneBlockIds: ["x"] });
     }
   });
+
+  it("varias ideas de un proyecto y varios conceptos hechos el mismo día no se pisan", async () => {
+    const a = device(server);
+    const b = device(server);
+    await a.engine.prepare();
+    await b.engine.prepare();
+    const at = "2026-12-26T12:58:00.000Z";
+    const log = (id: string, over: Partial<StoredRecord>): StoredRecord => ({ id, date: "2026-12-26", blockId: "tarde", createdAt: at, updatedAt: at, deletedAt: null, ...over });
+    await a.db.studyLogs.bulkPut([
+      log("i1", { target: "project", refId: "cva", taskId: "a" }),
+      log("i2", { target: "project", refId: "cva", taskId: "b" }),
+      log("i3", { target: "project", refId: "cva" }),
+      log("c1", { target: "item", refId: "volumenes" }),
+      log("c2", { target: "item", refId: "imagenes" }),
+    ]);
+    for (const { engine } of [a, b, a]) await engine.syncNow();
+    for (const { db } of [a, b]) expect((await db.studyLogs.toArray()).filter((l) => l.deletedAt === null).map((l) => l.id).sort()).toEqual(["c1", "c2", "i1", "i2", "i3"]);
+  });
 });

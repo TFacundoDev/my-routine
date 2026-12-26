@@ -3,18 +3,16 @@
 import type { ReactNode } from "react";
 import { cn } from "@/shared/lib/cn";
 import { Icon } from "@/shared/ui";
-import type { TopicItem } from "../domain/learning";
+import type { ProjectTask, TopicItem } from "../domain/learning";
 import { ConceptTag } from "./ConceptTag";
 
 /** Lo que las listas necesitan para mostrar qué está marcado hoy y para marcarlo. */
 export interface StudyPicker {
+  date: string;
   /** Conceptos y proyectos (sin idea) marcados, por id. */
   isPicked: (id: string) => boolean;
-  ideasToday: ReadonlySet<string>;
-  /** Cuántas cosas de un proyecto marcaste hoy. */
-  countIn: (projectId: string) => number;
   toggleProject: (projectId: string) => void;
-  toggleIdea: (projectId: string, taskId: string) => void;
+  toggleIdea: (projectId: string, task: ProjectTask) => void;
   addDoneIdea: (projectId: string, text: string) => void;
   concept: (item: TopicItem) => { picked: boolean; seen: string | undefined; onToggle: () => void; onLearned: (learned: boolean) => void };
 }

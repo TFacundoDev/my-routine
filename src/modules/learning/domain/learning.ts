@@ -52,6 +52,8 @@ const projectTaskSchema = z.object({
   id: z.string().min(1),
   text: z.string().min(1),
   done: z.boolean(),
+  /** Qué día se hizo: hasta que termina sigue a la vista, después pasa a las completadas. Las de antes no lo tienen. */
+  doneOn: z.string().optional(),
 });
 export type ProjectTask = z.infer<typeof projectTaskSchema>;
 
@@ -102,10 +104,10 @@ export type StudyMatch = { kind: "item"; item: TopicItem; topic: Topic } | { kin
  * Busca entre las ideas, los proyectos y los conceptos. El nombre de un tema trae todos sus conceptos.
  * Las ideas ya hechas no aparecen, salvo las de `today` (las que se marcaron hoy).
  */
-export function searchStudy(query: string, data: { topics: Topic[]; items: TopicItem[]; projects: Project[] }, today: ReadonlySet<string>): StudyMatch[] {
+export function searchStudy(query: string, data: { topics: Topic[]; items: TopicItem[]; projects: Project[] }, date: string): StudyMatch[] {
   if (!query.trim()) return [];
   const ideas = data.projects.flatMap((project) =>
-    openIdeas(project, today)
+    openIdeas(project, date)
       .filter((task) => matches(task.text, query))
       .map((task): StudyMatch => ({ kind: "idea", project, task })),
   );
@@ -118,9 +120,47 @@ export function searchStudy(query: string, data: { topics: Topic[]; items: Topic
   return [...ideas, ...projects, ...concepts];
 }
 
-/** Ideas de un proyecto que se pueden marcar hoy: las pendientes y las que ya marcaste hoy. */
-export function openIdeas(project: Project, today: ReadonlySet<string>): ProjectTask[] {
-  return project.tasks.filter((t) => !t.done || today.has(t.id));
+/** La idea tildada ese día, o de vuelta pendiente (null). */
+export function markIdea({ doneOn: _before, ...task }: ProjectTask, doneOn: string | null): ProjectTask {
+  return doneOn === null ? { ...task, done: false } : { ...task, done: true, doneOn };
+}
+
+/** Ideas de un proyecto a la vista ese día: las pendientes y las que se hicieron ese día, en su lugar. */
+export function openIdeas(project: Project, date: string): ProjectTask[] {
+  return project.tasks.filter((t) => !t.done || t.doneOn === date);
+}
+
+export interface CompletedDay {
+  /** null: se hicieron antes de que la app anotara el día. */
+  date: string | null;
+  ideas: Array<{ project: Project; task: ProjectTask }>;
+}
+
+/** Las ideas hechas de todos los proyectos por día, lo más nuevo primero. Las de hoy no: siguen en su proyecto hasta que termine el día. */
+export function completedIdeas(projects: Project[], today: string): CompletedDay[] {
+  const days = new Map<string | null, CompletedDay["ideas"]>();
+  for (const project of projects) {
+    for (const task of project.tasks) {
+      if (!task.done || task.doneOn === today) continue;
+      const date = task.doneOn ?? null;
+      days.set(date, [...(days.get(date) ?? []), { project, task }]);
+    }
+  }
+  return [...days].map(([date, ideas]) => ({ date, ideas })).sort((a, b) => (b.date ?? "").localeCompare(a.date ?? ""));
+}
+
+/** Las ideas hechas antes de guardar el día en cada una lo toman de lo anotado en Hoy, si está. */
+export function withIdeaDays(projects: Project[], logs: StudyLog[]): Project[] {
+  const days = new Map<string, string>();
+  for (const { taskId, date } of logs) if (taskId && date > (days.get(taskId) ?? "")) days.set(taskId, date);
+  if (days.size === 0) return projects;
+  return projects.map((p) => ({
+    ...p,
+    tasks: p.tasks.map((t) => {
+      const day = days.get(t.id);
+      return t.done && !t.doneOn && day ? { ...t, doneOn: day } : t;
+    }),
+  }));
 }
 
 /** Última vez que viste cada concepto antes de `today` (id → fecha). */

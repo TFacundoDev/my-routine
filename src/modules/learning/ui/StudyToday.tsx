@@ -32,13 +32,11 @@ export function StudyToday({ date, block }: { date: string; block?: StudyBlockRe
 
   const logs = day.entries.map((e) => e.log);
   const whole = new Set(logs.filter((l) => !l.taskId).map((l) => l.refId));
-  const ideasToday = new Set(logs.flatMap((l) => (l.taskId ? [l.taskId] : [])));
   const picker: StudyPicker = {
+    date,
     isPicked: (id) => whole.has(id),
-    ideasToday,
-    countIn: (projectId) => logs.filter((l) => l.refId === projectId).length,
     toggleProject: (projectId) => toggle.mutate({ target: "project", refId: projectId }),
-    toggleIdea: (projectId, taskId) => toggleIdea.mutate({ projectId, taskId, done: !ideasToday.has(taskId) }),
+    toggleIdea: (projectId, task) => toggleIdea.mutate({ projectId, taskId: task.id, done: !task.done }),
     addDoneIdea: (projectId, text) => addDoneIdea.mutate({ projectId, text }),
     concept: (item) => ({
       picked: whole.has(item.id),
@@ -49,7 +47,7 @@ export function StudyToday({ date, block }: { date: string; block?: StudyBlockRe
   };
 
   const text = query.trim();
-  const found = searchStudy(text, data, ideasToday);
+  const found = searchStudy(text, data, date);
   const addNote = () => {
     if (!text) return;
     actions.addNote.mutate({ date, text, ...(block ? { blockId: block.id } : {}) });
@@ -70,7 +68,7 @@ export function StudyToday({ date, block }: { date: string; block?: StudyBlockRe
                 key={log.id}
                 title={title}
                 context={context.replace(/^(Topic|Project) · /, "")}
-                onRemove={() => (log.taskId ? picker.toggleIdea(log.refId, log.taskId) : toggle.mutate({ target: log.target, refId: log.refId }))}
+                onRemove={() => (log.taskId ? toggleIdea.mutate({ projectId: log.refId, taskId: log.taskId, done: false }) : toggle.mutate({ target: log.target, refId: log.refId }))}
               />
             ))}
             {day.notes.map((note) => (
@@ -152,7 +150,7 @@ function Result({ match, picker }: { match: StudyMatch; picker: StudyPicker }) {
   if (match.kind === "item") return <ConceptPickRow item={match.item} hint={match.topic.name} {...picker.concept(match.item)} />;
   const { project } = match;
   if (match.kind === "project") return <PickRow title={project.name} hint="Project" picked={picker.isPicked(project.id)} onToggle={() => picker.toggleProject(project.id)} />;
-  return <PickRow title={match.task.text} hint={project.name} picked={picker.ideasToday.has(match.task.id)} onToggle={() => picker.toggleIdea(project.id, match.task.id)} />;
+  return <PickRow title={match.task.text} hint={project.name} picked={match.task.done} onToggle={() => picker.toggleIdea(project.id, match.task)} />;
 }
 
 /** Algo ya marcado hoy, sobre el violeta de Aprendizaje. La cruz lo saca. */
