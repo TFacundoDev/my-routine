@@ -3,7 +3,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState, type ReactNode } from "react";
 import { env } from "@/shared/config/env";
-import { OfflineError, UnauthorizedError } from "@/shared/sync";
+import { OfflineError, UnauthorizedError } from "@/shared/api";
 import { Button } from "@/shared/ui";
 import { signOut, startSync, stopSync } from "../application/sync-session";
 import { useSession } from "../application/use-session";

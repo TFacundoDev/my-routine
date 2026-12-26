@@ -1,4 +1,5 @@
 import type { QueryClient } from "@tanstack/react-query";
+import { ApiClient, setApiClient } from "@/shared/api";
 import { env } from "@/shared/config/env";
 import { getDb } from "@/shared/infrastructure/db";
 import { clearLocalData, HttpSyncApi, SyncEngine } from "@/shared/sync";
@@ -14,8 +15,9 @@ let cleanup: (() => void) | null = null;
 export async function startSync(userId: string, queryClient: QueryClient): Promise<void> {
   if (!env.sync.enabled) return;
   stopSync();
-  const api = new HttpSyncApi(env.sync.apiUrl, async () => (await getSupabase().auth.getSession()).data.session?.access_token ?? null);
-  const current = new SyncEngine({ db: getDb(), api, userId, onRemoteChanges: () => void queryClient.invalidateQueries() });
+  const client = new ApiClient(env.sync.apiUrl, async () => (await getSupabase().auth.getSession()).data.session?.access_token ?? null);
+  setApiClient(client);
+  const current = new SyncEngine({ db: getDb(), api: new HttpSyncApi(client), userId, onRemoteChanges: () => void queryClient.invalidateQueries() });
   engine = current;
   // La primera vez se espera a tener los datos de la cuenta antes de mostrar la app,
   // para que no se creen datos de ejemplo encima. Después, se sincroniza de fondo.
@@ -42,6 +44,7 @@ export async function startSync(userId: string, queryClient: QueryClient): Promi
 export function stopSync(): void {
   cleanup?.();
   cleanup = null;
+  setApiClient(null);
   engine?.stop();
   engine = null;
 }

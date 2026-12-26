@@ -1,0 +1,37 @@
+import { z } from "zod";
+import { plain } from "@/shared/lib/text";
+
+/** Un significado del diccionario, con cuándo se usa. */
+export const meaningSchema = z.object({
+  translation: z.string().min(1),
+  /** Si la API suma un tipo nuevo, se muestra como "other" en vez de fallar. */
+  partOfSpeech: z.enum(["noun", "verb", "adjective", "adverb", "phrase", "other"]).catch("other"),
+  context: z.string(),
+});
+export type Meaning = z.infer<typeof meaningSchema>;
+
+export const sentenceSchema = z.object({ text: z.string().min(1), translation: z.string() });
+export type Sentence = z.infer<typeof sentenceSchema>;
+
+const partsOf = (translation: string) =>
+  translation
+    .split(",")
+    .map((t) => t.trim())
+    .filter(Boolean);
+
+/** Si ese significado ya está en lo que escribiste (que puede tener varios, separados por comas). */
+export function hasMeaning(translation: string, meaning: string): boolean {
+  return partsOf(translation).some((t) => plain(t) === plain(meaning));
+}
+
+/** Suma un significado a los que ya hay, o lo saca. Lo que escribiste vos no se toca. */
+export function toggleMeaning(translation: string, meaning: string): string {
+  const parts = partsOf(translation);
+  const rest = parts.filter((t) => plain(t) !== plain(meaning));
+  return (rest.length < parts.length ? rest : [...parts, meaning]).join(", ");
+}
+
+/** El significado con el que se pide una oración: el primero, para que la oración sea de uno solo. */
+export function mainMeaning(translation: string): string {
+  return partsOf(translation)[0] ?? "";
+}

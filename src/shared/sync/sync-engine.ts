@@ -2,7 +2,8 @@ import { TABLES, type AppDatabase, type StoredRecord, type TableName } from "../
 import { DIRTY, installDirtyTracking, isDirty, markRemote, withoutDirty } from "./dirty-tracking";
 import { MERGE_FIELDS, mergeFields } from "./field-merge";
 import { NATURAL_KEYS, NaturalKeyIndex } from "./natural-keys";
-import { OfflineError, UnauthorizedError, type SyncApi, type SyncChange } from "./sync-api";
+import { OfflineError, UnauthorizedError } from "../api";
+import type { SyncApi, SyncChange } from "./sync-api";
 import { setSyncStatus } from "./sync-status";
 
 export const BATCH = 500;

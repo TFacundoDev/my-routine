@@ -3,7 +3,10 @@
 import { useState } from "react";
 import { cn } from "@/shared/lib/cn";
 import { HeroInput, Icon, Sheet, SheetActions, type IconName } from "@/shared/ui";
+import { isDictionaryAvailable } from "../application/use-dictionary";
 import { dictionaryUrl, type Word } from "../domain/english";
+import { MeaningPicker } from "./MeaningPicker";
+import { SentenceField } from "./SentenceField";
 
 interface WordSheetProps {
   word: Word | null;
@@ -29,6 +32,8 @@ function WordForm({ word, onSave, onDelete }: { word: Word; onSave: (word: Word)
   const [translation, setTranslation] = useState(word.translation);
   const [sentence, setSentence] = useState(word.sentence);
   const [learned, setLearned] = useState(word.learned);
+  // Sin significado, se buscan solos; si ya tiene, a pedido.
+  const [looking, setLooking] = useState(!word.translation.trim());
   const valid = text.trim().length > 0;
 
   return (
@@ -59,20 +64,18 @@ function WordForm({ word, onSave, onDelete }: { word: Word; onSave: (word: Word)
               placeholder="In Spanish"
               className={cn(fieldClass, "h-13 !text-lg font-semibold placeholder:font-normal")}
             />
+            {valid &&
+              isDictionaryAvailable() &&
+              (looking ? (
+                <MeaningPicker word={word.word} translation={translation} onChange={setTranslation} />
+              ) : (
+                <button type="button" onClick={() => setLooking(true)} className="flex min-h-11 cursor-pointer items-center gap-2 self-start text-sm font-semibold text-accent">
+                  <Icon name="cards" size={18} />
+                  See other meanings
+                </button>
+              ))}
           </div>
-          <div className="flex flex-col gap-1.5">
-            <label htmlFor="word-sentence" className="text-[15px] font-bold">
-              Your sentence
-            </label>
-            <textarea
-              id="word-sentence"
-              rows={2}
-              value={sentence}
-              onChange={(e) => setSentence(e.target.value)}
-              placeholder="Use the word in English"
-              className={cn(fieldClass, "resize-none py-3 !text-base")}
-            />
-          </div>
+          <SentenceField word={text.trim()} translation={translation} value={sentence} onChange={setSentence} className={cn(fieldClass, "resize-none py-3 !text-base")} />
         </div>
       </div>
 

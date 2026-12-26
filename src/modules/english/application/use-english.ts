@@ -85,7 +85,8 @@ export function useWordMutations() {
   const repo = getEnglishRepository;
 
   const add = useMutation({ mutationFn: (word: NewWord) => repo().addWord(word), onSuccess: refresh });
-  const save = useMutation({ mutationFn: (word: Word) => repo().saveWord(word), onSuccess: refresh });
+  // scope: de a uno, en el orden en que se hicieron (al escribir se guarda seguido).
+  const save = useMutation({ scope: { id: "save-word" }, mutationFn: (word: Word) => repo().saveWord(word), onSuccess: refresh });
   const saveOrder = useMutation({
     mutationFn: (changed: Word[]) => repo().saveWords(changed),
     // Al arrastrar, el nuevo orden se ve al instante, sin esperar a que se guarde.
