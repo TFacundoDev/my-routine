@@ -75,9 +75,6 @@ export function DataSection() {
         }}
       />
       {settings && <Switch label={t("Remind me every week")} checked={settings.backupReminder} onChange={(backupReminder) => update.mutate((s) => ({ ...s, backupReminder }))} />}
-      <Button variant="link" className="self-start text-muted" onClick={() => update.mutate((s) => ({ ...s, onboarding: "pending" }))}>
-        {t("Show the welcome guide again")}
-      </Button>
     </div>
   );
 }

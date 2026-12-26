@@ -35,7 +35,7 @@ test("en Ajustes se cambia el idioma de toda la app, y queda elegido", async ({ 
   await expect(page.getByRole("radiogroup", { name: "Idioma" })).toBeVisible();
   await expect(page.locator("html")).toHaveAttribute("lang", "es");
 
-  for (const path of SECTIONS) {
+  for (const path of [...SECTIONS, "/ajustes#guide"]) {
     await page.goto(path);
     await expect(page.getByRole("heading", { level: 1 }).locator("visible=true").first()).toBeVisible();
     await page.waitForTimeout(150);
@@ -81,6 +81,13 @@ test.describe("cuenta nueva en un dispositivo en español", () => {
 
     for (const name of ["Mark Gym", "Mark Breakfast", "Mark Dinner"]) await page.getByRole("button", { name }).click();
     await expect(page.getByText("Day complete")).toBeVisible();
+    // El recorrido: una sección por vez con el mismo botón, o la que se toque.
+    for (const name of ["Today", "Food", "Gym"]) {
+      await page.getByRole("button", { name: "Next" }).click();
+      await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
+    }
+    expect(await overflowOf(page)).toEqual({ page: 0, buttons: [] });
+    await page.getByRole("button", { name: "Progress", exact: true }).click();
     await page.getByRole("button", { name: "Go to my day" }).click();
 
     // Es la app con su día, sin nada marcado: lo de la prueba no cuenta.
