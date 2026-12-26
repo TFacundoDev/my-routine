@@ -1,14 +1,26 @@
 import { cn } from "../lib/cn";
 
 /** Interruptor de sí/no, con su texto a la izquierda. */
-export function Switch({ checked, onChange, label, hint }: { checked: boolean; onChange: (checked: boolean) => void; label: string; hint?: string }) {
+export function Switch({
+  checked,
+  onChange,
+  label,
+  hint,
+  className = "bg-surface",
+}: {
+  checked: boolean;
+  onChange: (checked: boolean) => void;
+  label: string;
+  hint?: string;
+  className?: string;
+}) {
   return (
     <button
       type="button"
       role="switch"
       aria-checked={checked}
       onClick={() => onChange(!checked)}
-      className="flex min-h-15 w-full cursor-pointer items-center justify-between gap-3 rounded-2xl bg-surface px-4 text-left"
+      className={cn("flex min-h-15 w-full cursor-pointer items-center justify-between gap-3 rounded-2xl px-4 text-left", className)}
     >
       <span className="flex flex-col gap-0.5">
         <span className="text-[15px] font-semibold">{label}</span>

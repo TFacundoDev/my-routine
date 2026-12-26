@@ -1,10 +1,12 @@
 "use client";
 
 import { useState } from "react";
-import { BLOCK_ACTIONS, isValidEnd, MEAL_SLOTS, padTime, unpadTime, type BlockKind, type MealSlot } from "@/modules/settings";
+import { ActionPicker, blockLook, isValidEnd, padTime, TimeField, unpadTime, type BlockKind, type MealSlot } from "@/modules/settings";
 import { t } from "@/shared/i18n";
+import { cn } from "@/shared/lib/cn";
+import { minutesOfDay } from "@/shared/lib/dates";
 import { newId } from "@/shared/lib/id";
-import { Button, ChipGroup, Sheet } from "@/shared/ui";
+import { HeroInput, Icon, Sheet, SheetActions, Switch, TONES } from "@/shared/ui";
 import type { PlannedBlock } from "../domain/day";
 import type { ExtraBlock } from "../domain/day-log";
 
@@ -27,96 +29,104 @@ export function ExtraBlockSheet({ open, onClose, ...form }: ExtraBlockSheetProps
   );
 }
 
+/** Para algo nuevo: la próxima media hora, y una hora de duración sin pasarse del día. */
+function nextSlot(now: Date): { time: string; end: string } {
+  const start = Math.min(Math.ceil(minutesOfDay(now) / 30) * 30, 23 * 60);
+  const clock = (minutes: number) => `${Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2, "0")}`;
+  return { time: clock(start), end: clock(Math.min(start + 60, 23 * 60 + 59)) };
+}
+
 function ExtraBlockForm({ replacing, replaceable, onAdd }: Pick<ExtraBlockSheetProps, "replacing" | "replaceable" | "onAdd">) {
   const [title, setTitle] = useState("");
-  const [time, setTime] = useState(replacing?.time ?? "11:00");
-  const [end, setEnd] = useState(replacing?.end ?? "12:00");
-  // Bloque que reemplaza ("" = se suma, no reemplaza nada).
-  const [replaces, setReplaces] = useState(replacing?.id ?? "");
+  const [slot, setSlot] = useState(() => (replacing ? { time: replacing.time, end: replacing.end } : nextSlot(new Date())));
+  const [swap, setSwap] = useState(replacing !== null);
+  const [replaced, setReplaced] = useState(replacing);
   // Al reemplazar, arranca con la acción del bloque original.
   const [kind, setKind] = useState<BlockKind>(replacing?.kind ?? "generic");
   const [meal, setMeal] = useState<MealSlot>(replacing?.meal ?? "lunch");
-  const takeFrom = (block: PlannedBlock) => {
-    setTime(block.time);
-    setEnd(block.end);
+  const pick = (block: PlannedBlock) => {
+    setReplaced(block);
+    setSlot({ time: block.time, end: block.end });
     setKind(block.kind);
     if (block.meal) setMeal(block.meal);
   };
 
+  const name = title.trim();
+  const [time, end] = [unpadTime(slot.time), unpadTime(slot.end)];
+  const timeValid = isValidEnd(time, end);
+  const ready = name !== "" && timeValid && (!swap || replaced !== null);
+
   return (
     <form
-      className="flex flex-col gap-3"
-      aria-describedby="extra-hint"
+      className="flex flex-col gap-4"
       onSubmit={(e) => {
         e.preventDefault();
-        const name = title.trim();
-        const from = unpadTime(time);
-        const to = unpadTime(end);
-        if (!name || !/^\d{1,2}:\d{2}$/.test(from) || !isValidEnd(from, to)) return;
+        if (!ready) return;
         onAdd({
           id: newId(),
-          time: from,
-          end: to,
+          time,
+          end,
           title: name,
-          ...(replaces ? { replaces } : {}),
+          ...(swap && replaced ? { replaces: replaced.id } : {}),
           ...(kind !== "generic" ? { kind } : {}),
           ...(kind === "meal" ? { meal } : {}),
         });
       }}
     >
-      <p id="extra-hint" className="text-[13px] text-muted">
-        {t("An appointment, a trip, a night out. It's just for today: tomorrow your schedule is back to normal.")}
-      </p>
-      <input
-        aria-label={t("What is it")}
-        value={title}
-        onChange={(e) => setTitle(e.target.value)}
-        placeholder={t("e.g. Doctor's appointment")}
-        className="h-13 rounded-xl border border-line bg-surface px-3 text-base"
-      />
-      <div className="grid grid-cols-2 gap-2">
-        <label className="flex flex-col gap-1 text-[13px] text-muted">
-          {t("From")}
-          <input type="time" value={padTime(time)} onChange={(e) => setTime(e.target.value)} className="h-13 rounded-xl border border-line bg-surface px-3 text-base text-ink" />
-        </label>
-        <label className="flex flex-col gap-1 text-[13px] text-muted">
-          {t("To")}
-          <input type="time" value={padTime(end)} onChange={(e) => setEnd(e.target.value)} className="h-13 rounded-xl border border-line bg-surface px-3 text-base text-ink" />
-        </label>
+      <HeroInput label={t("What is it")} placeholder={t("What is it?")} tone={blockLook({ kind }).tone} value={title} onChange={setTitle} />
+
+      {replacing ? (
+        <p className="text-[15px] text-muted">{t("Instead of {name}. Tomorrow it's back as usual.", { name: replacing.title })}</p>
+      ) : (
+        replaceable.length > 0 && (
+          <div className="flex flex-col gap-2">
+            <Switch checked={swap} onChange={setSwap} label={t("Instead of something else")} className="bg-bg" />
+            {swap && (
+              <div role="group" aria-label={t("Instead of what")} className="grid animate-[fade-in_160ms_ease-out] grid-cols-2 gap-2">
+                {/* Elegido uno, los demás se guardan para no alargar la ventana. Tocarlo de nuevo los vuelve a mostrar. */}
+                {(replaced ? [replaced] : replaceable).map((block) => (
+                  <ReplaceTile key={block.id} block={block} active={replaced !== null} onClick={() => (replaced ? setReplaced(null) : pick(block))} />
+                ))}
+              </div>
+            )}
+          </div>
+        )
+      )}
+
+      <div className="flex flex-col gap-1.5">
+        <div className="grid grid-cols-2 gap-2">
+          <TimeField label={t("From")} value={padTime(slot.time)} onChange={(from) => setSlot({ ...slot, time: from })} />
+          <TimeField label={t("To")} value={padTime(slot.end)} onChange={(to) => setSlot({ ...slot, end: to })} />
+        </div>
+        {!timeValid && <p className="text-[13px] font-semibold text-warn-ink">{t("The end time must be after the start.")}</p>}
       </div>
-      {!isValidEnd(unpadTime(time), unpadTime(end)) && <p className="text-[13px] text-warn-ink">{t("The end time must be after the start.")}</p>}
-      <label className="flex flex-col gap-1 text-[13px] text-muted">
-        {t("Does it replace something?")}
-        <select
-          value={replaces}
-          onChange={(e) => {
-            const block = replaceable.find((b) => b.id === e.target.value);
-            setReplaces(e.target.value);
-            if (block) takeFrom(block);
-          }}
-          className="h-13 rounded-xl border border-line bg-surface px-3 text-base text-ink"
-        >
-          <option value="">{t("No, add it to today")}</option>
-          {replaceable.map((b) => (
-            <option key={b.id} value={b.id}>
-              {b.title} · {b.time} – {b.end}
-            </option>
-          ))}
-        </select>
-      </label>
-      {replaces && <p className="-mt-1 text-[13px] text-muted">{t("That block won't count today. Remove the new one and it comes back.")}</p>}
-      <ChipGroup
-        label={t("What it does")}
-        value={kind}
-        onChange={setKind}
-        columns={3}
-        options={BLOCK_ACTIONS.map((a) => ({ value: a.value, label: a.value === "generic" ? t("Simple") : a.label }))}
-      />
-      <p className="-mt-1 text-[13px] text-muted">{BLOCK_ACTIONS.find((a) => a.value === kind)?.hint}</p>
-      {kind === "meal" && <ChipGroup label={t("Which meal")} value={meal} onChange={setMeal} columns={3} options={MEAL_SLOTS} />}
-      <Button type="submit" variant="primary" size="lg">
-        {replaces ? t("Replace just today") : t("Add to today")}
-      </Button>
+
+      <ActionPicker kind={kind} meal={meal} onKind={setKind} onMeal={setMeal} />
+
+      <SheetActions saveLabel={swap ? t("Replace just today") : t("Add to today")} disabled={!ready} />
     </form>
+  );
+}
+
+/** Un bloque de hoy que se puede cambiar por lo nuevo. */
+function ReplaceTile({ block, active, onClick }: { block: PlannedBlock; active: boolean; onClick: () => void }) {
+  const { tone, icon } = blockLook(block);
+  return (
+    <button
+      type="button"
+      aria-pressed={active}
+      onClick={onClick}
+      className={cn(
+        "flex min-h-15 min-w-0 cursor-pointer items-center gap-2.5 rounded-2xl px-3 py-2 text-left transition-[background-color,transform] active:scale-95",
+        active ? cn("col-span-2", TONES[tone].solid) : "bg-bg text-ink",
+      )}
+    >
+      {icon && <Icon name={icon} size={20} className={cn("flex-none", !active && TONES[tone].text)} />}
+      <span className="flex min-w-0 flex-col">
+        <span className="text-[15px] leading-tight font-semibold break-words">{block.title}</span>
+        <span className={cn("text-[13px]", !active && "text-muted")}>{block.time}</span>
+      </span>
+      {active && <Icon name="close" size={18} className="ml-auto flex-none" />}
+    </button>
   );
 }
