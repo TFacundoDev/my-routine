@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { baseEntitySchema } from "@/shared/domain/entity";
-import { isWeekend, timeToMinutes, weekdayIndex, type DateKey } from "@/shared/lib/dates";
+import { bilingual, LANGUAGES, t } from "@/shared/i18n";
+import { isWeekend, timeToMinutes, WEEKDAYS_LONG, weekdayIndex, type DateKey } from "@/shared/lib/dates";
 import { plain } from "@/shared/lib/text";
 
 /**
@@ -16,21 +17,36 @@ export type MealSlot = z.infer<typeof mealSlotSchema>;
 
 /** Acciones que puede tener un bloque (las mismas en tu horario y en lo que agregás a un día). */
 export const BLOCK_ACTIONS: Array<{ value: BlockKind; label: string; hint: string }> = [
-  { value: "generic", label: "None", hint: "Just a reminder: you check it off yourself." },
-  { value: "gym", label: "Gym", hint: "Shows today's workout and completes when you finish the exercises." },
-  { value: "english", label: "English", hint: "Shows your English activities and completes when you reach the daily minutes." },
-  { value: "meal", label: "Meal", hint: "Lets you choose what to eat, and completes when you do." },
-  { value: "run", label: "Run", hint: "Asks how many km you ran when you check it off." },
-  { value: "study", label: "Learning", hint: "Lets you log what you did: a concept or a project. Completes when you log it." },
+  { value: "generic", label: t("None"), hint: t("Just a reminder: you check it off yourself.") },
+  { value: "gym", label: t("Gym"), hint: t("Shows today's workout and completes when you finish the exercises.") },
+  { value: "english", label: t("English"), hint: t("Shows your English activities and completes when you reach the daily minutes.") },
+  { value: "meal", label: t("Meal"), hint: t("Lets you choose what to eat, and completes when you do.") },
+  { value: "run", label: t("Run"), hint: t("Asks how many km you ran when you check it off.") },
+  { value: "study", label: t("Learning"), hint: t("Lets you log what you did: a concept or a project. Completes when you log it.") },
 ];
 
 export const MEAL_SLOTS: Array<{ value: MealSlot; label: string }> = [
-  { value: "breakfast", label: "Breakfast" },
-  { value: "lunch", label: "Lunch" },
-  { value: "snack", label: "Snack" },
-  { value: "dinner", label: "Dinner" },
-  { value: "dessert", label: "Dessert" },
+  { value: "breakfast", label: t("Breakfast") },
+  { value: "lunch", label: t("Lunch") },
+  { value: "snack", label: t("Snack") },
+  { value: "dinner", label: t("Dinner") },
+  { value: "dessert", label: t("Dessert") },
 ];
+
+/** Nombres que pone la app en un horario nuevo. */
+export const suggestedName = bilingual({
+  "My schedule": "Mi horario",
+  Breakfast: "Desayuno",
+  Lunch: "Almuerzo",
+  Snack: "Merienda",
+  Dinner: "Cena",
+  "Dinner & dessert": "Cena y postre",
+  English: "Inglés",
+  Learning: "Aprender",
+  Run: "Correr",
+  College: "Facultad",
+  Study: "Estudiar",
+});
 
 const timeSchema = z.string().regex(/^\d{1,2}:\d{2}$/);
 
@@ -62,11 +78,17 @@ function upgradeLegacyBlock(raw: unknown): unknown {
   return b;
 }
 
-export const blockSchema = z.preprocess(upgradeLegacyBlock, blockShape);
+/** Los bloques que armó la app (se reconocen por su id) llevan el nombre en el idioma elegido; los tuyos, el que les pusiste. */
+const madeByApp = (id: string) => /^(c|s|sw)-/.test(id);
+
+export const blockSchema = z.preprocess(
+  upgradeLegacyBlock,
+  blockShape.transform((block) => (madeByApp(block.id) ? { ...block, title: suggestedName(block.title) } : block)),
+);
 export type Block = z.infer<typeof blockShape>;
 
 /** Días con horario propio en la cursada: lunes (0) a sábado (5). */
-export const CLASS_DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat"] as const;
+export const CLASS_DAYS: readonly string[] = WEEKDAYS_LONG.slice(0, 6).map((day) => day.slice(0, 3));
 
 export const emptyWeek = (): Block[][] => CLASS_DAYS.map(() => []);
 
@@ -78,7 +100,7 @@ export const emptyWeek = (): Block[][] => CLASS_DAYS.map(() => []);
  */
 const stageSchema = z.object({
   id: z.string().min(1),
-  name: z.string().min(1),
+  name: z.string().min(1).transform(suggestedName),
   perDay: z.boolean(),
   blocks: z.array(blockSchema),
   week: z.array(z.array(blockSchema)).length(CLASS_DAYS.length),
@@ -118,6 +140,8 @@ export type BodyProfile = z.infer<typeof bodyProfileSchema>;
 
 const settingsShape = baseEntitySchema.extend({
   theme: themeSchema,
+  /** El idioma de toda la app. Sin elegir: el del dispositivo en una cuenta nueva, inglés en las de antes. */
+  language: z.enum(LANGUAGES).optional(),
   goals: goalsSchema,
   schedules: z.object({
     weekend: z.array(blockSchema),

@@ -1,4 +1,5 @@
 import { MutationCache, QueryCache, QueryClient } from "@tanstack/react-query";
+import { t } from "@/shared/i18n";
 
 /**
  * Los datos son locales (la sincronización va aparte), así que:
@@ -15,8 +16,8 @@ export function createQueryClient(onError: (message: string) => void): QueryClie
     console.error(error);
     onError(message);
   };
-  const readFailed = report("Your data couldn't be read. Close the app and open it again.");
-  const saveFailed = report("That couldn't be saved. Try again.");
+  const readFailed = report(t("Your data couldn't be read. Close the app and open it again."));
+  const saveFailed = report(t("That couldn't be saved. Try again."));
   return new QueryClient({
     queryCache: new QueryCache({ onError: (error, query) => query.meta?.quiet || readFailed(error) }),
     mutationCache: new MutationCache({ onError: (error, _variables, _result, mutation) => mutation.meta?.quiet || saveFailed(error) }),

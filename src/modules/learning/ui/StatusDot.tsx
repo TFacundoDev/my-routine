@@ -1,3 +1,4 @@
+import { t } from "@/shared/i18n";
 import { cn } from "@/shared/lib/cn";
 import { Icon } from "@/shared/ui";
 import { STATUS_LABELS, type ItemStatus } from "../domain/learning";
@@ -31,7 +32,7 @@ export function StatusDot({ status, title, onCycle }: StatusDotProps) {
     <button
       type="button"
       onClick={onCycle}
-      aria-label={`${title}: ${STATUS_LABELS[status]}. Tap to change`}
+      aria-label={t("{title}: {status}. Tap to change", { title, status: STATUS_LABELS[status] })}
       className="flex size-12 flex-none cursor-pointer items-center justify-center transition-transform active:scale-90"
     >
       <StatusMark status={status} />

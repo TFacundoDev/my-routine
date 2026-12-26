@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { t } from "@/shared/i18n";
 import { cn } from "../lib/cn";
 import { Button } from "./Button";
 import { Icon } from "./Icon";
@@ -52,7 +53,7 @@ interface SheetActionsProps {
 }
 
 /** Los botones de abajo de una ventana de editar: el tacho rojo y Guardar. Va adentro del form. */
-export function SheetActions({ saveLabel = "Save", disabled, onDelete, deleteLabel = "Delete" }: SheetActionsProps) {
+export function SheetActions({ saveLabel = t("Save"), disabled, onDelete, deleteLabel = t("Delete") }: SheetActionsProps) {
   return (
     <div className="flex gap-2">
       {onDelete && (

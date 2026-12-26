@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { t } from "@/shared/i18n";
 
 interface ToastAction {
   label: string;
@@ -43,7 +44,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   const api = useMemo<ToastApi>(
     () => ({
       show,
-      showUndo: (message, undo) => show({ message, action: { label: "Undo", onClick: undo } }),
+      showUndo: (message, undo) => show({ message, action: { label: t("Undo"), onClick: undo } }),
     }),
     [show],
   );

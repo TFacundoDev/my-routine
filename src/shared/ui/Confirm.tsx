@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useCallback, useContext, useId, useRef, useState, type ReactNode } from "react";
+import { t } from "@/shared/i18n";
 import { cn } from "../lib/cn";
 import { Button } from "./Button";
 import { Icon } from "./Icon";
@@ -62,7 +63,7 @@ function ConfirmDialog({ options, onFinish }: { options: ConfirmOptions; onFinis
     <div className="fixed inset-0 z-50 flex items-center justify-center p-6">
       <button
         type="button"
-        aria-label={options.cancelLabel ?? "Cancel"}
+        aria-label={options.cancelLabel ?? t("Cancel")}
         tabIndex={-1}
         onClick={() => onFinish(false)}
         className="absolute inset-0 cursor-default bg-black/45 backdrop-blur-[2px]"
@@ -88,10 +89,10 @@ function ConfirmDialog({ options, onFinish }: { options: ConfirmOptions; onFinis
         )}
         <div className="mt-3 flex w-full flex-col gap-1">
           <Button size="lg" variant={danger ? "danger" : "primary"} className="w-full" onClick={() => onFinish(true)}>
-            {options.confirmLabel ?? "Delete"}
+            {options.confirmLabel ?? t("Delete")}
           </Button>
           <Button ref={cancelRef} size="lg" variant="ghost" className="w-full text-muted" onClick={() => onFinish(false)}>
-            {options.cancelLabel ?? "Cancel"}
+            {options.cancelLabel ?? t("Cancel")}
           </Button>
         </div>
       </div>

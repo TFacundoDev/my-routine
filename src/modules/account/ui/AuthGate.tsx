@@ -4,6 +4,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState, type ReactNode } from "react";
 import { env } from "@/shared/config/env";
 import { OfflineError, UnauthorizedError } from "@/shared/api";
+import { t } from "@/shared/i18n";
 import { Button } from "@/shared/ui";
 import { signOut, startSync, stopSync } from "../application/sync-session";
 import { useSession } from "../application/use-session";
@@ -20,7 +21,7 @@ export function AuthGate({ children }: { children: ReactNode }) {
 
 function Gate({ children }: { children: ReactNode }) {
   const session = useSession();
-  if (session.status === "loading") return <Splash text="Loading…" />;
+  if (session.status === "loading") return <Splash text={t("Loading…")} />;
   if (session.status === "signedOut") return <LoginScreen />;
   const userId = session.session.user.id;
   // key: con otra cuenta se empieza de cero, sin mostrar la app hasta tener sus datos.
@@ -34,9 +35,9 @@ function Gate({ children }: { children: ReactNode }) {
 type Prep = { status: "preparing" } | { status: "ready" } | { status: "failed"; message: string };
 
 function describeFailure(error: unknown): string {
-  if (error instanceof UnauthorizedError) return "Your session has expired. Sign in again.";
-  if (error instanceof OfflineError) return "You need internet to sign in on this device for the first time.";
-  return "Your data couldn't be loaded. Try again in a moment.";
+  if (error instanceof UnauthorizedError) return t("Your session has expired. Sign in again.");
+  if (error instanceof OfflineError) return t("You need internet to sign in on this device for the first time.");
+  return t("Your data couldn't be loaded. Try again in a moment.");
 }
 
 /** Prepara el dispositivo para la cuenta que entró, mantiene la sincronización andando y muestra la app. */
@@ -59,7 +60,7 @@ function SyncedApp({ userId, children }: { userId: string; children: ReactNode }
     };
   }, [userId, queryClient, attempt]);
 
-  if (prep.status === "preparing") return <Splash text="Getting your data ready…" />;
+  if (prep.status === "preparing") return <Splash text={t("Getting your data ready…")} />;
   if (prep.status === "failed")
     return (
       <Splash text={prep.message}>
@@ -70,10 +71,10 @@ function SyncedApp({ userId, children }: { userId: string; children: ReactNode }
             setAttempt((n) => n + 1);
           }}
         >
-          Try again
+          {t("Try again")}
         </Button>
         <Button variant="ghost" onClick={() => void signOut(queryClient)}>
-          Sign out
+          {t("Sign out")}
         </Button>
       </Splash>
     );

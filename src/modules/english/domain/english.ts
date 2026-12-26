@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { baseEntitySchema } from "@/shared/domain/entity";
+import { t } from "@/shared/i18n";
 
 export const wordSchema = baseEntitySchema.extend({
   word: z.string().min(1),
@@ -20,7 +21,7 @@ export type EnglishSession = z.infer<typeof englishSessionSchema>;
 
 export type WordStatus = "pending" | "review" | "learned";
 
-export const WORD_STATUS_LABELS: Record<WordStatus, string> = { pending: "Incomplete", review: "Practicing", learned: "Learned" };
+export const WORD_STATUS_LABELS: Record<WordStatus, string> = { pending: t("Incomplete"), review: t("Practicing"), learned: t("Learned|words") };
 
 /** Pendiente: le falta traducción u oración. Repasar: completa. Aprendida: marcada como sabida. */
 export function wordStatus(word: Pick<Word, "translation" | "sentence" | "learned">): WordStatus {
@@ -32,7 +33,7 @@ export function wordStatus(word: Pick<Word, "translation" | "sentence" | "learne
 /** Qué le falta a una palabra para poder jugarla (null si está completa o ya la aprendiste). */
 export function missingLabel(word: Pick<Word, "translation" | "sentence" | "learned">): string | null {
   if (wordStatus(word) !== "pending") return null;
-  return word.translation.trim() ? "Add a sentence" : "Add the meaning";
+  return word.translation.trim() ? t("Add a sentence") : t("Add the meaning");
 }
 
 /** Las que ordenaste van antes que las demás, en tu orden. 0 si no hay diferencia: desempata quien llama. */

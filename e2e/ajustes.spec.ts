@@ -52,14 +52,14 @@ test("una fecha se agrega, se edita y se borra", async ({ page, start }) => {
 test("la rutina de gym se edita ejercicio por ejercicio", async ({ page, start }) => {
   await start({ routines: [] });
   await page.goto("/gym");
-  await page.getByRole("button", { name: "Armar mi rutina" }).click();
-  await page.getByRole("button", { name: "Entrenar el lunes" }).click();
-  await page.getByRole("button", { name: "Agregar ejercicio" }).click();
-  await page.getByLabel("Nombre del ejercicio").fill("Press de Facu");
-  await page.getByRole("button", { name: "Más series" }).click();
-  await page.getByRole("button", { name: "Agregar", exact: true }).click();
-  await expect(page.getByRole("button", { name: /Press de Facu.*4 series de 8 a 12 reps/ })).toBeVisible();
-  await page.getByRole("button", { name: "Listo" }).click();
+  await page.getByRole("button", { name: "Build my routine" }).click();
+  await page.getByRole("button", { name: "Train on Monday" }).click();
+  await page.getByRole("button", { name: "Add exercise" }).click();
+  await page.getByLabel("Exercise name").fill("Press de Facu");
+  await page.getByRole("button", { name: "More sets" }).click();
+  await page.getByRole("button", { name: "Add", exact: true }).click();
+  await expect(page.getByRole("button", { name: /Press de Facu.*4 sets of 8–12 reps/ })).toBeVisible();
+  await page.getByRole("button", { name: "Done" }).click();
   await expect(page.getByRole("region", { name: "Press de Facu" })).toBeVisible();
 });
 

@@ -1,3 +1,4 @@
+import { t } from "@/shared/i18n";
 import type { Word } from "./english";
 
 /**
@@ -6,9 +7,9 @@ import type { Word } from "./english";
  */
 export function meaningPrompt(words: Array<Pick<Word, "word">>): string {
   return [
-    "Complete these English words. Answer with ONLY one line per word, in this format:",
-    "word | Spanish translation | short English sentence that uses it",
-    "No titles, no numbering and no extra text.",
+    t("Complete these English words. Answer with ONLY one line per word, in this format:"),
+    t("word | Spanish translation | short English sentence that uses it"),
+    t("No titles, no numbering and no extra text."),
     "",
     ...words.map((w) => w.word),
   ].join("\n");

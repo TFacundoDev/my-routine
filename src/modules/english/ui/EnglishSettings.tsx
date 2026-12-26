@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { t } from "@/shared/i18n";
 import { cn } from "@/shared/lib/cn";
 import { Button, ChipGroup, DashedButton, HeroInput, Icon, Sheet, SheetActions, Stepper, useToast } from "@/shared/ui";
 import { useActivities, useActivityMutations } from "../application/use-english";
@@ -24,7 +25,7 @@ export function EnglishSettings() {
 
   return (
     <div className="flex flex-col gap-3">
-      <div role="group" aria-label="Practice type" className="grid grid-cols-4 gap-2">
+      <div role="group" aria-label={t("Practice type")} className="grid grid-cols-4 gap-2">
         {CATEGORIES.map(({ value, label }) => (
           <button
             key={value}
@@ -57,14 +58,14 @@ export function EnglishSettings() {
       )}
       {activities.length === 0 && (
         <Button variant="primary" size="lg" onClick={() => addSuggested.mutate(undefined)}>
-          Add suggested activities
+          {t("Add suggested activities")}
         </Button>
       )}
       <DashedButton tone="accent" onClick={() => setEditing("new")}>
-        Add an activity
+        {t("Add an activity")}
       </DashedButton>
 
-      <Sheet open={editing !== null} onClose={() => setEditing(null)} title={editing === "new" ? "New activity" : "Edit activity"} focusField={editing === "new"}>
+      <Sheet open={editing !== null} onClose={() => setEditing(null)} title={editing === "new" ? t("New activity") : t("Edit activity")} focusField={editing === "new"}>
         {editing && (
           <ActivityForm
             key={existing?.id ?? "new"}
@@ -81,7 +82,7 @@ export function EnglishSettings() {
               if (!existing) return;
               remove.mutate(existing.id);
               setEditing(null);
-              toast.showUndo(`“${existing.title}” removed`, () => restore.mutate(existing.id));
+              toast.showUndo(t("“{title}” removed", { title: existing.title }), () => restore.mutate(existing.id));
             }}
           />
         )}
@@ -104,14 +105,14 @@ function ActivityForm({ initial, isNew, onSave, onDelete }: { initial: Draft; is
         if (valid) onSave({ title: title.trim(), minutes: Math.round(minutes), category, how: how.trim() });
       }}
     >
-      <HeroInput label="Name" placeholder="Name" tone="accent" value={title} onChange={setTitle} />
-      <Stepper label="min" name="Minutes" value={minutes} step={5} min={5} max={300} onChange={setMinutes} />
-      <ChipGroup label="Type" compact value={category} onChange={setCategory} options={CATEGORIES} />
+      <HeroInput label={t("Name")} placeholder={t("Name")} tone="accent" value={title} onChange={setTitle} />
+      <Stepper label={t("min")} name={t("Minutes")} value={minutes} step={5} min={5} max={300} onChange={setMinutes} />
+      <ChipGroup label={t("Type")} compact value={category} onChange={setCategory} options={CATEGORIES} />
       <label className="flex flex-col gap-1.5 text-[15px] font-semibold">
-        How to do it
+        {t("How to do it")}
         <textarea rows={3} value={how} onChange={(e) => setHow(e.target.value)} className="w-full resize-none rounded-2xl bg-bg px-4 py-3 text-base font-normal text-ink" />
       </label>
-      <SheetActions saveLabel={isNew ? "Add" : "Save"} disabled={!valid} onDelete={isNew ? undefined : onDelete} deleteLabel="Remove activity" />
+      <SheetActions saveLabel={isNew ? t("Add") : t("Save")} disabled={!valid} onDelete={isNew ? undefined : onDelete} deleteLabel={t("Remove activity")} />
     </form>
   );
 }

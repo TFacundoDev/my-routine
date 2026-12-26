@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { t } from "@/shared/i18n";
 import { whenSaved } from "@/shared/query/when-saved";
 import { Icon, useToast } from "@/shared/ui";
 import { useLearningActions } from "../application/use-learning";
@@ -20,32 +21,32 @@ export function LegacyInbox({ inbox, topics }: { inbox: InboxItem[]; topics: Top
   const assign = (item: InboxItem, topic: Topic) => {
     whenSaved(actions.addItem.mutateAsync({ topicId: topic.id, title: item.title }), () => {
       actions.deleteInbox.mutate(item.id);
-      toast.show({ message: `“${item.title}” moved to ${topic.name}` });
+      toast.show({ message: t("“{title}” moved to {name}", { title: item.title, name: topic.name }) });
     });
   };
   const makeTopic = (item: InboxItem) => {
     whenSaved(actions.addTopic.mutateAsync({ name: item.title }), () => {
       actions.deleteInbox.mutate(item.id);
-      toast.show({ message: `New topic: ${item.title}` });
+      toast.show({ message: t("New topic: {title}", { title: item.title }) });
     });
   };
 
   return (
-    <section className="flex flex-col gap-2 rounded-2xl border-2 border-dashed border-line bg-surface p-3.5" aria-label="Concepts to sort">
-      <h2 className="text-[15px] font-semibold">To sort</h2>
+    <section className="flex flex-col gap-2 rounded-2xl border-2 border-dashed border-line bg-surface p-3.5" aria-label={t("Concepts to sort")}>
+      <h2 className="text-[15px] font-semibold">{t("To sort")}</h2>
       <ul className="flex flex-col gap-1.5">
         {inbox.map((item) => (
           <li key={item.id} className="flex min-h-12 items-center gap-1 rounded-xl bg-bg pl-3">
             <span className="min-w-0 flex-1 truncate text-[15px]">{item.title}</span>
             <button type="button" onClick={() => setMoving(item)} className="min-h-11 cursor-pointer rounded-lg px-2.5 text-sm font-semibold text-accent">
-              Move to…
+              {t("Move to…")}
             </button>
             <button
               type="button"
-              aria-label={`Discard ${item.title}`}
+              aria-label={t("Discard {title}", { title: item.title })}
               onClick={() => {
                 actions.deleteInbox.mutate(item.id);
-                toast.showUndo(`“${item.title}” discarded`, () => actions.restore.mutate({ kind: "inbox", id: item.id }));
+                toast.showUndo(t("“{title}” discarded", { title: item.title }), () => actions.restore.mutate({ kind: "inbox", id: item.id }));
               }}
               className="flex size-11 cursor-pointer items-center justify-center text-muted"
             >
@@ -55,10 +56,12 @@ export function LegacyInbox({ inbox, topics }: { inbox: InboxItem[]; topics: Top
         ))}
       </ul>
       <OptionsSheet
-        title={moving ? `Move “${moving.title}” to…` : ""}
+        title={moving ? t("Move “{title}” to…", { title: moving.title }) : ""}
         open={moving !== null}
         onClose={() => setMoving(null)}
-        options={moving ? [...topics.map((t) => ({ label: t.name, onSelect: () => assign(moving, t) })), { label: "Make it a new topic", onSelect: () => makeTopic(moving) }] : []}
+        options={
+          moving ? [...topics.map((t) => ({ label: t.name, onSelect: () => assign(moving, t) })), { label: t("Make it a new topic"), onSelect: () => makeTopic(moving) }] : []
+        }
       />
     </section>
   );

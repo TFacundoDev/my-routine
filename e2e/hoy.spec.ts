@@ -59,13 +59,13 @@ test("inglés se completa marcando actividades desde Hoy", async ({ page, start 
 test("el gym se anota desde Hoy, serie por serie, y se marca solo al terminar", async ({ page, start }) => {
   await start({ routines: [routine] });
   const dialog = await openBlock(page, "Entrenar");
-  await dialog.getByLabel("Kilos, serie 1").fill("40");
-  await dialog.getByRole("button", { name: "Terminar serie 1" }).click();
-  await expect(dialog.getByText(/^Descanso /)).toBeVisible();
+  await dialog.getByLabel("Kilos, set 1").fill("40");
+  await dialog.getByRole("button", { name: "Finish set 1" }).click();
+  await expect(dialog.getByText(/^Rest /)).toBeVisible();
   // La serie siguiente arranca con el peso de la anterior.
-  await expect(dialog.getByLabel("Kilos, serie 2")).toHaveValue("40");
-  await dialog.getByRole("button", { name: "Terminar serie 2" }).click();
-  await expect(dialog.getByRole("region", { name: "Entrenamiento completo" })).toBeVisible();
+  await expect(dialog.getByLabel("Kilos, set 2")).toHaveValue("40");
+  await dialog.getByRole("button", { name: "Finish set 2" }).click();
+  await expect(dialog.getByRole("region", { name: "Workout done" })).toBeVisible();
   await dialog.getByLabel("Close").click();
   await expect(doneBlock(page, "Entrenar")).toBeVisible();
 });
@@ -73,26 +73,26 @@ test("el gym se anota desde Hoy, serie por serie, y se marca solo al terminar", 
 test("en Gym se cambia el peso con los botones y se puede corregir una serie ya hecha", async ({ page, start }) => {
   await start({ routines: [routine] });
   await page.goto("/gym");
-  await page.getByLabel("Kilos, serie 1").fill("40");
-  await page.getByRole("button", { name: /^Más k/ }).click();
-  await expect(page.getByLabel("Kilos, serie 1")).toHaveValue("42,5");
-  await page.getByRole("button", { name: "Terminar serie 1" }).click();
-  await page.getByRole("button", { name: "Serie 1, hecha" }).click();
-  await expect(page.getByLabel("Kilos, serie 1")).toHaveValue("42,5");
-  await page.getByRole("button", { name: "Deshacer serie 1" }).click();
-  await expect(page.getByRole("button", { name: "Terminar serie 1" })).toBeVisible();
+  await page.getByLabel("Kilos, set 1").fill("40");
+  await page.getByRole("button", { name: /^More k/ }).click();
+  await expect(page.getByLabel("Kilos, set 1")).toHaveValue("42.5");
+  await page.getByRole("button", { name: "Finish set 1" }).click();
+  await page.getByRole("button", { name: "Set 1, done" }).click();
+  await expect(page.getByLabel("Kilos, set 1")).toHaveValue("42.5");
+  await page.getByRole("button", { name: "Undo set 1" }).click();
+  await expect(page.getByRole("button", { name: "Finish set 1" })).toBeVisible();
 });
 
-test("una rutina guardada en inglés se muestra en español, sin cambiar los nombres propios", async ({ page, start }) => {
+test("una rutina guardada en español se muestra en inglés, sin cambiar los nombres propios", async ({ page, start }) => {
   const [day] = routine.days;
   const exercises = [
-    { ...day!.exercises[0]!, name: "Barbell bench press" },
+    { ...day!.exercises[0]!, name: "Press banca con barra" },
     { ...day!.exercises[0]!, key: "propio", name: "Remo de Facu" },
   ];
-  await start({ routines: [{ ...routine, days: [{ ...day!, focus: "Chest & triceps", exercises }] }] });
+  await start({ routines: [{ ...routine, days: [{ ...day!, focus: "Pecho y tríceps", exercises }] }] });
   await page.goto("/gym");
-  await expect(page.getByRole("region", { name: "Press banca con barra" })).toBeVisible();
-  await expect(page.getByText("Pecho y tríceps").first()).toBeVisible();
+  await expect(page.getByRole("region", { name: "Barbell bench press" })).toBeVisible();
+  await expect(page.getByText("Chest & triceps").first()).toBeVisible();
   await expect(page.getByText("Remo de Facu")).toBeVisible();
 });
 

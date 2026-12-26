@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import type { useCountdown } from "@/shared/hooks/use-countdown";
+import { t } from "@/shared/i18n";
 import { cn } from "@/shared/lib/cn";
 import { Icon, Stepper, type IconName } from "@/shared/ui";
 import type { ExerciseDef } from "../domain/plan";
@@ -44,18 +45,18 @@ export function ExerciseHero({ exercise, name, replaced, sets, lastSession, rest
         <h2 className="font-display text-[28px] leading-tight font-bold break-words">{name}</h2>
         <div className="flex items-center justify-between gap-3">
           <p className="text-lg font-semibold">
-            {exercise.min === exercise.max ? exercise.max : `${exercise.min}–${exercise.max}`} {exercise.measure === "seconds" ? "seg" : "reps"}
+            {exercise.min === exercise.max ? exercise.max : `${exercise.min}–${exercise.max}`} {exercise.measure === "seconds" ? t("sec") : t("reps")}
           </p>
           <div className="flex flex-none gap-2">
-            <RoundButton icon="tip" label="Cómo hacerlo" onClick={() => setPanel("tips")} />
+            <RoundButton icon="tip" label={t("How to do it")} onClick={() => setPanel("tips")} />
             {/* Un ejercicio agregado o renombrado a mano no tiene alternativas sugeridas. */}
-            {options.length > 0 && <RoundButton icon="swap" label="Cambiar ejercicio" onClick={() => setPanel("swap")} />}
+            {options.length > 0 && <RoundButton icon="swap" label={t("Change exercise")} onClick={() => setPanel("swap")} />}
           </div>
         </div>
       </div>
 
       <div className="flex items-center justify-between gap-3">
-        <div role="group" aria-label="Series" className="flex flex-wrap gap-2">
+        <div role="group" aria-label={t("Sets")} className="flex flex-wrap gap-2">
           {indexes.map((index) => {
             const isDone = logOf(index)?.done ?? false;
             return (
@@ -63,7 +64,7 @@ export function ExerciseHero({ exercise, name, replaced, sets, lastSession, rest
                 key={index}
                 type="button"
                 aria-pressed={index === current}
-                aria-label={`Serie ${index}${isDone ? ", hecha" : ""}`}
+                aria-label={isDone ? t("Set {index}, done", { index }) : t("Set {index}", { index })}
                 onClick={() => setPicked(index)}
                 className={cn(
                   "flex size-11 cursor-pointer items-center justify-center rounded-full border-2 border-bg font-display text-lg font-bold transition-transform active:scale-85",
@@ -79,7 +80,7 @@ export function ExerciseHero({ exercise, name, replaced, sets, lastSession, rest
         {suggestion?.increase ? (
           <span className="flex-none animate-[bounce-in_420ms_ease-out] rounded-full bg-bg px-3 py-1.5 text-sm font-bold text-gym">↑ {formatKg(suggestion.kg)} kg</span>
         ) : (
-          last !== null && <span className="flex-none text-sm font-semibold">Última: {formatKg(last)} kg</span>
+          last !== null && <span className="flex-none text-sm font-semibold">{t("Last: {kg} kg", { kg: formatKg(last) })}</span>
         )}
       </div>
 
@@ -103,9 +104,9 @@ export function ExerciseHero({ exercise, name, replaced, sets, lastSession, rest
             className="absolute inset-y-0 left-0 bg-bg/25 transition-[width] duration-1000 ease-linear"
             style={{ width: `${(rest.remaining / rest.total) * 100}%` }}
           />
-          <span className="relative font-display text-xl font-bold tabular-nums">Descanso {rest.label}</span>
+          <span className="relative font-display text-xl font-bold tabular-nums">{t("Rest {time}", { time: rest.label })}</span>
           <button type="button" onClick={rest.stop} className="relative min-h-10 cursor-pointer rounded-lg px-3 text-sm font-bold">
-            Saltar
+            {t("Skip")}
           </button>
         </div>
       )}
@@ -125,9 +126,6 @@ export function ExerciseHero({ exercise, name, replaced, sets, lastSession, rest
     </section>
   );
 }
-
-/** Los números van sobre la tarjeta naranja, y esta sección está en español. */
-const onHero = { less: "Menos", more: "Más", className: "bg-bg/20" };
 
 interface SetFormProps {
   index: number;
@@ -153,12 +151,20 @@ function SetForm({ index, log, exercise, startKg, onSave }: SetFormProps) {
     <>
       <div className={cn("grid gap-2", withKg && "grid-cols-2")}>
         {withKg && (
-          <Stepper {...onHero} label="kg" name={`Kilos, serie ${index}`} value={kg} step={exercise.increment || 1} format={formatKg} onChange={(value) => change({ kg: value })} />
+          <Stepper
+            className="bg-bg/20"
+            label="kg"
+            name={t("Kilos, set {index}", { index })}
+            value={kg}
+            step={exercise.increment || 1}
+            format={formatKg}
+            onChange={(value) => change({ kg: value })}
+          />
         )}
         <Stepper
-          {...onHero}
-          label={exercise.measure === "seconds" ? "seg" : "reps"}
-          name={`${exercise.measure === "seconds" ? "Segundos" : "Reps"}, serie ${index}`}
+          className="bg-bg/20"
+          label={exercise.measure === "seconds" ? t("sec") : t("reps")}
+          name={exercise.measure === "seconds" ? t("Seconds, set {index}", { index }) : t("Reps, set {index}", { index })}
           value={reps}
           step={exercise.measure === "seconds" ? 5 : 1}
           onChange={(value) => change({ reps: value === null ? null : Math.round(value) })}
@@ -172,7 +178,7 @@ function SetForm({ index, log, exercise, startKg, onSave }: SetFormProps) {
           done ? "bg-transparent" : "bg-bg text-ink",
         )}
       >
-        {done ? `Deshacer serie ${index}` : `Terminar serie ${index}`}
+        {done ? t("Undo set {index}", { index }) : t("Finish set {index}", { index })}
       </button>
     </>
   );

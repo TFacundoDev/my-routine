@@ -1,3 +1,4 @@
+import { t } from "@/shared/i18n";
 import { cn } from "@/shared/lib/cn";
 import { dayParts, daysBetween, describeDaysLeft, isSoon } from "@/shared/lib/dates";
 import { DateTile } from "@/shared/ui";
@@ -14,7 +15,7 @@ export function MilestoneRow({ milestone: m, today }: { milestone: { date: strin
         <span className="line-clamp-2 text-[15px] leading-snug font-semibold break-words">{m.label}</span>
         <span className="text-[13px] text-muted">
           {dayParts(m.date).weekday}
-          {m.time && ` at ${m.time}`}
+          {m.time && ` ${t("at {time}", { time: m.time })}`}
         </span>
       </span>
       {!past && <span className={cn("flex-none text-sm font-semibold", soon ? "text-gym" : "text-muted")}>{describeDaysLeft(days)}</span>}

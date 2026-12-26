@@ -1,4 +1,5 @@
 import { currentStage, resolveEnds, stageBlocks, type Block, type BlockKind, type MealSlot, type Milestone, type Settings } from "@/modules/settings";
+import { LOCALE, t } from "@/shared/i18n";
 import { daysBetween, isWeekend, timeToMinutes, weekdayIndex, weekdayLong, type DateKey } from "@/shared/lib/dates";
 import type { DaySummary, ExtraBlock } from "./day-log";
 
@@ -24,7 +25,7 @@ export function scheduleForDate(date: DateKey, settings: Pick<Settings, "schedul
   }
   return {
     key: "weekend",
-    title: "Weekend",
+    title: t("Weekend"),
     blocks: settings.schedules.weekend,
   };
 }
@@ -154,5 +155,5 @@ export function parseKm(raw: string): number | null {
 }
 
 export function formatKm(km: number): string {
-  return (Number.isInteger(km) ? String(km) : km.toFixed(1)) + " km";
+  return `${km.toLocaleString(LOCALE, { maximumFractionDigits: 1 })} km`;
 }

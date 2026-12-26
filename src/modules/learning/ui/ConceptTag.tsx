@@ -1,10 +1,11 @@
+import { t } from "@/shared/i18n";
 import { formatDayShort } from "@/shared/lib/dates";
 import { cn } from "@/shared/lib/cn";
 import type { ItemStatus } from "../domain/learning";
 
 /** Etiqueta que dice en qué está un concepto: aprendido, en curso o visto otro día. */
 export function ConceptTag({ status, seen }: { status: ItemStatus; seen?: string | undefined }) {
-  const label = status === 2 ? "Learned" : status === 1 ? "In progress" : seen ? `Seen ${formatDayShort(seen)}` : null;
+  const label = status === 2 ? t("Learned") : status === 1 ? t("In progress") : seen ? t("Seen {day}", { day: formatDayShort(seen) }) : null;
   if (!label) return null;
   return (
     <span

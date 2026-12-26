@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useSettings } from "@/modules/settings";
 import { useToday } from "@/shared/hooks/use-today";
+import { t } from "@/shared/i18n";
 import { Fab, PageHeader, ProgressRing, Sheet } from "@/shared/ui";
 import { useEnglishDay, useWords } from "../application/use-english";
 import { wordStatus, type WordStatus } from "../domain/english";
@@ -27,7 +28,7 @@ export function EnglishScreen() {
 
   return (
     <div className="flex flex-col gap-5 pb-44 lg:pb-28">
-      <PageHeader title="English" aside={<ProgressRing value={day?.minutes ?? 0} max={goal} label="English minutes today" />} />
+      <PageHeader title={t("English")} aside={<ProgressRing value={day?.minutes ?? 0} max={goal} label={t("English minutes today")} />} />
       <div className="flex flex-col gap-6 lg:grid lg:grid-cols-2 lg:items-start lg:gap-8">
         <div className="flex flex-col gap-6">
           <ActivitiesPanel />
@@ -36,12 +37,12 @@ export function EnglishScreen() {
         <WordsPanel filter={filter} onFilter={setFilter} onComplete={() => setSheet("complete")} />
       </div>
 
-      <Fab tone="accent" label="Add a word" onClick={() => setSheet("add")} />
-      <Sheet open={sheet === "add"} onClose={close} title="New word">
+      <Fab tone="accent" label={t("Add a word")} onClick={() => setSheet("add")} />
+      <Sheet open={sheet === "add"} onClose={close} title={t("New word")}>
         {/* La lista pasa a mostrar la recién anotada, aunque estuvieras mirando otras. */}
         <AddWord onDone={close} onAdded={(word) => setFilter(wordStatus(word))} />
       </Sheet>
-      <Sheet open={sheet === "choose"} onClose={close} title="Choose words" focusField={false}>
+      <Sheet open={sheet === "choose"} onClose={close} title={t("Choose words")} focusField={false}>
         <ChooseWords
           onComplete={() => setSheet("complete")}
           onStart={(ids, repeats) => {
@@ -50,7 +51,7 @@ export function EnglishScreen() {
           }}
         />
       </Sheet>
-      <Sheet open={sheet === "complete"} onClose={close} title="Complete with Claude">
+      <Sheet open={sheet === "complete"} onClose={close} title={t("Complete with Claude")}>
         <CompleteWords words={words.filter((w) => wordStatus(w) === "pending")} onDone={close} />
       </Sheet>
       <WordGame mode={game} onClose={() => setGame(null)} />

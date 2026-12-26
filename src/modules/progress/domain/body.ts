@@ -1,4 +1,5 @@
 import type { BodyProfile } from "@/modules/settings";
+import { t } from "@/shared/i18n";
 
 /**
  * Estimaciones generales para orientarse, no un plan médico:
@@ -10,16 +11,16 @@ import type { BodyProfile } from "@/modules/settings";
  */
 
 export const ACTIVITY_LABELS: Record<BodyProfile["activity"], string> = {
-  sedentary: "Low: almost no exercise",
-  light: "Light: 1 to 2 days a week",
-  moderate: "Moderate: 3 to 5 days a week",
-  high: "High: 6 or 7 days a week",
+  sedentary: t("Low: almost no exercise"),
+  light: t("Light: 1 to 2 days a week"),
+  moderate: t("Moderate: 3 to 5 days a week"),
+  high: t("High: 6 or 7 days a week"),
 };
 
 export const GOAL_LABELS: Record<BodyProfile["goal"], string> = {
-  gain: "Build muscle",
-  maintain: "Maintain",
-  lose: "Lose fat",
+  gain: t("Build muscle"),
+  maintain: t("Maintain"),
+  lose: t("Lose fat"),
 };
 
 const ACTIVITY_FACTOR: Record<BodyProfile["activity"], number> = { sedentary: 1.2, light: 1.375, moderate: 1.55, high: 1.725 };
@@ -36,10 +37,10 @@ export function bmi(kg: number, heightCm: number): number {
 }
 
 export function bmiCategory(value: number): string {
-  if (value < 18.5) return "Underweight";
-  if (value < 25) return "Normal";
-  if (value < 30) return "Overweight";
-  return "Obesity";
+  if (value < 18.5) return t("Underweight");
+  if (value < 25) return t("Normal");
+  if (value < 30) return t("Overweight");
+  return t("Obesity");
 }
 
 export interface DailyTargets {

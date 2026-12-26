@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { env } from "@/shared/config/env";
+import { t } from "@/shared/i18n";
 import { Button, Icon } from "@/shared/ui";
 
 /** Cada cuánto se pregunta si hay versión nueva mientras la app está abierta. */
@@ -47,15 +48,14 @@ export function UpdateNotice() {
     <div role="status" className="fixed inset-x-0 top-0 z-50 flex justify-center px-3 pt-[max(env(safe-area-inset-top),12px)]">
       <div className="flex w-full max-w-md items-center gap-2 rounded-2xl bg-inverse py-2 pr-2 pl-4 text-inverse-ink shadow-lg">
         <span className="min-w-0 flex-1 text-sm">
-          <span className="font-semibold">There&apos;s a new version</span>
-          <span className="opacity-75"> with improvements.</span>
+          <span className="font-semibold">{t("There's a new version")}</span>
         </span>
         <Button variant="accent" onClick={() => window.location.reload()}>
-          Update
+          {t("Update")}
         </Button>
         <button
           type="button"
-          aria-label="Later"
+          aria-label={t("Later")}
           onClick={() => setDismissed(true)}
           className="flex size-10 flex-none cursor-pointer items-center justify-center rounded-xl opacity-75 hover:opacity-100"
         >

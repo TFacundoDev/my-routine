@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { t } from "@/shared/i18n";
 import { HeroInput, Sheet, SheetActions, Stepper } from "@/shared/ui";
 import { editExercise, type ExerciseDef } from "../domain/plan";
 
@@ -16,13 +17,11 @@ interface ExerciseEditSheetProps {
 /** Editar un ejercicio de la rutina: el nombre en grande, y series y repeticiones con − y +. */
 export function ExerciseEditSheet({ exercise, isNew, onClose, onSave, onRemove }: ExerciseEditSheetProps) {
   return (
-    <Sheet open={exercise !== null} onClose={onClose} title={isNew ? "Ejercicio nuevo" : "Editar ejercicio"} focusField={isNew}>
+    <Sheet open={exercise !== null} onClose={onClose} title={isNew ? t("New exercise") : t("Edit exercise")} focusField={isNew}>
       {exercise && <ExerciseForm key={exercise.key} exercise={exercise} isNew={isNew} onSave={onSave} onRemove={onRemove} />}
     </Sheet>
   );
 }
-
-const spanish = { less: "Menos", more: "Más" };
 
 function ExerciseForm({ exercise, isNew, onSave, onRemove }: Pick<ExerciseEditSheetProps, "isNew" | "onSave" | "onRemove"> & { exercise: ExerciseDef }) {
   const [name, setName] = useState(isNew ? "" : exercise.name);
@@ -32,30 +31,19 @@ function ExerciseForm({ exercise, isNew, onSave, onRemove }: Pick<ExerciseEditSh
   const amount = (value: number | null) => Math.max(1, Math.round(value ?? 1));
   return (
     <form
-      lang="es"
       className="flex flex-col gap-4"
       onSubmit={(e) => {
         e.preventDefault();
         if (name.trim()) onSave(editExercise(draft, { name: name.trim() }));
       }}
     >
-      <HeroInput label="Nombre del ejercicio" placeholder="Nombre" tone="gym" value={name} onChange={setName} />
+      <HeroInput label={t("Exercise name")} placeholder={t("Name")} tone="gym" value={name} onChange={setName} />
       <div className="flex flex-col gap-2">
-        <Stepper
-          {...spanish}
-          label={draft.sets === 1 ? "serie" : "series"}
-          name="Series"
-          value={draft.sets}
-          step={1}
-          min={1}
-          max={10}
-          onChange={(v) => change({ sets: amount(v) })}
-        />
+        <Stepper label={draft.sets === 1 ? t("set") : t("sets")} name={t("Sets")} value={draft.sets} step={1} min={1} max={10} onChange={(v) => change({ sets: amount(v) })} />
         <div className="grid grid-cols-2 gap-2">
           <Stepper
-            {...spanish}
-            label={seconds ? "seg mín." : "reps mín."}
-            name="Mínimo"
+            label={seconds ? t("min sec") : t("min reps")}
+            name={t("Minimum")}
             value={draft.min}
             step={seconds ? 5 : 1}
             min={1}
@@ -63,9 +51,8 @@ function ExerciseForm({ exercise, isNew, onSave, onRemove }: Pick<ExerciseEditSh
             onChange={(v) => change({ min: amount(v) })}
           />
           <Stepper
-            {...spanish}
-            label={seconds ? "seg máx." : "reps máx."}
-            name="Máximo"
+            label={seconds ? t("max sec") : t("max reps")}
+            name={t("Maximum")}
             value={draft.max}
             step={seconds ? 5 : 1}
             min={1}
@@ -75,10 +62,10 @@ function ExerciseForm({ exercise, isNew, onSave, onRemove }: Pick<ExerciseEditSh
         </div>
       </div>
       <SheetActions
-        saveLabel={isNew ? "Agregar" : "Guardar"}
+        saveLabel={isNew ? t("Add") : t("Save")}
         disabled={!name.trim()}
         onDelete={isNew ? undefined : () => onRemove(exercise)}
-        deleteLabel={`Quitar ${exercise.name}`}
+        deleteLabel={t("Remove {name}", { name: exercise.name })}
       />
     </form>
   );

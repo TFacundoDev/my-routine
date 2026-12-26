@@ -1,6 +1,7 @@
 "use client";
 
 import { useSettings, useUpdateSettings } from "@/modules/settings";
+import { t } from "@/shared/i18n";
 import { cn } from "@/shared/lib/cn";
 import { Icon } from "@/shared/ui";
 import { FOODS } from "../domain/meals";
@@ -13,7 +14,7 @@ export function FoodPreferences() {
 
   return (
     <div className="flex flex-col gap-3">
-      <p className="text-[15px] text-muted">Tap what you don&apos;t eat to turn it off.</p>
+      <p className="text-[15px] text-muted">{t("Tap what you don't eat to turn it off.")}</p>
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
         {FOODS.map((food) => {
           const eats = !settings.hiddenFoods.includes(food.key);

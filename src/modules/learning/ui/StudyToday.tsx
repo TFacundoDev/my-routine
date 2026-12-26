@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { t } from "@/shared/i18n";
 import { whenSaved } from "@/shared/query/when-saved";
 import { Icon, useToast } from "@/shared/ui";
 import { useAddDoneIdea, useLearning, useLearningActions, useSeenItems, useStudyDay, useToggleIdea, useToggleStudy } from "../application/use-learning";
@@ -55,24 +56,24 @@ export function StudyToday({ date, block }: { date: string; block?: StudyBlockRe
   };
   const removeNote = (note: LearningNote) => {
     actions.deleteNote.mutate(note.id);
-    toast.showUndo("Note deleted", () => actions.restore.mutate({ kind: "note", id: note.id }));
+    toast.showUndo(t("Note deleted"), () => actions.restore.mutate({ kind: "note", id: note.id }));
   };
 
   return (
     <div className="flex flex-col gap-4">
       {(day.entries.length > 0 || day.notes.length > 0) && (
-        <section aria-label="What you did today" className="rounded-3xl bg-learn p-2 text-bg">
+        <section aria-label={t("What you did today")} className="rounded-3xl bg-learn p-2 text-bg">
           <ul className="flex flex-col">
             {day.entries.map(({ log, title, context }) => (
               <DoneRow
                 key={log.id}
                 title={title}
-                context={context.replace(/^(Topic|Project) · /, "")}
+                context={context}
                 onRemove={() => (log.taskId ? toggleIdea.mutate({ projectId: log.refId, taskId: log.taskId, done: false }) : toggle.mutate({ target: log.target, refId: log.refId }))}
               />
             ))}
             {day.notes.map((note) => (
-              <DoneRow key={note.id} title={note.text} context="Note" onSave={data.topics.length > 0 ? () => setSaving(note) : undefined} onRemove={() => removeNote(note)} />
+              <DoneRow key={note.id} title={note.text} context={t("Note")} onSave={data.topics.length > 0 ? () => setSaving(note) : undefined} onRemove={() => removeNote(note)} />
             ))}
           </ul>
         </section>
@@ -88,8 +89,8 @@ export function StudyToday({ date, block }: { date: string; block?: StudyBlockRe
       >
         <Icon name="search" size={20} className="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-muted" />
         <input
-          aria-label="What did you do today?"
-          placeholder="What did you do today?"
+          aria-label={t("What did you do today?")}
+          placeholder={t("What did you do today?")}
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           className="h-14 w-full rounded-2xl bg-bg pr-12 pl-12 text-base placeholder:text-muted"
@@ -97,7 +98,7 @@ export function StudyToday({ date, block }: { date: string; block?: StudyBlockRe
         {query && (
           <button
             type="button"
-            aria-label="Clear"
+            aria-label={t("Clear")}
             onClick={() => setQuery("")}
             className="absolute top-1.5 right-1 flex size-11 cursor-pointer items-center justify-center text-muted"
           >
@@ -108,7 +109,7 @@ export function StudyToday({ date, block }: { date: string; block?: StudyBlockRe
 
       {text ? (
         <div className="flex flex-col gap-1.5">
-          <ul aria-label="Results" className="flex flex-col gap-1.5">
+          <ul aria-label={t("Results")} className="flex flex-col gap-1.5">
             {found.slice(0, MAX_RESULTS).map((match) => (
               <Result key={matchId(match)} match={match} picker={picker} />
             ))}
@@ -119,7 +120,7 @@ export function StudyToday({ date, block }: { date: string; block?: StudyBlockRe
             className="flex min-h-13 cursor-pointer items-center gap-3 rounded-2xl border-2 border-dashed border-learn px-3 text-left text-[15px] font-semibold text-learn transition-transform active:scale-[0.98]"
           >
             <Icon name="plus" size={20} strokeWidth={2.5} className="flex-none" />
-            <span className="min-w-0 break-words">Add “{text}”</span>
+            <span className="min-w-0 break-words">{t("Add “{text}”", { text })}</span>
           </button>
         </div>
       ) : (
@@ -127,15 +128,15 @@ export function StudyToday({ date, block }: { date: string; block?: StudyBlockRe
       )}
 
       <OptionsSheet
-        title={saving ? `Save “${saving.text}” to…` : ""}
+        title={saving ? t("Save “{text}” to…", { text: saving.text }) : ""}
         open={saving !== null}
         onClose={() => setSaving(null)}
         options={
           saving
-            ? data.topics.map((t) => ({
-                label: t.name,
-                hint: "It will be a learned concept in that topic.",
-                onSelect: () => whenSaved(actions.noteToConcept.mutateAsync({ note: saving, topicId: t.id }), () => toast.show({ message: `Saved to ${t.name}` })),
+            ? data.topics.map((topic) => ({
+                label: topic.name,
+                hint: t("It will be a learned concept in that topic."),
+                onSelect: () => whenSaved(actions.noteToConcept.mutateAsync({ note: saving, topicId: topic.id }), () => toast.show({ message: t("Saved to {name}", { name: topic.name }) })),
               }))
             : []
         }
@@ -149,7 +150,7 @@ const matchId = (match: StudyMatch) => (match.kind === "idea" ? match.task.id : 
 function Result({ match, picker }: { match: StudyMatch; picker: StudyPicker }) {
   if (match.kind === "item") return <ConceptPickRow item={match.item} hint={match.topic.name} {...picker.concept(match.item)} />;
   const { project } = match;
-  if (match.kind === "project") return <PickRow title={project.name} hint="Project" picked={picker.isPicked(project.id)} onToggle={() => picker.toggleProject(project.id)} />;
+  if (match.kind === "project") return <PickRow title={project.name} hint={t("Project")} picked={picker.isPicked(project.id)} onToggle={() => picker.toggleProject(project.id)} />;
   return <PickRow title={match.task.text} hint={project.name} picked={match.task.done} onToggle={() => picker.toggleIdea(project.id, match.task)} />;
 }
 
@@ -166,13 +167,13 @@ function DoneRow({ title, context, onSave, onRemove }: { title: string; context:
             <>
               {" · "}
               <button type="button" onClick={onSave} className="cursor-pointer font-bold underline underline-offset-4">
-                Save to a topic
+                {t("Save to a topic")}
               </button>
             </>
           )}
         </span>
       </span>
-      <button type="button" aria-label={`Remove ${title} from today`} onClick={onRemove} className="flex size-11 flex-none cursor-pointer items-center justify-center">
+      <button type="button" aria-label={t("Remove {title} from today", { title })} onClick={onRemove} className="flex size-11 flex-none cursor-pointer items-center justify-center">
         <Icon name="close" size={16} />
       </button>
     </li>

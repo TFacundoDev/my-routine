@@ -25,8 +25,6 @@ interface ShelfProps {
   /** Cuál está abierto; null: ninguno (en la compu, el primero). */
   open: string | null;
   onOpen: (id: string | null) => void;
-  /** Siempre uno debajo del otro, aunque haya lugar (ej. en la guía de primer uso). */
-  stacked?: boolean;
   /** Va debajo de la lista. */
   footer?: ReactNode;
 }
@@ -35,8 +33,8 @@ interface ShelfProps {
  * Las carpetas de Aprendizaje (categorías de temas y proyectos). En el celular se despliegan en el lugar, de a una;
  * en la compu quedan a la izquierda y lo de adentro de la elegida se ve al costado, sin dejar huecos.
  */
-export function Shelf({ label, items, open, onOpen, stacked = false, footer }: ShelfProps) {
-  const isDesktop = useIsDesktop() && !stacked;
+export function Shelf({ label, items, open, onOpen, footer }: ShelfProps) {
+  const isDesktop = useIsDesktop();
   if (!isDesktop) {
     return (
       <div className="flex flex-col gap-2">

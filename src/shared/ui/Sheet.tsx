@@ -5,6 +5,7 @@ import { Icon } from "./Icon";
 import { useModalLayer } from "./use-modal-layer";
 import { usePresence } from "./use-presence";
 import { useKeyboardInset } from "@/shared/hooks/use-keyboard-inset";
+import { t } from "@/shared/i18n";
 import { cn } from "@/shared/lib/cn";
 
 interface SheetProps {
@@ -60,7 +61,7 @@ export function Sheet({ open, onClose, title, children, focusField = true }: She
           <h2 id={titleId} className="font-display text-xl font-bold">
             {title}
           </h2>
-          <button type="button" onClick={onClose} aria-label="Close" className="flex size-11 cursor-pointer items-center justify-center rounded-xl text-muted">
+          <button type="button" onClick={onClose} aria-label={t("Close")} className="flex size-11 cursor-pointer items-center justify-center rounded-xl text-muted">
             <Icon name="close" />
           </button>
         </div>

@@ -2,7 +2,7 @@
 
 App personal para organizar el día: bloques de rutina, gym, comida, inglés, aprendizaje de programación y un resumen semanal. Se instala en el celular como app (PWA) y funciona sin conexión.
 
-La interfaz está en inglés, salvo Gym, que está en español. El código, los comentarios y los tests, en español.
+La interfaz se puede usar entera en inglés o en español: se elige en la bienvenida o en Ajustes ([ADR 0005](docs/adr/0005-interfaz-en-dos-idiomas.md)). El código, los comentarios y los tests, en español.
 
 ## Qué hace
 

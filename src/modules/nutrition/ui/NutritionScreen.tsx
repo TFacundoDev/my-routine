@@ -6,6 +6,7 @@ import { cn } from "@/shared/lib/cn";
 import { minutesOfDay, timeToMinutes, todayKey } from "@/shared/lib/dates";
 import { useIsDesktop } from "@/shared/hooks/use-media-query";
 import { useNow } from "@/shared/hooks/use-now";
+import { t } from "@/shared/i18n";
 import { Icon, MasterDetail, MasterItem, PageHeader, TONES } from "@/shared/ui";
 import { useMealChoices } from "../application/use-meals";
 import { choiceName, choiceProtein, currentMeal, findMeal, mealInSchedule, hasChoice, MEALS, proteinForDay, type Meal, type MealDef } from "../domain/meals";
@@ -47,26 +48,26 @@ export function NutritionScreen() {
     const chosen = chosenFor(def.meal);
     return (
       <span className={cn("flex-none pr-1 font-display text-lg font-bold tabular-nums", !chosen && "text-muted")}>
-        {!chosen && <span className="sr-only">Aim for </span>}
+        {!chosen && <span className="sr-only">{t("Aim for")} </span>}
         {chosen ? chosen.protein : def.target} g
       </span>
     );
   };
-  const nowTag = <span className="rounded-full bg-food px-2 py-0.5 text-xs font-bold text-bg">Now</span>;
+  const nowTag = <span className="rounded-full bg-food px-2 py-0.5 text-xs font-bold text-bg">{t("Now")}</span>;
   const left = Math.max(0, goal - protein);
   const hero = (
-    <section aria-label="Protein today" className="flex flex-col gap-4 rounded-3xl bg-food p-5 text-bg">
+    <section aria-label={t("Protein today")} className="flex flex-col gap-4 rounded-3xl bg-food p-5 text-bg">
       <div className="flex items-end justify-between gap-3">
         <p className="flex items-baseline gap-2">
           <span className="font-display text-[52px] leading-none font-bold tabular-nums">{protein}</span>
-          <span className="text-lg font-semibold">/ {goal} g protein</span>
+          <span className="text-lg font-semibold">{t("/ {grams} g protein", { grams: goal })}</span>
         </p>
-        <span className="pb-1 text-right text-sm font-semibold whitespace-nowrap">{left > 0 ? `${left} g to go` : "Goal reached"}</span>
+        <span className="pb-1 text-right text-sm font-semibold whitespace-nowrap">{left > 0 ? t("{grams} g to go", { grams: left }) : t("Goal reached")}</span>
       </div>
       {/* Un tramo por comida, con su dibujo: se ve de dónde salió la proteína. */}
       <div
         role="progressbar"
-        aria-label="Protein today"
+        aria-label={t("Protein today")}
         aria-valuemin={0}
         aria-valuemax={goal}
         aria-valuenow={Math.min(protein, goal)}
@@ -91,7 +92,7 @@ export function NutritionScreen() {
 
   return (
     <div className="flex flex-col gap-2 pb-28 lg:pb-12">
-      <PageHeader title="Food" />
+      <PageHeader title={t("Food")} />
       {isDesktop ? (
         // Compu: la proteína y las comidas a la izquierda; las opciones de la elegida a la derecha, sin ventana.
         <MasterDetail

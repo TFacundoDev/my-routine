@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { t } from "@/shared/i18n";
 import { newId } from "@/shared/lib/id";
 import { whenSaved } from "@/shared/query/when-saved";
 import { Button, ChipGroup, Icon, TextField, useToast } from "@/shared/ui";
@@ -46,14 +47,16 @@ export function LearningCaptureForm({ onBack, onDone, defaultTarget = "topic" }:
         if (!valid) return;
         if (asIdea) {
           whenSaved(addIdea(), ({ project, id }) =>
-            toast.showUndo(`Idea added to ${project.name}`, () => actions.updateProjectTasks.mutate({ id: project.id, updater: (tasks) => tasks.filter((t) => t.id !== id) })),
+            toast.showUndo(t("Idea added to {name}", { name: project.name }), () =>
+              actions.updateProjectTasks.mutate({ id: project.id, updater: (tasks) => tasks.filter((t) => t.id !== id) }),
+            ),
           );
         } else if (asConcept && chosenTopic) {
           whenSaved(actions.addItem.mutateAsync({ topicId: chosenTopic.id, title: value }), (created) =>
-            toast.showUndo(`“${value}” added to ${chosenTopic.name}`, () => actions.deleteItem.mutate(created.id)),
+            toast.showUndo(t("“{value}” added to {name}", { value, name: chosenTopic.name }), () => actions.deleteItem.mutate(created.id)),
           );
         } else {
-          whenSaved(actions.addTopic.mutateAsync({ name: value }), (created) => toast.showUndo(`New topic: ${value}`, () => actions.deleteTopic.mutate(created.id)));
+          whenSaved(actions.addTopic.mutateAsync({ name: value }), (created) => toast.showUndo(t("New topic: {value}", { value }), () => actions.deleteTopic.mutate(created.id)));
         }
         onDone();
       }}
@@ -61,26 +64,26 @@ export function LearningCaptureForm({ onBack, onDone, defaultTarget = "topic" }:
       {onBack && (
         <button type="button" onClick={onBack} className="-ml-1 flex min-h-11 cursor-pointer items-center gap-1 self-start text-sm font-semibold text-accent">
           <Icon name="chevronLeft" size={18} />
-          Back
+          {t("Back")}
         </button>
       )}
       {!asIdea && topics.length > 0 && (
         <ChipGroup
-          label="What it is"
+          label={t("What it is")}
           value={asConcept ? "concept" : "topic"}
           onChange={setTarget}
           options={[
-            { value: "topic" as const, label: "Topic" },
-            { value: "concept" as const, label: "Concept" },
+            { value: "topic" as const, label: t("Topic") },
+            { value: "concept" as const, label: t("Concept") },
           ]}
         />
       )}
       {asIdea &&
         (projects.length === 0 ? (
-          <TextField label="Project" placeholder="e.g. my first app" value={projectName} onChange={(e) => setProjectName(e.target.value)} />
+          <TextField label={t("Project")} placeholder={t("e.g. my first app")} value={projectName} onChange={(e) => setProjectName(e.target.value)} />
         ) : (
           <label className="flex flex-col gap-1 text-[13px] font-medium text-muted">
-            Which project
+            {t("Which project")}
             <select
               value={chosenProject?.id ?? ""}
               onChange={(e) => setProjectId(e.target.value)}
@@ -95,15 +98,15 @@ export function LearningCaptureForm({ onBack, onDone, defaultTarget = "topic" }:
           </label>
         ))}
       <TextField
-        label={asIdea ? "Idea" : asConcept ? "Concept" : "Topic"}
-        placeholder={asIdea ? "e.g. add dark mode" : asConcept ? "e.g. volumes, hooks, indexes…" : "e.g. Docker, React, SQL…"}
+        label={asIdea ? t("Idea") : asConcept ? t("Concept") : t("Topic")}
+        placeholder={asIdea ? t("e.g. add dark mode") : asConcept ? t("e.g. volumes, hooks, indexes…") : t("e.g. Docker, React, SQL…")}
         autoFocus
         value={text}
         onChange={(e) => setText(e.target.value)}
       />
       {asConcept && (
         <label className="flex flex-col gap-1 text-[13px] font-medium text-muted">
-          Which topic
+          {t("Which topic")}
           <select value={chosenTopic?.id ?? ""} onChange={(e) => setTopicId(e.target.value)} className="h-11 rounded-xl border border-line bg-surface px-3 text-base text-ink">
             {topics.map((t) => (
               <option key={t.id} value={t.id}>
@@ -114,7 +117,7 @@ export function LearningCaptureForm({ onBack, onDone, defaultTarget = "topic" }:
         </label>
       )}
       <Button type="submit" variant="primary" size="lg" disabled={!valid}>
-        Add
+        {t("Add")}
       </Button>
     </form>
   );

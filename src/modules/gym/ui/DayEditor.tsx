@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { midSentence, plural, t } from "@/shared/i18n";
 import { HeroInput, Icon, useConfirm } from "@/shared/ui";
 import { newExercise, type DayPlan, type ExerciseDef } from "../domain/plan";
 import { ExerciseEditSheet } from "./ExerciseEditSheet";
@@ -23,7 +24,13 @@ export function DayEditor({ day, onChange }: { day: DayPlan; onChange: (day: Day
     setEditing(null);
   };
   const remove = async (exercise: ExerciseDef) => {
-    if (!(await confirm({ title: `¿Quitar «${exercise.name}» de la rutina?`, message: "Lo que ya registraste no se borra.", confirmLabel: "Quitar", cancelLabel: "Cancelar" })))
+    if (
+      !(await confirm({
+        title: t("Remove “{name}” from your routine?", { name: exercise.name }),
+        message: t("What you've already logged won't be deleted."),
+        confirmLabel: t("Remove"),
+      }))
+    )
       return;
     onChange({ ...day, exercises: day.exercises.filter((e) => e.key !== exercise.key) });
     setEditing(null);
@@ -32,7 +39,7 @@ export function DayEditor({ day, onChange }: { day: DayPlan; onChange: (day: Day
   return (
     <section aria-label={day.name} className="overflow-hidden rounded-3xl bg-surface">
       <HeroInput
-        label={`Nombre del ${day.name.toLowerCase()}`}
+        label={t("Name for {day}", { day: midSentence(day.name) })}
         tone="gym"
         className="px-5 py-5"
         value={focus}
@@ -66,7 +73,7 @@ export function DayEditor({ day, onChange }: { day: DayPlan; onChange: (day: Day
           className="flex min-h-13 w-full cursor-pointer items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-gym text-[15px] font-semibold text-gym transition-transform active:scale-[0.98]"
         >
           <Icon name="plus" size={20} strokeWidth={2.5} />
-          Agregar ejercicio
+          {t("Add exercise")}
         </button>
       </div>
       <ExerciseEditSheet exercise={editing} isNew={isNew} onClose={() => setEditing(null)} onSave={save} onRemove={(e) => void remove(e)} />
@@ -74,8 +81,8 @@ export function DayEditor({ day, onChange }: { day: DayPlan; onChange: (day: Day
   );
 }
 
-/** "3 series de 8 a 10 reps" */
+/** "3 sets of 8–10 reps" */
 function describeSets({ sets, min, max, measure }: ExerciseDef): string {
-  const amount = min === max ? `${max}` : `${min} a ${max}`;
-  return `${sets} ${sets === 1 ? "serie" : "series"} de ${amount} ${measure === "seconds" ? "seg" : "reps"}`;
+  const amount = min === max ? `${max}` : `${min}–${max}`;
+  return plural(sets, "{count} set of {amount}", "{count} sets of {amount}", { amount: `${amount} ${measure === "seconds" ? t("sec") : t("reps")}` });
 }

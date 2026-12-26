@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { AddWord } from "@/modules/english";
 import { LearningCaptureForm } from "@/modules/learning";
+import { t } from "@/shared/i18n";
 import { Fab, Icon, Sheet, type IconName } from "@/shared/ui";
 
 type Step = "choose" | "word" | "learning" | "idea";
@@ -14,17 +15,17 @@ type Step = "choose" | "word" | "learning" | "idea";
 export function QuickCapture() {
   const [step, setStep] = useState<Step | null>(null);
   const close = () => setStep(null);
-  const title = step === "word" ? "Add a word" : step === "learning" ? "Add something to learn" : step === "idea" ? "Project idea" : "What do you want to add?";
+  const title = step === "word" ? t("Add a word") : step === "learning" ? t("Add something to learn") : step === "idea" ? t("Project idea") : t("What do you want to add?");
 
   return (
     <>
-      <Fab label="Add something" onClick={() => setStep("choose")} />
+      <Fab label={t("Add something")} onClick={() => setStep("choose")} />
       <Sheet open={step !== null} onClose={close} title={title}>
         {step === "choose" && (
           <div className="flex flex-col gap-2">
-            <Choice icon="talk" title="English word" text="Save it now, complete it later." onClick={() => setStep("word")} />
-            <Choice icon="learn" title="Something to learn" text="A new topic, or a concept in a topic." onClick={() => setStep("learning")} />
-            <Choice icon="edit" title="Project idea" text="A change or something to add." onClick={() => setStep("idea")} />
+            <Choice icon="talk" title={t("English word")} text={t("Save it now, complete it later.")} onClick={() => setStep("word")} />
+            <Choice icon="learn" title={t("Something to learn")} text={t("A new topic, or a concept in a topic.")} onClick={() => setStep("learning")} />
+            <Choice icon="edit" title={t("Project idea")} text={t("A change or something to add.")} onClick={() => setStep("idea")} />
           </div>
         )}
         {step === "word" && (
@@ -63,7 +64,7 @@ function BackButton({ onClick }: { onClick: () => void }) {
   return (
     <button type="button" onClick={onClick} className="-ml-1 flex min-h-11 cursor-pointer items-center gap-1 self-start text-sm font-semibold text-accent">
       <Icon name="chevronLeft" size={18} />
-      Back
+      {t("Back")}
     </button>
   );
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { t } from "@/shared/i18n";
 import { cn } from "@/shared/lib/cn";
 import { HeroInput, Icon, Sheet, SheetActions, type IconName } from "@/shared/ui";
 import { isDictionaryAvailable } from "../application/use-dictionary";
@@ -18,7 +19,7 @@ interface WordSheetProps {
 /** Editar una palabra como si fuera su tarjeta del juego: adelante la palabra, atrás qué significa y tu oración. */
 export function WordSheet({ word, onClose, onSave, onDelete }: WordSheetProps) {
   return (
-    <Sheet open={word !== null} onClose={onClose} title="Edit card" focusField={false}>
+    <Sheet open={word !== null} onClose={onClose} title={t("Edit card")} focusField={false}>
       {/* key: al abrir otra palabra, el formulario arranca con sus datos. */}
       {word && <WordForm key={word.id} word={word} onSave={onSave} onDelete={onDelete} />}
     </Sheet>
@@ -45,23 +46,23 @@ function WordForm({ word, onSave, onDelete }: { word: Word; onSave: (word: Word)
       }}
     >
       <div className="overflow-hidden rounded-3xl bg-bg">
-        <HeroInput label="Word" value={text} onChange={setText} tone="accent" className="px-5 py-6" />
+        <HeroInput label={t("Word")} value={text} onChange={setText} tone="accent" className="px-5 py-6" />
         <div className="flex flex-col gap-4 p-4">
           <div className="flex flex-col gap-1.5">
             <div className="flex items-center justify-between gap-2">
               <label htmlFor="word-meaning" className="text-[15px] font-bold">
-                Meaning
+                {t("Meaning")}
               </label>
               <a href={dictionaryUrl(text || word.word)} target="_blank" rel="noopener noreferrer" className="flex min-h-9 items-center gap-1.5 text-sm font-semibold text-accent">
                 <Icon name="search" size={16} />
-                Dictionary
+                {t("Dictionary")}
               </a>
             </div>
             <input
               id="word-meaning"
               value={translation}
               onChange={(e) => setTranslation(e.target.value)}
-              placeholder="In Spanish"
+              placeholder={t("In Spanish")}
               className={cn(fieldClass, "h-13 !text-lg font-semibold placeholder:font-normal")}
             />
             {valid &&
@@ -71,7 +72,7 @@ function WordForm({ word, onSave, onDelete }: { word: Word; onSave: (word: Word)
               ) : (
                 <button type="button" onClick={() => setLooking(true)} className="flex min-h-11 cursor-pointer items-center gap-2 self-start text-sm font-semibold text-accent">
                   <Icon name="cards" size={18} />
-                  See other meanings
+                  {t("See other meanings")}
                 </button>
               ))}
           </div>
@@ -79,12 +80,12 @@ function WordForm({ word, onSave, onDelete }: { word: Word; onSave: (word: Word)
         </div>
       </div>
 
-      <div role="group" aria-label="Status" className="grid grid-cols-2 gap-2">
-        <StatusButton icon="cards" label="Practicing" active={!learned} activeClass="border-accent bg-accent-soft text-accent-ink" onClick={() => setLearned(false)} />
-        <StatusButton icon="check" label="Learned" active={learned} activeClass="border-ok bg-ok-soft text-ok-ink" onClick={() => setLearned(true)} />
+      <div role="group" aria-label={t("Status")} className="grid grid-cols-2 gap-2">
+        <StatusButton icon="cards" label={t("Practicing")} active={!learned} activeClass="border-accent bg-accent-soft text-accent-ink" onClick={() => setLearned(false)} />
+        <StatusButton icon="check" label={t("Learned|word")} active={learned} activeClass="border-ok bg-ok-soft text-ok-ink" onClick={() => setLearned(true)} />
       </div>
 
-      <SheetActions disabled={!valid} onDelete={() => onDelete(word)} deleteLabel="Delete word" />
+      <SheetActions disabled={!valid} onDelete={() => onDelete(word)} deleteLabel={t("Delete word")} />
     </form>
   );
 }

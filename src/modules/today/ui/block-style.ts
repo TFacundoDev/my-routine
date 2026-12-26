@@ -1,4 +1,5 @@
 import { blockLook, type BlockKind } from "@/modules/settings";
+import { t } from "@/shared/i18n";
 import type { IconName, Tone } from "@/shared/ui";
 import type { PlannedBlock } from "../domain/day";
 
@@ -10,10 +11,10 @@ interface BlockStyle {
 }
 
 const LINKS: Partial<Record<BlockKind, BlockStyle["link"]>> = {
-  english: { href: "/idiomas", label: "Open English" },
-  gym: { href: "/gym", label: "Open Gym" },
-  meal: { href: "/comida", label: "Open Food" },
-  study: { href: "/aprendizaje/temas", label: "Open Learning" },
+  english: { href: "/idiomas", label: t("Open English") },
+  gym: { href: "/gym", label: t("Open Gym") },
+  meal: { href: "/comida", label: t("Open Food") },
+  study: { href: "/aprendizaje/temas", label: t("Open Learning") },
 };
 
 /** Cada bloque se ve del color de su sección, con su ícono. */

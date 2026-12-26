@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { t } from "@/shared/i18n";
 import { cn } from "@/shared/lib/cn";
 import { Icon, type IconName } from "@/shared/ui";
 import type { LearningSnapshot } from "../data/learning.repository";
@@ -19,8 +20,8 @@ export function StudyBrowser({ data, picker }: { data: LearningSnapshot; picker:
   const [open, setOpen] = useState<string | null>(null);
   const folder = (id: string) => ({ open: open === id, onToggle: () => setOpen(open === id ? null : id) });
   const tabs: Array<{ value: Tab; label: string; icon: IconName; empty: boolean }> = [
-    { value: "projects", label: "Projects", icon: "folder", empty: data.projects.length === 0 },
-    { value: "topics", label: "Topics", icon: "learn", empty: data.topics.length === 0 },
+    { value: "projects", label: t("Projects"), icon: "folder", empty: data.projects.length === 0 },
+    { value: "topics", label: t("Topics"), icon: "learn", empty: data.topics.length === 0 },
   ];
   const shown = tabs.filter((t) => !t.empty);
   if (shown.length === 0) return null;
@@ -28,11 +29,11 @@ export function StudyBrowser({ data, picker }: { data: LearningSnapshot; picker:
   const uncategorized = topicsIn(data.topics, null);
   const groups = [
     ...data.categories.map((c) => ({ id: c.id, name: c.name, topics: topicsIn(data.topics, c.id) })),
-    { id: "none", name: data.categories.length > 0 ? "No category" : "", topics: uncategorized },
+    { id: "none", name: data.categories.length > 0 ? t("No category") : "", topics: uncategorized },
   ].filter((g) => g.topics.length > 0);
 
   return (
-    <section aria-label="Find what you did" className="flex flex-col gap-2">
+    <section aria-label={t("Find what you did")} className="flex flex-col gap-2">
       <div className="grid grid-cols-2 gap-2">
         {shown.map((t) => (
           <button
@@ -95,7 +96,7 @@ function ProjectIdeas({ project, picker }: { project: Project; picker: StudyPick
         {(task, drag) => <PickRow title={task.text} picked={task.done} onToggle={() => picker.toggleIdea(project.id, task)} drag={drag} />}
       </IdeaList>
       <ul>
-        <PickRow title="I worked on it" hint="Without choosing an idea" picked={picker.isPicked(project.id)} onToggle={() => picker.toggleProject(project.id)} />
+        <PickRow title={t("I worked on it")} hint={t("Without choosing an idea")} picked={picker.isPicked(project.id)} onToggle={() => picker.toggleProject(project.id)} />
       </ul>
       <form
         className="flex items-center rounded-2xl border-2 border-dashed border-line pr-1 pl-3"
@@ -107,15 +108,15 @@ function ProjectIdeas({ project, picker }: { project: Project; picker: StudyPick
         }}
       >
         <input
-          aria-label={`Something else you did in ${project.name}`}
-          placeholder="Something else you did"
+          aria-label={t("Something else you did in {name}", { name: project.name })}
+          placeholder={t("Something else you did")}
           value={text}
           onChange={(e) => setText(e.target.value)}
           className="h-12 min-w-0 flex-1 bg-transparent text-[15px] placeholder:text-muted focus:outline-none"
         />
         <button
           type="submit"
-          aria-label={`Add to ${project.name}`}
+          aria-label={t("Add to {name}", { name: project.name })}
           disabled={!text.trim()}
           className="flex size-11 flex-none cursor-pointer items-center justify-center text-learn disabled:cursor-default disabled:text-muted"
         >
@@ -127,7 +128,7 @@ function ProjectIdeas({ project, picker }: { project: Project; picker: StudyPick
 }
 
 function TopicConcepts({ topic, items, picker }: { topic: Topic; items: TopicItem[]; picker: StudyPicker }) {
-  if (items.length === 0) return <p className="px-1 text-sm text-muted">{topic.name} has no concepts yet.</p>;
+  if (items.length === 0) return <p className="px-1 text-sm text-muted">{t("{name} has no concepts yet.", { name: topic.name })}</p>;
   return (
     <ul className="flex flex-col gap-1.5">
       {items.map((item) => (

@@ -1,6 +1,6 @@
 /** API pública del módulo de ajustes. Otros módulos solo importan desde acá. */
 export { useSettings, useUpdateSettings } from "./application/use-settings";
-export type { Block, BlockKind, BodyProfile, MealSlot, Milestone, Settings } from "./domain/settings";
+export type { Block, BlockKind, BodyProfile, Goals, MealSlot, Milestone, Settings } from "./domain/settings";
 export {
   BLOCK_ACTIONS,
   blockKindSchema,
@@ -20,7 +20,8 @@ export { MilestoneRow } from "./ui/MilestoneRow";
 export { useBackupReminder, useDownloadBackup } from "./application/use-backup";
 export { SettingsScreen, type SettingsSectionDef } from "./ui/SettingsScreen";
 export { ThemeSync } from "./ui/ThemeSync";
-/** Secciones de Ajustes que también usa la guía de primer uso. */
-export { CalendarSection } from "./ui/sections/CalendarSection";
+export { LanguageSync } from "./ui/LanguageSync";
+/** Partes de Ajustes que también usa la guía de primer uso. */
+export { goalsFor, starterDay, STARTER_BLOCKS, withStarterDay, type StarterPick } from "./domain/starter-day";
+export { LanguageChoice } from "./ui/LanguageChoice";
 export { GoalsSection } from "./ui/sections/GoalsSection";
-export { ScheduleSection } from "./ui/sections/ScheduleSection";

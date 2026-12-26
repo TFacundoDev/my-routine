@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { midSentence, t } from "@/shared/i18n";
 import { cn } from "@/shared/lib/cn";
 import { Button, Icon, useConfirm } from "@/shared/ui";
 import { useExampleRoutine, useRoutine, useSaveRoutine } from "../application/use-workout";
@@ -9,7 +10,7 @@ import { DayEditor } from "./DayEditor";
 
 /**
  * Armar la rutina: los días de la semana arriba (tocar uno con + lo suma, los demás se eligen para editar)
- * y abajo los ejercicios del día elegido. Se usa en Gym (Editar rutina) y en la guía de primer uso.
+ * y abajo los ejercicios del día elegido.
  */
 export function RoutineSetup({ initialWeekday }: { initialWeekday?: number }) {
   const confirm = useConfirm();
@@ -17,25 +18,25 @@ export function RoutineSetup({ initialWeekday }: { initialWeekday?: number }) {
   const saveRoutine = useSaveRoutine();
   const exampleRoutine = useExampleRoutine();
   const [weekdayChoice, setWeekdayChoice] = useState<number | null>(initialWeekday ?? null);
-  if (!routine) return <p className="text-sm text-muted">Cargando…</p>;
+  if (!routine) return <p className="text-sm text-muted">{t("Loading…")}</p>;
   const days = routine;
   const day = days.find((d) => d.weekday === weekdayChoice) ?? days[0];
 
   const removeDay = async (existing: NonNullable<typeof day>) => {
     const count = existing.exercises.length;
-    const message = count > 0 ? `Se ${count === 1 ? "quita su ejercicio" : `quitan sus ${count} ejercicios`} de la rutina. Tu historial no se borra.` : undefined;
-    if (!(await confirm({ title: `¿Dejar de entrenar el ${existing.name.toLowerCase()}?`, message, confirmLabel: "Quitar día", cancelLabel: "Cancelar" }))) return;
+    const message = count > 0 ? t("Its exercises will be removed from your routine. Your history won't be deleted.") : undefined;
+    if (!(await confirm({ title: t("Stop training on {day}?", { day: midSentence(existing.name) }), message, confirmLabel: t("Remove day") }))) return;
     saveRoutine.mutate(days.filter((d) => d.weekday !== existing.weekday));
   };
   const loadExample = async () => {
-    const message = "Reemplaza los días y ejercicios que armaste. Tu historial de pesos no se borra.";
-    if (days.length > 0 && !(await confirm({ title: "¿Usar la rutina de ejemplo?", message, confirmLabel: "Usar ejemplo", cancelLabel: "Cancelar", tone: "neutral" }))) return;
+    const message = t("It replaces your days and exercises. Your weight history won't be deleted.");
+    if (days.length > 0 && !(await confirm({ title: t("Use the example routine?"), message, confirmLabel: t("Use example"), tone: "neutral" }))) return;
     exampleRoutine.mutate();
   };
 
   return (
-    <div lang="es" className="flex flex-col gap-3">
-      <div role="group" aria-label="Días de entrenamiento" className="grid grid-cols-5 gap-2">
+    <div className="flex flex-col gap-3">
+      <div role="group" aria-label={t("Training days")} className="grid grid-cols-5 gap-2">
         {TRAINING_WEEKDAYS.map((d) => {
           const trains = days.some((x) => x.weekday === d.weekday);
           const active = d.weekday === day?.weekday;
@@ -44,7 +45,7 @@ export function RoutineSetup({ initialWeekday }: { initialWeekday?: number }) {
               key={d.weekday}
               type="button"
               aria-pressed={trains ? active : undefined}
-              aria-label={trains ? d.name : `Entrenar el ${d.name.toLowerCase()}`}
+              aria-label={trains ? d.name : t("Train on {day}", { day: midSentence(d.name) })}
               onClick={() => {
                 if (!trains) saveRoutine.mutate([...days, trainingDay(d.weekday)].sort((a, b) => a.weekday - b.weekday));
                 setWeekdayChoice(d.weekday);
@@ -63,8 +64,8 @@ export function RoutineSetup({ initialWeekday }: { initialWeekday?: number }) {
 
       {!day ? (
         <div className="flex flex-col items-center gap-3 rounded-3xl bg-surface p-6 text-center">
-          <p className="font-display text-xl font-bold">Tocá los días que vas al gym</p>
-          <Button onClick={() => void loadExample()}>Usar un ejemplo</Button>
+          <p className="font-display text-xl font-bold">{t("Tap the days you go to the gym")}</p>
+          <Button onClick={() => void loadExample()}>{t("Use an example")}</Button>
         </div>
       ) : (
         <>
@@ -72,10 +73,10 @@ export function RoutineSetup({ initialWeekday }: { initialWeekday?: number }) {
           <div className="flex flex-wrap justify-between gap-x-4">
             <Button variant="link" className="text-muted" onClick={() => void removeDay(day)}>
               <Icon name="trash" size={16} />
-              Quitar el {day.name.toLowerCase()}
+              {t("Remove {day}", { day: midSentence(day.name) })}
             </Button>
             <Button variant="link" className="text-muted" onClick={() => void loadExample()}>
-              Usar el ejemplo
+              {t("Use the example")}
             </Button>
           </div>
         </>

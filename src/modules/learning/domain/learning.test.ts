@@ -72,7 +72,7 @@ describe("buscar lo que hiciste", () => {
 
   it("lo hecho en un proyecto dice la idea; si se borró, queda el proyecto", () => {
     const log = { ...base, id: "l", date: "2026-12-21", target: "project" as const, refId: "CVA" };
-    expect(describeStudyLog({ ...log, taskId: "login" }, data)).toEqual({ title: "Arreglar el login", context: "Project · CVA" });
+    expect(describeStudyLog({ ...log, taskId: "login" }, data)).toEqual({ title: "Arreglar el login", context: "CVA" });
     expect(describeStudyLog({ ...log, taskId: "borrada" }, data)).toEqual({ title: "CVA", context: "Project" });
   });
 });

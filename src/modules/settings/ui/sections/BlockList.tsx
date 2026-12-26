@@ -4,6 +4,7 @@ import { closestCenter, DndContext, KeyboardSensor, PointerSensor, useSensor, us
 import { rectSwappingStrategy, SortableContext, sortableKeyboardCoordinates, useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { useState } from "react";
+import { t } from "@/shared/i18n";
 import { cn } from "@/shared/lib/cn";
 import { newId } from "@/shared/lib/id";
 import { DashedButton, Icon, TONES, useToast } from "@/shared/ui";
@@ -49,7 +50,7 @@ export function BlockList({ blocks, onChange }: { blocks: Block[]; onChange: (ne
         </SortableContext>
       </DndContext>
       <DashedButton tone="accent" onClick={() => setEditing({ id: newId(), time: nextBlockTime(sorted), title: "", kind: "generic" })}>
-        Add a block
+        {t("Add a block")}
       </DashedButton>
       <BlockSheet
         block={editing}
@@ -59,7 +60,7 @@ export function BlockList({ blocks, onChange }: { blocks: Block[]; onChange: (ne
         onSave={(next) => write(isNew ? [...sorted, next] : sorted.map((b) => (b.id === next.id ? next : b)))}
         onRemove={(block) => {
           write(sorted.filter((b) => b.id !== block.id));
-          toast.showUndo(`“${block.title}” removed`, () => onChange(sorted));
+          toast.showUndo(t("“{title}” removed", { title: block.title }), () => onChange(sorted));
         }}
       />
     </div>
@@ -85,7 +86,7 @@ function BlockCard({ block: b, onEdit }: { block: Block; onEdit: () => void }) {
       <button
         type="button"
         ref={setActivatorNodeRef}
-        aria-label={`Move ${b.title}`}
+        aria-label={t("Move {title}", { title: b.title })}
         className="flex h-14 w-11 flex-none cursor-grab touch-none items-center justify-center text-muted active:cursor-grabbing"
         {...attributes}
         {...listeners}
