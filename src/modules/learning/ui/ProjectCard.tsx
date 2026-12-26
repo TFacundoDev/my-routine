@@ -5,9 +5,10 @@ import { useToday } from "@/shared/hooks/use-today";
 import { newId } from "@/shared/lib/id";
 import { cn } from "@/shared/lib/cn";
 import { Icon, useToast } from "@/shared/ui";
+import type { DragProps } from "@/shared/ui/SortableList";
 import { useLearningActions, useToggleIdea } from "../application/use-learning";
 import type { Project, ProjectTask } from "../domain/learning";
-import { IdeaList, type DragProps } from "./IdeaList";
+import { IdeaList } from "./IdeaList";
 import { InlineText } from "./InlineText";
 
 interface ProjectCardProps {

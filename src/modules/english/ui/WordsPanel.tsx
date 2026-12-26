@@ -3,8 +3,9 @@
 import { useState } from "react";
 import { cn } from "@/shared/lib/cn";
 import { Button, ChipGroup, Icon } from "@/shared/ui";
-import { useWords } from "../application/use-english";
-import { missingLabel, wordStatus, WORD_STATUS_LABELS, type Word, type WordStatus } from "../domain/english";
+import { SortableList } from "@/shared/ui/SortableList";
+import { useWordMutations, useWords } from "../application/use-english";
+import { missingLabel, moveWord, wordStatus, WORD_STATUS_LABELS, type Word, type WordStatus } from "../domain/english";
 import { WordEditor } from "./WordEditor";
 
 const FILTERS: WordStatus[] = ["pending", "review", "learned"];
@@ -16,9 +17,13 @@ interface WordsPanelProps {
   onComplete: () => void;
 }
 
-/** Tus palabras: cada una con su significado, o lo que le falta. Tocar una abre su tarjeta para editarla. */
+/**
+ * Tus palabras: cada una con su significado, o lo que le falta. Tocar una abre su tarjeta para editarla; mantenerla apretada
+ * y arrastrarla cambia su prioridad: las de arriba salen primero en el juego.
+ */
 export function WordsPanel({ filter: picked, onFilter, onComplete }: WordsPanelProps) {
   const { data: words = [] } = useWords();
+  const { saveOrder } = useWordMutations();
   const [editing, setEditing] = useState<Word | null>(null);
 
   const counts: Record<WordStatus, number> = { pending: 0, review: 0, learned: 0 };
@@ -38,13 +43,20 @@ export function WordsPanel({ filter: picked, onFilter, onComplete }: WordsPanelP
         options={FILTERS.map((status) => ({ value: status, label: `${WORD_STATUS_LABELS[status]} ${counts[status]}` }))}
       />
       {filtered.length > 0 && (
-        <ul className="flex flex-col divide-y divide-line-soft rounded-2xl bg-surface px-4">
-          {filtered.map((w) => (
-            <li key={w.id}>
+        <SortableList
+          items={filtered}
+          onMove={(fromId, toId) => {
+            const changed = moveWord(filtered, fromId, toId);
+            if (changed.length > 0) saveOrder.mutate(changed);
+          }}
+          className="divide-y divide-line-soft rounded-2xl bg-surface [&>li]:bg-surface [&>li]:px-4 [&>li]:ring-accent [&>li:first-child]:rounded-t-2xl [&>li:last-child]:rounded-b-2xl"
+        >
+          {(w, drag) => (
+            <li {...drag}>
               <WordRow word={w} onEdit={() => setEditing(w)} />
             </li>
-          ))}
-        </ul>
+          )}
+        </SortableList>
       )}
       {filter === "pending" && filtered.length > 0 && <Button onClick={onComplete}>Complete with Claude</Button>}
       <WordEditor word={editing} onClose={() => setEditing(null)} />

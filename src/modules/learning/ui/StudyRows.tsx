@@ -3,9 +3,9 @@
 import type { ReactNode } from "react";
 import { cn } from "@/shared/lib/cn";
 import { Icon } from "@/shared/ui";
+import type { DragProps } from "@/shared/ui/SortableList";
 import type { ProjectTask, TopicItem } from "../domain/learning";
 import { ConceptTag } from "./ConceptTag";
-import type { DragProps } from "./IdeaList";
 
 /** Lo que las listas necesitan para mostrar qué está marcado hoy y para marcarlo. */
 export interface StudyPicker {

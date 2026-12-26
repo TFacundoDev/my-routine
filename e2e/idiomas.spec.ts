@@ -1,4 +1,4 @@
-import { entity, expect, test } from "./fixtures";
+import { dragRow, entity, expect, savedRows, test } from "./fixtures";
 
 const word = (text: string, changes: Record<string, unknown> = {}) =>
   entity({ word: text, translation: `trad ${text}`, sentence: `A sentence with ${text}.`, learned: false, ...changes });
@@ -122,4 +122,26 @@ test("con el teclado abierto, la ventana queda arriba de él", async ({ page, st
       return box.y + box.height;
     })
     .toBeLessThanOrEqual(visible);
+});
+
+test("las palabras se ordenan arrastrando, y las de arriba salen primero en el juego", async ({ page, start }) => {
+  const at = (day: number) => ({ createdAt: `2026-11-0${day}T10:00:00.000Z`, updatedAt: `2026-11-0${day}T10:00:00.000Z` });
+  await start({ words: [word("deploy", at(1)), word("thread", at(2)), word("branch", at(3))] });
+  await page.goto("/idiomas");
+  const list = page.getByRole("region", { name: "My words" });
+  const rows = list.getByRole("listitem");
+  const deck = page.getByRole("region", { name: "Word deck" });
+  await expect(rows).toHaveText([/^branch/, /^thread/, /^deploy/]);
+  await rows.nth(1).scrollIntoViewIfNeeded();
+  await dragRow(page, rows.nth(1), rows.nth(0));
+  await expect(rows).toHaveText([/^thread/, /^branch/, /^deploy/]);
+  // Soltarla no abre su tarjeta.
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(deck.getByText("thread")).toBeVisible();
+
+  await rows.nth(2).getByRole("button").press("Alt+ArrowUp");
+  await expect(rows).toHaveText([/^thread/, /^deploy/, /^branch/]);
+  await expect.poll(async () => (await savedRows(page, "words")).filter((w) => w.position !== null && w.position !== undefined).length).toBe(2);
+  await page.reload();
+  await expect(rows).toHaveText([/^thread/, /^deploy/, /^branch/]);
 });

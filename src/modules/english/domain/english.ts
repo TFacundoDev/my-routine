@@ -6,6 +6,8 @@ export const wordSchema = baseEntitySchema.extend({
   translation: z.string(),
   sentence: z.string(),
   learned: z.boolean(),
+  /** Lugar que le diste al ordenar tus palabras (menor va antes). null: todavía no la moviste, va después de las ordenadas. */
+  position: z.number().nullable().default(null),
 });
 export type Word = z.infer<typeof wordSchema>;
 
@@ -33,15 +35,53 @@ export function missingLabel(word: Pick<Word, "translation" | "sentence" | "lear
   return word.translation.trim() ? "Add a sentence" : "Add the meaning";
 }
 
+/** Las que ordenaste van antes que las demás, en tu orden. 0 si no hay diferencia: desempata quien llama. */
+function byPriority(a: Word, b: Word): number {
+  if (a.position === null || b.position === null) return Number(a.position === null) - Number(b.position === null);
+  return a.position - b.position;
+}
+
+/** Tus palabras como se ven en la lista: primero las ordenadas por vos y después el resto, de la más nueva a la más vieja. */
+export function sortWords(words: Word[]): Word[] {
+  return [...words].sort((a, b) => byPriority(a, b) || b.createdAt.localeCompare(a.createdAt));
+}
+
+/**
+ * Mover una palabra al lugar de otra, en una lista ya ordenada. Devuelve solo las que cambian: casi siempre
+ * la movida, que toma un número entre sus vecinas. Si quedó debajo de otras sin ordenar, esas también
+ * toman su lugar, para que nada cambie de orden a la vista.
+ */
+export function moveWord(list: Word[], fromId: string, toId: string): Word[] {
+  const to = list.findIndex((w) => w.id === toId);
+  const moved = list.find((w) => w.id === fromId);
+  if (!moved || to < 0 || fromId === toId) return [];
+  const next = list.filter((w) => w.id !== fromId);
+  next.splice(to, 0, moved);
+  const above = next.slice(0, to);
+  if (above.some((w) => w.position === null)) {
+    return next.slice(0, to + 1).flatMap((w, position) => (w.position === position ? [] : [{ ...w, position }]));
+  }
+  const before = above.at(-1)?.position ?? null;
+  const after = next[to + 1]?.position ?? null;
+  const position = before === null ? (after ?? 1) - 1 : after === null ? before + 1 : (before + after) / 2;
+  return [{ ...moved, position }];
+}
+
+/** De las que ordenaste, cuántas entran siempre en cada ronda. El resto va rotando, para que ninguna quede olvidada. */
+const PRIORITY_CARDS = 5;
+
 /**
  * Palabras para el juego: solo las que estás practicando (completas y no aprendidas).
- * Primero las que hace más tiempo no tocás.
+ * Primero las de más arriba en tu orden y después las que hace más tiempo no tocás.
  */
 export function practiceQueue(words: Word[], limit = 10): Word[] {
-  return words
-    .filter((w) => wordStatus(w) === "review")
-    .sort((a, b) => a.updatedAt.localeCompare(b.updatedAt))
-    .slice(0, limit);
+  const ready = words.filter((w) => wordStatus(w) === "review");
+  const top = ready
+    .filter((w) => w.position !== null)
+    .sort(byPriority)
+    .slice(0, PRIORITY_CARDS);
+  const rest = ready.filter((w) => !top.includes(w)).sort((a, b) => a.updatedAt.localeCompare(b.updatedAt));
+  return [...top, ...rest].slice(0, limit);
 }
 
 /** Lo que se anota de una palabra nueva: el significado se puede dejar para después. */
@@ -50,10 +90,10 @@ export interface NewWord {
   translation?: string;
 }
 
-/** Todas las que se pueden elegir para jugar (las no aprendidas): primero las que ya tienen significado. */
+/** Todas las que se pueden elegir para jugar (las no aprendidas): primero las que ya tienen significado, y entre ellas las que ordenaste. */
 export function playableWords(words: Word[]): Word[] {
   const hasMeaning = (w: Word) => Number(w.translation.trim() !== "");
-  return words.filter((w) => !w.learned).sort((a, b) => hasMeaning(b) - hasMeaning(a) || a.word.localeCompare(b.word));
+  return words.filter((w) => !w.learned).sort((a, b) => hasMeaning(b) - hasMeaning(a) || byPriority(a, b) || a.word.localeCompare(b.word));
 }
 
 /** Cuántas palabras se eligen solas con "Pick for me". */

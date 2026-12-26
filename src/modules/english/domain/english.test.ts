@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { createEntity } from "@/shared/domain/entity";
 import { DEFAULT_ACTIVITIES, englishDay } from "./activities";
-import { answerCard, describeCard, playableWords, minutesOn, practiceQueue, roundSummary, startRound, wordStatus, type EnglishSession, type Word, drillCards } from "./english";
+import { answerCard, describeCard, playableWords, minutesOn, moveWord, practiceQueue, roundSummary, sortWords, startRound, wordStatus, type EnglishSession, type Word, drillCards } from "./english";
 import { parseMeanings } from "./meanings";
 
-const word = (patch: Partial<Word>): Word => createEntity<Word>({ word: "deploy", translation: "", sentence: "", learned: false, ...patch });
+const word = (patch: Partial<Word>): Word => createEntity<Word>({ word: "deploy", translation: "", sentence: "", learned: false, position: null, ...patch });
 
 describe("estado de las palabras", () => {
   it("queda pendiente si le falta traducción u oración", () => {
@@ -86,6 +86,51 @@ describe("inglés del día", () => {
   });
 });
 
+describe("prioridad de las palabras", () => {
+  const ready = (id: string, day: number, position: number | null = null): Word => {
+    const at = `2026-12-${10 + day}T00:00:00.000Z`;
+    return { ...word({ word: id, translation: "t", sentence: "s", position }), id, createdAt: at, updatedAt: at };
+  };
+  const ids = (words: Word[]) => words.map((w) => w.id);
+  /** Mueve y devuelve cómo queda la lista, y cuántas se guardaron. */
+  const move = (words: Word[], from: string, to: string) => {
+    const list = sortWords(words);
+    const changed = moveWord(list, from, to);
+    return { list: sortWords(list.map((w) => changed.find((c) => c.id === w.id) ?? w)), saved: changed.length };
+  };
+
+  it("sin ordenar, la más nueva va primero; mover una arriba guarda solo esa", () => {
+    const words = [ready("a", 1), ready("b", 2), ready("c", 3)];
+    expect(ids(sortWords(words))).toEqual(["c", "b", "a"]);
+    const { list, saved } = move(words, "a", "c");
+    expect(ids(list)).toEqual(["a", "c", "b"]);
+    expect(saved).toBe(1);
+  });
+
+  it("cualquier movimiento deja la lista como se soltó", () => {
+    let words = ["a", "b", "c", "d", "e"].map((id, i) => ready(id, i));
+    for (const [from, to] of [[0, 3], [4, 0], [2, 1], [1, 4], [3, 0], [0, 1], [0, 4], [3, 2]] as const) {
+      const before = sortWords(words);
+      const expected = ids(before).filter((id) => id !== before[from]!.id);
+      expected.splice(to, 0, before[from]!.id);
+      words = move(words, before[from]!.id, before[to]!.id).list;
+      expect(ids(words)).toEqual(expected);
+    }
+  });
+
+  it("una palabra nueva no se pone arriba de las que ordenaste", () => {
+    const { list } = move([ready("a", 1), ready("b", 2)], "a", "b");
+    expect(ids(sortWords([...list, ready("nueva", 9)]))).toEqual(["a", "nueva", "b"]);
+  });
+
+  it("en el juego salen primero las de arriba, y las demás siguen rotando", () => {
+    const top = Array.from({ length: 7 }, (_, i) => ready(`p${i}`, 15, i));
+    const rest = [ready("reciente", 9), ready("olvidada", 0)];
+    expect(ids(practiceQueue([...rest, ...top], 7))).toEqual(["p0", "p1", "p2", "p3", "p4", "olvidada", "reciente"]);
+    expect(ids(practiceQueue(rest))).toEqual(["olvidada", "reciente"]);
+  });
+});
+
 describe("práctica intensiva", () => {
   const word = (id: string) => ({
     id,
@@ -93,6 +138,7 @@ describe("práctica intensiva", () => {
     translation: "t",
     sentence: "s",
     learned: false,
+    position: null,
     createdAt: "2026-01-01T00:00:00.000Z",
     updatedAt: "2026-01-01T00:00:00.000Z",
     deletedAt: null,

@@ -89,3 +89,33 @@ export async function openBlock(page: Page, title: string): Promise<Locator> {
 export const doneBlock = (page: Page, title: string) => page.getByLabel(`Unmark ${title}`, { exact: true });
 
 export { expect };
+
+/** Arrastra una fila hasta el lugar de otra, con el mouse. */
+export async function dragRow(page: Page, from: Locator, to: Locator): Promise<void> {
+  const [a, b] = [await from.boundingBox(), await to.boundingBox()];
+  if (!a || !b) throw new Error("La fila no está a la vista");
+  await page.mouse.move(a.x + 80, a.y + a.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(b.x + 80, b.y + b.height / 2, { steps: 12 });
+  await page.mouse.up();
+}
+
+/** Lo que ya quedó guardado en una tabla. Para esperar antes de recargar: en pantalla se ve un instante antes de guardarse. */
+export function savedRows(page: Page, table: string): Promise<Array<Record<string, unknown>>> {
+  return page.evaluate(
+    (name) =>
+      new Promise<Array<Record<string, unknown>>>((resolve, reject) => {
+        const opening = indexedDB.open("my-routine");
+        opening.onerror = () => reject(new Error("No se pudo abrir la base"));
+        opening.onsuccess = () => {
+          const db = opening.result;
+          const reading = db.transaction(name).objectStore(name).getAll();
+          reading.onsuccess = () => {
+            db.close();
+            resolve(reading.result as Array<Record<string, unknown>>);
+          };
+        };
+      }),
+    table,
+  );
+}

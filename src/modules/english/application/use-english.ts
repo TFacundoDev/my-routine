@@ -4,7 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { dayOf, isBetween } from "@/shared/lib/dates";
 import { getEnglishRepository } from "../data";
 import { englishDay, type Activity, type ActivityDraft, type EnglishDay } from "../domain/activities";
-import { minutesOn, type NewWord, type Word } from "../domain/english";
+import { minutesOn, sortWords, type NewWord, type Word } from "../domain/english";
 
 const englishKeys = {
   all: ["english"] as const,
@@ -86,8 +86,14 @@ export function useWordMutations() {
 
   const add = useMutation({ mutationFn: (word: NewWord) => repo().addWord(word), onSuccess: refresh });
   const save = useMutation({ mutationFn: (word: Word) => repo().saveWord(word), onSuccess: refresh });
+  const saveOrder = useMutation({
+    mutationFn: (changed: Word[]) => repo().saveWords(changed),
+    // Al arrastrar, el nuevo orden se ve al instante, sin esperar a que se guarde.
+    onMutate: (changed) => client.setQueryData<Word[]>(englishKeys.words(), (old) => old && sortWords(old.map((w) => changed.find((c) => c.id === w.id) ?? w))),
+    onSettled: refresh,
+  });
   const remove = useMutation({ mutationFn: (id: string) => repo().deleteWord(id), onSuccess: refresh });
   const restore = useMutation({ mutationFn: (id: string) => repo().restoreWord(id), onSuccess: refresh });
 
-  return { add, save, remove, restore };
+  return { add, save, saveOrder, remove, restore };
 }
