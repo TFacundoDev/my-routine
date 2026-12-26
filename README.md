@@ -90,6 +90,7 @@ Se guardan en el navegador del dispositivo (IndexedDB). La app pide almacenamien
 
 - Commits: [Conventional Commits](https://www.conventionalcommits.org/es/) (`feat(gym): …`, `fix(hoy): …`). Los valida commitlint.
 - Ramas: trabajo en `develop`, PR hacia `main`.
+- Novedades: lo que se nota al usar la app se cuenta en [`releases.ts`](src/app/_releases/releases.ts), con el mismo número en `package.json`. Ahí está la plantilla. Se ve en el aviso de versión nueva y en Ajustes → Novedades.
 
 ## Próximos pasos
 

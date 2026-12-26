@@ -1,0 +1,58 @@
+import type { Release } from "./release";
+
+/**
+ * Las novedades de cada versión: se ven en el aviso de "Hay una versión nueva" y en Ajustes → Novedades.
+ *
+ * Antes de publicar algo que se nota al usar la app:
+ *   1. Copiá la plantilla arriba de todo en la lista (la más nueva va primera).
+ *   2. Poné ese mismo número en "version" de package.json.
+ *
+ * Qué número cambiar:
+ *   1.3.0 → 1.4.0  hay algo nuevo o que mejoró
+ *   1.3.0 → 1.3.1  solo arreglos
+ *   1.3.0 → 2.0.0  un cambio enorme: la app se usa distinto
+ *
+ * Cómo escribirlo: una frase corta por cambio, contada para quien usa la app y no para quien la programa.
+ *   Sí: "Copiá y pegá listas enteras de ideas."     No: "Refactor de ListTools."
+ *
+ * PLANTILLA
+ *   {
+ *     version: "1.4.0",
+ *     date: "2027-01-15",
+ *     changes: [
+ *       { kind: "new", en: "", es: "" },
+ *       { kind: "better", en: "", es: "" },
+ *       { kind: "fix", en: "", es: "" },
+ *     ],
+ *   },
+ */
+export const RELEASES: readonly [Release, ...Release[]] = [
+  {
+    version: "1.3.0",
+    date: "2026-12-26",
+    changes: [
+      { kind: "new", en: "Copy or paste a whole list of ideas or concepts.", es: "Copiá o pegá una lista entera de ideas o conceptos." },
+      { kind: "new", en: "A guide to every section, in Settings.", es: "Una guía de cada sección, en Ajustes." },
+      { kind: "new", en: "See what's new in each update.", es: "Mirá qué trae cada actualización." },
+      { kind: "better", en: "A new window for adding something just for today.", es: "Una ventana nueva para agregar algo solo por hoy." },
+      { kind: "fix", en: "You can now tap Undo with a window open.", es: "Ya se puede tocar Deshacer con una ventana abierta." },
+    ],
+  },
+  {
+    version: "1.2.0",
+    date: "2026-12-26",
+    changes: [
+      { kind: "new", en: "Use the whole app in English or Spanish.", es: "Usá toda la app en inglés o en español." },
+      { kind: "better", en: "A shorter welcome that builds your first day.", es: "Una bienvenida más corta, que arma tu primer día." },
+    ],
+  },
+  {
+    version: "1.1.0",
+    date: "2026-12-26",
+    changes: [
+      { kind: "new", en: "Press and drag to reorder ideas, concepts and words.", es: "Mantené apretado y arrastrá para ordenar ideas, conceptos y palabras." },
+      { kind: "new", en: "Finished ideas are kept in Completed.", es: "Las ideas terminadas quedan en Completadas." },
+      { kind: "better", en: "New look for Food and Learning.", es: "Nuevo diseño de Comida y Aprender." },
+    ],
+  },
+];

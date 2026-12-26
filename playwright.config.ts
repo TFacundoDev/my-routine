@@ -30,6 +30,7 @@ export default defineConfig({
     url: `http://localhost:${PORT}/hoy`,
     timeout: 180_000,
     reuseExistingServer: false,
-    env: { NEXT_PUBLIC_SYNC: "off" },
+    // Con una versión puesta, la app pregunta si hay una nueva, como en la publicada.
+    env: { NEXT_PUBLIC_SYNC: "off", APP_VERSION: "e2e" },
   },
 });

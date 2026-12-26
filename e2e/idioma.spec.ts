@@ -35,7 +35,7 @@ test("en Ajustes se cambia el idioma de toda la app, y queda elegido", async ({ 
   await expect(page.getByRole("radiogroup", { name: "Idioma" })).toBeVisible();
   await expect(page.locator("html")).toHaveAttribute("lang", "es");
 
-  for (const path of [...SECTIONS, "/ajustes#guide"]) {
+  for (const path of [...SECTIONS, "/ajustes#guide", "/ajustes#news"]) {
     await page.goto(path);
     await expect(page.getByRole("heading", { level: 1 }).locator("visible=true").first()).toBeVisible();
     await page.waitForTimeout(150);

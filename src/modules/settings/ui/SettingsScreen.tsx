@@ -22,8 +22,8 @@ export interface SettingsSectionDef {
 interface SettingsScreenProps {
   /** Secciones que aportan otros módulos (las compone la capa app). */
   extraSections?: SettingsSectionDef[];
-  /** Va al final de todo. */
-  lastSection?: SettingsSectionDef;
+  /** Las que van al final de todo. */
+  lastSections?: SettingsSectionDef[];
 }
 
 const onHashChange = (onChange: () => void) => {
@@ -48,7 +48,7 @@ const goTo = (id: string | null) => {
 };
 
 /** Ajustes: un mosaico con las secciones, cada una de su color. Tocar una la abre; en la compu quedan al costado. */
-export function SettingsScreen({ extraSections = [], lastSection }: SettingsScreenProps) {
+export function SettingsScreen({ extraSections = [], lastSections = [] }: SettingsScreenProps) {
   const requested = useHashSection();
   const isDesktop = useIsDesktop();
   const sections: SettingsSectionDef[] = [
@@ -58,7 +58,7 @@ export function SettingsScreen({ extraSections = [], lastSection }: SettingsScre
     ...extraSections,
     { id: "appearance", title: t("Language & theme"), icon: "moon", tone: "learn", content: <AppearanceSection /> },
     { id: "data", title: t("Backup"), icon: "folder", tone: "neutral", content: <DataSection /> },
-    ...(lastSection ? [lastSection] : []),
+    ...lastSections,
   ];
   const section = sections.find((s) => s.id === requested) ?? null;
 
