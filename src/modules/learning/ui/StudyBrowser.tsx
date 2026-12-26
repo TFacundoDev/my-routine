@@ -4,7 +4,8 @@ import { useState } from "react";
 import { cn } from "@/shared/lib/cn";
 import { Icon, type IconName } from "@/shared/ui";
 import type { LearningSnapshot } from "../data/learning.repository";
-import { openIdeas, sortItems, topicsIn, type Project, type Topic, type TopicItem } from "../domain/learning";
+import { sortItems, topicsIn, type Project, type Topic, type TopicItem } from "../domain/learning";
+import { IdeaList } from "./IdeaList";
 import { ConceptPickRow, FolderRow, PickRow, type StudyPicker } from "./StudyRows";
 
 type Tab = "projects" | "topics";
@@ -90,10 +91,10 @@ function ProjectIdeas({ project, picker }: { project: Project; picker: StudyPick
   const [text, setText] = useState("");
   return (
     <>
-      <ul className="flex flex-col gap-1.5">
-        {openIdeas(project, picker.date).map((task) => (
-          <PickRow key={task.id} title={task.text} picked={task.done} onToggle={() => picker.toggleIdea(project.id, task)} />
-        ))}
+      <IdeaList project={project} date={picker.date} className="gap-1.5">
+        {(task, drag) => <PickRow title={task.text} picked={task.done} onToggle={() => picker.toggleIdea(project.id, task)} drag={drag} />}
+      </IdeaList>
+      <ul>
         <PickRow title="I worked on it" hint="Without choosing an idea" picked={picker.isPicked(project.id)} onToggle={() => picker.toggleProject(project.id)} />
       </ul>
       <form

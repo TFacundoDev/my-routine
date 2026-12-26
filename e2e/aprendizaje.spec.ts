@@ -1,3 +1,4 @@
+import type { Locator } from "@playwright/test";
 import { entity, expect, openBlock, test, type Seed } from "./fixtures";
 
 function learning(): Seed {
@@ -68,6 +69,43 @@ test("en Hoy se marcan varias ideas de un proyecto y quedan hechas también ahí
   await expect(page.getByRole("checkbox", { name: "Arreglar el login: done" })).toBeVisible();
   await expect(page.getByRole("checkbox", { name: "Publicar la app: done" })).toBeVisible();
   await expect(page.getByRole("button", { name: /^Completed/ })).toHaveCount(0);
+});
+
+test("las ideas se ordenan arrastrando, en Hoy y en Proyectos, sin marcarlas", async ({ page, start }) => {
+  const tasks = ["Uno", "Dos", "Tres"].map((text) => ({ id: text, text, done: false }));
+  await start({ ...learning(), projects: [entity({ name: "CVA", position: 0, tasks })] });
+  const drag = async (from: Locator, to: Locator) => {
+    const [a, b] = [await from.boundingBox(), await to.boundingBox()];
+    if (!a || !b) throw new Error("La fila no está a la vista");
+    await page.mouse.move(a.x + 80, a.y + a.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(b.x + 80, b.y + b.height / 2, { steps: 12 });
+    await page.mouse.up();
+  };
+
+  const dialog = await openBlock(page, "Programar");
+  await dialog.getByRole("button", { name: "Projects" }).click();
+  await dialog.getByRole("button", { name: "CVA" }).click();
+  const rows = dialog.getByRole("button", { name: /^(Uno|Dos|Tres)$/ });
+  await rows.nth(2).scrollIntoViewIfNeeded();
+  await drag(rows.nth(0), rows.nth(2));
+  await expect(rows).toHaveText(["Dos", "Tres", "Uno"]);
+  // Soltarla no cuenta como tocarla.
+  for (const row of await rows.all()) await expect(row).toHaveAttribute("aria-pressed", "false");
+  await rows.nth(0).click();
+  await expect(rows.nth(0)).toHaveAttribute("aria-pressed", "true");
+
+  await page.goto("/aprendizaje/proyectos");
+  await page.getByRole("button", { name: /^CVA/ }).click();
+  const ideas = page.getByRole("button", { name: /Tap to edit/ });
+  await expect(ideas).toHaveText(["Dos", "Tres", "Uno"]);
+  await drag(ideas.nth(2), ideas.nth(0));
+  await expect(ideas).toHaveText(["Uno", "Dos", "Tres"]);
+  await ideas.nth(0).press("Alt+ArrowDown");
+  await expect(ideas).toHaveText(["Dos", "Uno", "Tres"]);
+  await page.reload();
+  await page.getByRole("button", { name: /^CVA/ }).click();
+  await expect(ideas).toHaveText(["Dos", "Uno", "Tres"]);
 });
 
 test("las ideas hechas otros días están en Completed y se pueden volver a abrir", async ({ page, start }) => {

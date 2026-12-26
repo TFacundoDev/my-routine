@@ -6,7 +6,8 @@ import { newId } from "@/shared/lib/id";
 import { cn } from "@/shared/lib/cn";
 import { Icon, useToast } from "@/shared/ui";
 import { useLearningActions, useToggleIdea } from "../application/use-learning";
-import { openIdeas, type Project, type ProjectTask } from "../domain/learning";
+import type { Project, ProjectTask } from "../domain/learning";
+import { IdeaList, type DragProps } from "./IdeaList";
 import { InlineText } from "./InlineText";
 
 interface ProjectCardProps {
@@ -33,8 +34,8 @@ export function ProjectCard({ project, expanded, onToggle }: ProjectCardProps) {
     toast.showUndo(`“${task.text}” deleted`, () => change((tasks) => [...tasks.slice(0, index), task, ...tasks.slice(index)]));
   };
 
-  const row = (task: ProjectTask) => (
-    <li key={task.id} className="flex min-h-11 items-center gap-0.5">
+  const row = (task: ProjectTask, drag: DragProps) => (
+    <li {...drag} className={cn("flex min-h-11 items-center gap-0.5 rounded-xl bg-surface", drag.className)}>
       <button
         type="button"
         role="checkbox"
@@ -72,7 +73,9 @@ export function ProjectCard({ project, expanded, onToggle }: ProjectCardProps) {
       </h2>
       {expanded && (
         <div className="flex animate-[fade-in_160ms_ease-out] flex-col px-2 pb-2">
-          <ul className="flex flex-col">{openIdeas(project, today).map(row)}</ul>
+          <IdeaList project={project} date={today}>
+            {row}
+          </IdeaList>
           <form
             className="flex min-h-11 items-center gap-0.5"
             onSubmit={(e) => {

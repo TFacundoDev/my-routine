@@ -130,6 +130,17 @@ export function openIdeas(project: Project, date: string): ProjectTask[] {
   return project.tasks.filter((t) => !t.done || t.doneOn === date);
 }
 
+/** Mueve una idea al lugar de otra, al arrastrarla. Las que no están a la vista (hechas otros días) quedan donde estaban respecto del resto. */
+export function moveIdea(tasks: ProjectTask[], fromId: string, toId: string): ProjectTask[] {
+  const from = tasks.findIndex((t) => t.id === fromId);
+  const to = tasks.findIndex((t) => t.id === toId);
+  const moved = tasks[from];
+  if (!moved || to < 0) return tasks;
+  const next = tasks.filter((t) => t.id !== fromId);
+  next.splice(to, 0, moved);
+  return next;
+}
+
 export interface CompletedDay {
   /** null: se hicieron antes de que la app anotara el día. */
   date: string | null;

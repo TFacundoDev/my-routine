@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createEntity } from "@/shared/domain/entity";
-import { belongsToBlock, describeStudyLog, moveTopic, nextStatus, reorder, searchStudy, sortItems, topicProgress, topicsIn, type Project, type Topic, type TopicItem, lastSeen, completedIdeas, markIdea, openIdeas, withIdeaDays } from "./learning";
+import { belongsToBlock, describeStudyLog, moveTopic, nextStatus, reorder, searchStudy, sortItems, topicProgress, topicsIn, type Project, type Topic, type TopicItem, lastSeen, completedIdeas, markIdea, moveIdea, openIdeas, withIdeaDays } from "./learning";
 
 describe("aprendizaje", () => {
   it("el estado rota: por aprender → aprendiendo → aprendido → por aprender", () => {
@@ -93,6 +93,14 @@ describe("ideas completadas", () => {
   it("al otro día pasan a completadas", () => {
     expect(openIdeas(projects[0]!, "2026-12-27").map((t) => t.id)).toEqual(["falta"]);
     expect(completedIdeas(projects, "2026-12-27")[0]).toMatchObject({ date: "2026-12-26" });
+  });
+
+  it("arrastrar una idea la pone en el lugar de la otra, con las ya hechas en el medio", () => {
+    const tasks = ["a", "hecha", "b", "c"].map((id) => ({ id, text: id, done: id === "hecha" }));
+    const ids = (from: string, to: string) => moveIdea(tasks, from, to).map((t) => t.id);
+    expect(ids("a", "c")).toEqual(["hecha", "b", "c", "a"]);
+    expect(ids("c", "a")).toEqual(["c", "a", "hecha", "b"]);
+    expect(ids("a", "borrada")).toEqual(["a", "hecha", "b", "c"]);
   });
 
   it("dejarla pendiente le saca el día, y las de antes lo toman de lo anotado", () => {

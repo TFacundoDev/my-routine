@@ -5,6 +5,7 @@ import { cn } from "@/shared/lib/cn";
 import { Icon } from "@/shared/ui";
 import type { ProjectTask, TopicItem } from "../domain/learning";
 import { ConceptTag } from "./ConceptTag";
+import type { DragProps } from "./IdeaList";
 
 /** Lo que las listas necesitan para mostrar qué está marcado hoy y para marcarlo. */
 export interface StudyPicker {
@@ -23,14 +24,16 @@ interface PickRowProps {
   hint?: string | undefined;
   picked: boolean;
   onToggle: () => void;
+  /** Si la fila se puede arrastrar para ordenarla. */
+  drag?: DragProps;
   trailing?: ReactNode;
   children?: ReactNode;
 }
 
 /** Algo que se puede marcar como hecho hoy. Se marcan todos los que quieras. */
-export function PickRow({ title, hint, picked, onToggle, trailing, children }: PickRowProps) {
+export function PickRow({ title, hint, picked, onToggle, drag, trailing, children }: PickRowProps) {
   return (
-    <li className={cn("flex flex-col rounded-2xl transition-colors", picked ? "bg-learn-soft text-learn-ink" : "bg-bg")}>
+    <li {...drag} className={cn("flex flex-col rounded-2xl", !drag && "transition-colors", picked ? "bg-learn-soft text-learn-ink" : "bg-bg", drag?.className)}>
       <button
         type="button"
         aria-pressed={picked}
