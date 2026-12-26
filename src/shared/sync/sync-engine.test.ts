@@ -3,7 +3,8 @@ import { createBackup, restoreBackup } from "../infrastructure/backup";
 import { AppDatabase, setDbForTesting, type StoredRecord } from "../infrastructure/db";
 import { MERGE_FIELDS, mergeFields } from "./field-merge";
 import { NATURAL_KEYS } from "./natural-keys";
-import { OfflineError, type PullResult, type PushResult, type SyncApi, type SyncChange } from "./sync-api";
+import { OfflineError } from "../api";
+import type { PullResult, PushResult, SyncApi, SyncChange } from "./sync-api";
 import { BATCH, clearLocalData, SyncEngine } from "./sync-engine";
 
 /** Servidor de mentira con las mismas reglas que la API: gana el último modificado y las claves naturales. */
