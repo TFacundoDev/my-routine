@@ -1,3 +1,4 @@
+import { t } from "@/shared/i18n";
 import { cn } from "@/shared/lib/cn";
 import { CheckButton, Icon, TONES } from "@/shared/ui";
 import type { PlannedBlock } from "../domain/day";
@@ -43,19 +44,25 @@ export function BlockRow({ block, done, skipped, current, past = false, minutesL
         {skipped ? (
           <span aria-hidden="true" className="flex size-7 flex-none items-center justify-center rounded-full border-2 border-dashed border-line" />
         ) : (
-          <CheckButton tone={tone} icon={icon} checked={done} onToggle={onToggle} label={`${done ? "Unmark" : "Mark"} ${block.title}`} />
+          <CheckButton
+            tone={tone}
+            icon={icon}
+            checked={done}
+            onToggle={onToggle}
+            label={done ? t("Unmark {name}", { name: block.title }) : t("Mark {name}", { name: block.title })}
+          />
         )}
         <button type="button" aria-haspopup="dialog" onClick={onOpen} className="flex min-w-0 flex-1 cursor-pointer flex-col gap-0.5 text-left">
           <span className={cn("text-base font-semibold", done && "text-muted line-through", (skipped || faded) && "text-muted")}>{block.title}</span>
           <span className="flex items-center gap-1.5 whitespace-nowrap text-[13px] text-muted">
             {block.time} – {block.end}
-            {skipped && " · not today"}
-            {block.extra && !skipped && " · just today"}
+            {skipped && ` · ${t("not today")}`}
+            {block.extra && !skipped && ` · ${t("just today")}`}
           </span>
         </button>
         <button
           type="button"
-          aria-label={`Options for ${block.title}`}
+          aria-label={t("Options for {title}", { title: block.title })}
           aria-haspopup="dialog"
           onClick={onOptions}
           className="flex size-11 flex-none cursor-pointer items-center justify-center rounded-xl text-muted"
@@ -71,7 +78,7 @@ export function BlockRow({ block, done, skipped, current, past = false, minutesL
         >
           <span className="flex items-center gap-1.5">
             <span aria-hidden="true" className="size-2 animate-pulse rounded-full bg-current" />
-            Now
+            {t("Now")}
           </span>
           {minutesLeft !== null && <span className="font-semibold">{describeLeft(minutesLeft)}</span>}
         </button>
@@ -82,8 +89,8 @@ export function BlockRow({ block, done, skipped, current, past = false, minutesL
 
 /** "Quedan 25 min" / "Quedan 1 h 10 min" / "Termina ahora". */
 function describeLeft(minutes: number): string {
-  if (minutes <= 0) return "Ends now";
+  if (minutes <= 0) return t("Ends now");
   const h = Math.floor(minutes / 60);
   const m = minutes % 60;
-  return `${h > 0 ? `${h} h${m > 0 ? ` ${m} min` : ""}` : `${m} min`} left`;
+  return t("{time} left", { time: [h > 0 && `${h} h`, m > 0 && `${m} min`].filter(Boolean).join(" ") });
 }

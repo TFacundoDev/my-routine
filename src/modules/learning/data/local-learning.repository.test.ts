@@ -30,7 +30,7 @@ describe("aprendizaje del día (local)", () => {
 
     await repo.toggleStudy("2026-12-16", "item", item.id);
     const [log] = await repo.studyDay("2026-12-16");
-    expect(describeStudyLog(log!, await repo.load())).toEqual({ title: item.title, context: `Topic · ${topics[0]!.name}` });
+    expect(describeStudyLog(log!, await repo.load())).toEqual({ title: item.title, context: topics[0]!.name });
 
     await repo.toggleStudy("2026-12-16", "item", item.id);
     expect(await repo.studyDay("2026-12-16")).toHaveLength(0);

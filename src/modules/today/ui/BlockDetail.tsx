@@ -5,6 +5,7 @@ import { ActivitiesPanel } from "@/modules/english";
 import { WorkoutToday } from "@/modules/gym";
 import { StudyToday } from "@/modules/learning";
 import { MealOptions } from "@/modules/nutrition";
+import { t } from "@/shared/i18n";
 import { cn } from "@/shared/lib/cn";
 import { Button, Icon, ProgressBar, Sheet, TONES } from "@/shared/ui";
 import type { BlockProgress, PlannedBlock } from "../domain/day";
@@ -47,20 +48,16 @@ export function BlockDetail({ block, date, done, skipped, current, progress, km,
                 skipped ? "bg-bg text-muted" : done ? "bg-ok-soft text-ok-ink" : current ? TONES[tone].soft : "bg-bg text-muted",
               )}
             >
-              {skipped ? "Not today" : done ? "Done" : current ? "Now" : "To do"}
+              {skipped ? t("Not today") : done ? t("Done|status") : current ? t("Now") : t("To do")}
             </span>
-            {block.extra && <span className="rounded-full bg-bg px-2.5 py-1 font-semibold text-muted">Just today</span>}
+            {block.extra && <span className="rounded-full bg-bg px-2.5 py-1 font-semibold text-muted">{t("Just today")}</span>}
           </div>
-          {block.replaces && (
-            <p className="text-[13px] text-muted">
-              Today it replaces <span className="font-semibold text-ink">{block.replaces}</span>. Remove it from its “…” menu and {block.replaces} comes back.
-            </p>
-          )}
+          {block.replaces && <p className="text-[13px] text-muted">{t("Today it replaces {name}. Remove it from its “…” menu and it comes back.", { name: block.replaces })}</p>}
 
           {progress && !skipped && (
             <section className="flex flex-col gap-1.5">
               <div className="flex items-center gap-2">
-                <ProgressBar value={progress.value} max={progress.max} tone={tone} className="flex-1" label={`Progress in ${block.title}`} />
+                <ProgressBar value={progress.value} max={progress.max} tone={tone} className="flex-1" label={t("Progress in {title}", { title: block.title })} />
                 <span className="text-sm font-semibold tabular-nums">
                   {progress.value}/{progress.max} {progress.unit}
                 </span>
@@ -71,10 +68,10 @@ export function BlockDetail({ block, date, done, skipped, current, progress, km,
           {!skipped && <Content block={block} date={date} km={km} firstStudyId={firstStudyId} onClose={onClose} />}
 
           <div className="flex flex-col gap-2">
-            {onEdit && !skipped && <Button onClick={onEdit}>Change the km</Button>}
+            {onEdit && !skipped && <Button onClick={onEdit}>{t("Change the km")}</Button>}
             {!skipped && canMark && (
               <Button variant={done ? "secondary" : "primary"} onClick={onToggle}>
-                {done ? "Unmark" : "Mark as done"}
+                {done ? t("Unmark") : t("Mark as done")}
               </Button>
             )}
             {link && (
@@ -95,7 +92,7 @@ function Content({ block, date, km, firstStudyId, onClose }: { block: PlannedBlo
   if (block.kind === "gym") return <WorkoutToday date={date} />;
   if (block.kind === "meal" && block.meal) return <MealOptions date={date} meal={block.meal} onDone={onClose} />;
   if (block.kind === "study") return <StudyToday date={date} block={{ id: block.id, first: block.id === firstStudyId }} />;
-  if (block.kind === "run") return km ? <Fact label="You ran" value={km} /> : <Empty text="No km logged yet." />;
+  if (block.kind === "run") return km ? <Fact label={t("You ran")} value={km} /> : <Empty text={t("No km logged yet.")} />;
   return null;
 }
 

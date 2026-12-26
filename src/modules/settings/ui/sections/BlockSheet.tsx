@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { t } from "@/shared/i18n";
 import { cn } from "@/shared/lib/cn";
 import { HeroInput, Icon, Sheet, SheetActions, TONES, type IconName, type Tone } from "@/shared/ui";
 import { BLOCK_ACTIONS, inferBlockKind, inferMealSlot, isValidEnd, MEAL_SLOTS, padTime, unpadTime, type Block, type BlockKind } from "../../domain/settings";
@@ -19,7 +20,7 @@ interface BlockSheetProps {
 /** Todo lo de un bloque en una sola ventana: nombre, horario y qué hace al tocarlo en Hoy. */
 export function BlockSheet({ block, isNew, onClose, ...form }: BlockSheetProps) {
   return (
-    <Sheet open={block !== null} onClose={onClose} title={isNew ? "New block" : "Edit block"} focusField={isNew}>
+    <Sheet open={block !== null} onClose={onClose} title={isNew ? t("New block") : t("Edit block")} focusField={isNew}>
       {block && <BlockForm key={block.id} block={block} isNew={isNew} {...form} />}
     </Sheet>
   );
@@ -49,8 +50,8 @@ function BlockForm({ block, isNew, autoEnd, onSave, onRemove }: Omit<BlockSheetP
       }}
     >
       <HeroInput
-        label="Name"
-        placeholder="Name"
+        label={t("Name")}
+        placeholder={t("Name")}
         tone={blockLook({ kind }).tone}
         value={title}
         onChange={setTitle}
@@ -60,30 +61,30 @@ function BlockForm({ block, isNew, autoEnd, onSave, onRemove }: Omit<BlockSheetP
       <div className="flex flex-col gap-1.5">
         <div className="grid grid-cols-2 gap-2">
           <label className="flex min-w-0 flex-col gap-1.5 text-[15px] font-semibold">
-            Starts
+            {t("Starts")}
             <input type="time" value={time} onChange={(e) => setTime(e.target.value)} className={timeClass} />
           </label>
           <label className="flex min-w-0 flex-col gap-1.5 text-[15px] font-semibold">
             <span>
-              Ends <span className="font-normal text-muted">(optional)</span>
+              {t("Ends")} <span className="font-normal text-muted">{t("(optional)")}</span>
             </span>
-            <input type="time" aria-label="Ends" value={end} onChange={(e) => setEnd(e.target.value)} className={timeClass} />
+            <input type="time" aria-label={t("Ends")} value={end} onChange={(e) => setEnd(e.target.value)} className={timeClass} />
           </label>
         </div>
         {!endValid ? (
-          <p className="text-[13px] font-semibold text-warn-ink">The end must be after the start.</p>
+          <p className="text-[13px] font-semibold text-warn-ink">{t("The end must be after the start.")}</p>
         ) : (
-          finish === null && autoEnd && <p className="text-[13px] text-muted">Without an end, it lasts until {autoEnd}, when the next one starts.</p>
+          finish === null && autoEnd && <p className="text-[13px] text-muted">{t("Without an end, it lasts until {time}, when the next one starts.", { time: autoEnd })}</p>
         )}
       </div>
 
       <div className="flex flex-col gap-2">
-        <span className="text-[15px] font-semibold">In Today, it opens</span>
-        <div role="group" aria-label="What it opens" className="grid grid-cols-3 gap-2">
+        <span className="text-[15px] font-semibold">{t("In Today, it opens")}</span>
+        <div role="group" aria-label={t("What it opens")} className="grid grid-cols-3 gap-2">
           {BLOCK_ACTIONS.map((a) => (
             <OptionTile
               key={a.value}
-              label={a.value === "generic" ? "Nothing" : a.label}
+              label={a.value === "generic" ? t("Nothing") : a.label}
               icon={BLOCK_LOOK[a.value].icon ?? "check"}
               tone={BLOCK_LOOK[a.value].tone}
               active={kind === a.value}
@@ -92,7 +93,7 @@ function BlockForm({ block, isNew, autoEnd, onSave, onRemove }: Omit<BlockSheetP
           ))}
         </div>
         {kind === "meal" && (
-          <div role="group" aria-label="Which meal" className="grid animate-[fade-in_160ms_ease-out] grid-cols-5 gap-1.5">
+          <div role="group" aria-label={t("Which meal")} className="grid animate-[fade-in_160ms_ease-out] grid-cols-5 gap-1.5">
             {MEAL_SLOTS.map((m) => (
               <OptionTile key={m.value} small label={m.label} icon={MEAL_ICONS[m.value]} tone="food" active={mealSlot === m.value} onClick={() => setMeal(m.value)} />
             ))}
@@ -102,10 +103,10 @@ function BlockForm({ block, isNew, autoEnd, onSave, onRemove }: Omit<BlockSheetP
       </div>
 
       <SheetActions
-        saveLabel={isNew ? "Add" : "Save"}
+        saveLabel={isNew ? t("Add") : t("Save")}
         disabled={!title.trim() || !startValid || !endValid}
         onDelete={isNew ? undefined : () => onRemove(block)}
-        deleteLabel={`Remove ${block.title}`}
+        deleteLabel={t("Remove {title}", { title: block.title })}
       />
     </form>
   );

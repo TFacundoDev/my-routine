@@ -8,7 +8,7 @@ import { THEME_STORAGE_KEY } from "@/modules/settings";
 import { Providers } from "./providers";
 
 export const metadata: Metadata = {
-  title: { default: "My Routine", template: "%s · My Routine" },
+  // El título lo pone <PageTitle>, que sabe el idioma.
   description: "Daily routine: habits, gym, food, English, learning and weekly progress.",
   applicationName: "My Routine",
   appleWebApp: { capable: true, title: "My Routine", statusBarStyle: "default" },

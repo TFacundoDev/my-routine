@@ -4,6 +4,7 @@ import { useId, useRef, type ReactNode } from "react";
 import { Icon } from "./Icon";
 import { useModalLayer } from "./use-modal-layer";
 import { usePresence } from "./use-presence";
+import { t } from "@/shared/i18n";
 import { cn } from "@/shared/lib/cn";
 
 interface DialogProps {
@@ -60,7 +61,7 @@ export function Dialog({ open, onClose, title, subtitle, actions, children }: Di
             type="button"
             data-autofocus
             onClick={onClose}
-            aria-label="Close"
+            aria-label={t("Close")}
             className="flex size-11 flex-none cursor-pointer items-center justify-center rounded-xl text-muted hover:bg-surface-muted"
           >
             <Icon name="close" />

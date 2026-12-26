@@ -1,3 +1,5 @@
+import { language, t } from "@/shared/i18n";
+
 /**
  * Fechas como "claves de día" en formato YYYY-MM-DD, siempre en hora local.
  * Usar strings evita los errores de zona horaria de Date al guardar y comparar días.
@@ -6,12 +8,25 @@ export type DateKey = string;
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-const WEEKDAYS_LONG = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"] as const;
-const WEEKDAYS_SHORT = ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"] as const;
-const MONTHS = [
-  "Jan", "Feb", "Mar", "Apr", "May", "Jun",
-  "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
-] as const;
+const NAMES = {
+  en: {
+    weekdays: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"],
+    weekdaysShort: ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"],
+    months: ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"],
+  },
+  es: {
+    weekdays: ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"],
+    weekdaysShort: ["Lu", "Ma", "Mi", "Ju", "Vi", "Sá", "Do"],
+    months: ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"],
+  },
+} as const;
+
+/** De lunes a domingo, en el idioma elegido. */
+export const WEEKDAYS_LONG = NAMES[language].weekdays;
+export const WEEKDAYS_SHORT = NAMES[language].weekdaysShort;
+export const MONTHS_LONG = NAMES[language].months;
+
+const monthShort = (index: number) => MONTHS_LONG[index]?.slice(0, 3) ?? "";
 
 const pad = (n: number) => String(n).padStart(2, "0");
 
@@ -77,24 +92,24 @@ export function weekdayShort(key: DateKey): string {
 /** Las partes de una fecha, para mostrarlas por separado: "Monday", "Nov" y 30. */
 export function dayParts(key: DateKey): { weekday: string; month: string; day: number } {
   const d = parseDateKey(key);
-  return { weekday: weekdayLong(key), month: MONTHS[d.getMonth()] ?? "", day: d.getDate() };
+  return { weekday: weekdayLong(key), month: monthShort(d.getMonth()), day: d.getDate() };
 }
 
-/** "Mon, Nov 30" */
+/** "Mon, Nov 30" · "Lun 30 nov" */
 export function formatDayShort(key: DateKey): string {
   const { weekday, month, day } = dayParts(key);
-  return `${weekday.slice(0, 3)}, ${month} ${day}`;
+  return language === "es" ? `${weekday.slice(0, 3)} ${day} ${month.toLowerCase()}` : `${weekday.slice(0, 3)}, ${month} ${day}`;
 }
 
-/** "23 al 29 de noviembre" */
+/** "Nov 23 – 29" · "23 – 29 nov" */
 export function formatWeekRange(weekStart: DateKey): string {
   const a = parseDateKey(weekStart);
   const b = parseDateKey(addDays(weekStart, 6));
-  const monthA = MONTHS[a.getMonth()];
-  const monthB = MONTHS[b.getMonth()];
-  return monthA === monthB
-    ? `${monthA} ${a.getDate()} – ${b.getDate()}`
-    : `${monthA} ${a.getDate()} – ${monthB} ${b.getDate()}`;
+  const from = { month: monthShort(a.getMonth()), day: a.getDate() };
+  const to = { month: monthShort(b.getMonth()), day: b.getDate() };
+  const sameMonth = from.month === to.month;
+  if (language === "es") return `${from.day}${sameMonth ? "" : ` ${from.month.toLowerCase()}`} – ${to.day} ${to.month.toLowerCase()}`;
+  return `${from.month} ${from.day} – ${sameMonth ? "" : `${to.month} `}${to.day}`;
 }
 
 /** "HH:MM" → minutos desde la medianoche. Devuelve null si el formato es inválido. */
@@ -120,7 +135,7 @@ export const isSoon = (days: number): boolean => days <= 7;
 
 /** "Hoy", "Mañana" o "en N días". */
 export function describeDaysLeft(days: number): string {
-  if (days === 0) return "Today";
-  if (days === 1) return "Tomorrow";
-  return `in ${days} days`;
+  if (days === 0) return t("Today");
+  if (days === 1) return t("Tomorrow");
+  return t("in {count} days", { count: days });
 }

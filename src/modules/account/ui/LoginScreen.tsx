@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { env } from "@/shared/config/env";
+import { language, LANGUAGE_NAMES, LANGUAGES, switchLanguage, t } from "@/shared/i18n";
 import { cn } from "@/shared/lib/cn";
 import { Button } from "@/shared/ui";
 import { describeAuthError } from "../application/use-session";
@@ -80,20 +81,34 @@ export function LoginScreen() {
   return (
     <div className="flex min-h-dvh items-center justify-center bg-bg px-5 py-10">
       <div className="flex w-full max-w-sm flex-col gap-6">
+        <div role="group" aria-label={t("Language")} className="flex justify-center gap-1">
+          {LANGUAGES.map((option) => (
+            <button
+              key={option}
+              type="button"
+              lang={option}
+              aria-pressed={option === language}
+              onClick={() => switchLanguage(option)}
+              className={cn("min-h-11 cursor-pointer rounded-full px-4 text-sm font-semibold", option === language ? "bg-surface text-ink" : "text-muted")}
+            >
+              {LANGUAGE_NAMES[option]}
+            </button>
+          ))}
+        </div>
         <div className="flex flex-col items-center gap-3 text-center">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/icons/icon-192.png" alt="" className="size-16 rounded-2xl" />
           <div className="flex flex-col gap-1">
             <h1 className="font-display text-3xl font-bold">My Routine</h1>
-            <p className="text-sm text-muted">Your day, your workouts, your food and what you learn, on all your devices.</p>
+            <p className="text-sm text-muted">{t("Your day, your workouts, your food and what you learn, on all your devices.")}</p>
           </div>
         </div>
 
         {sentTo ? (
           <section className="flex flex-col gap-3 rounded-2xl bg-surface p-5 text-center">
-            <p className="text-[15px] font-semibold">Check your email</p>
+            <p className="text-[15px] font-semibold">{t("Check your email")}</p>
             <p className="text-sm text-muted">
-              We sent a link to <strong className="text-ink">{sentTo}</strong>. Open it to confirm your account and you&apos;ll be signed in.
+              {t("We sent a link to {email}. Open it to confirm your account and you'll be signed in.", { email: sentTo })}
             </p>
             <Button
               variant="link"
@@ -102,18 +117,18 @@ export function LoginScreen() {
                 setMode("signIn");
               }}
             >
-              Back
+              {t("Back")}
             </Button>
           </section>
         ) : (
           <section className="flex flex-col gap-4 rounded-2xl bg-surface p-5">
             {mode !== "forgot" && mode !== "reset" && (
               <>
-                <div role="tablist" aria-label="Sign in or sign up" className="grid grid-cols-2 rounded-xl bg-bg p-1">
+                <div role="tablist" aria-label={t("Sign in or sign up")} className="grid grid-cols-2 rounded-xl bg-bg p-1">
                   {(
                     [
-                      ["signIn", "Sign in"],
-                      ["signUp", "Sign up"],
+                      ["signIn", t("Sign in")],
+                      ["signUp", t("Sign up")],
                     ] as const
                   ).map(([value, label]) => (
                     <button
@@ -134,11 +149,12 @@ export function LoginScreen() {
 
                 <Button size="lg" onClick={google} disabled={busy} className="gap-2.5">
                   <GoogleIcon />
-                  Continue with Google
+                  {t("Continue with Google")}
                 </Button>
 
                 <div className="flex items-center gap-3 text-xs text-muted">
-                  <span className="h-px flex-1 bg-line" />or with your email
+                  <span className="h-px flex-1 bg-line" />
+                  {t("or with your email")}
                   <span className="h-px flex-1 bg-line" />
                 </div>
               </>
@@ -153,19 +169,19 @@ export function LoginScreen() {
                 }}
               >
                 <div className="flex flex-col gap-1">
-                  <p className="text-[15px] font-semibold">{mode === "forgot" ? "Reset your password" : "Check your email"}</p>
+                  <p className="text-[15px] font-semibold">{mode === "forgot" ? t("Reset your password") : t("Check your email")}</p>
                   <p className="text-sm text-muted">
                     {mode === "forgot"
-                      ? "Enter your email and we'll send you a code to choose a new password."
-                      : `We sent a code to ${email.trim()}. Enter it with your new password. If it doesn't arrive, check your spam folder.`}
+                      ? t("Enter your email and we'll send you a code to choose a new password.")
+                      : t("We sent a code to {email}. Enter it with your new password. If it doesn't arrive, check your spam folder.", { email: email.trim() })}
                   </p>
                 </div>
                 <input
                   type="email"
                   autoComplete="email"
                   required
-                  aria-label="Email"
-                  placeholder="Email"
+                  aria-label={t("Email")}
+                  placeholder={t("Email")}
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   className={inputClass}
@@ -177,8 +193,8 @@ export function LoginScreen() {
                       inputMode="numeric"
                       autoComplete="one-time-code"
                       required
-                      aria-label="Code from the email"
-                      placeholder="Code from the email"
+                      aria-label={t("Code from the email")}
+                      placeholder={t("Code from the email")}
                       value={code}
                       onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))}
                       className={`${inputClass} tracking-widest`}
@@ -188,8 +204,8 @@ export function LoginScreen() {
                       autoComplete="new-password"
                       required
                       minLength={6}
-                      aria-label="New password"
-                      placeholder="New password (6 or more)"
+                      aria-label={t("New password")}
+                      placeholder={t("New password (6 or more)")}
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                       className={inputClass}
@@ -202,11 +218,11 @@ export function LoginScreen() {
                   </p>
                 )}
                 <Button type="submit" variant="primary" size="lg" disabled={busy || !email || (mode === "reset" && (code.length < 6 || password.length < 6))}>
-                  {busy ? "One moment…" : mode === "forgot" ? "Send me the code" : "Change password and sign in"}
+                  {busy ? t("One moment…") : mode === "forgot" ? t("Send me the code") : t("Change password and sign in")}
                 </Button>
                 {mode === "reset" && (
                   <Button variant="link" className="self-center" disabled={busy} onClick={() => void requestCode()}>
-                    Send me another code
+                    {t("Send me another code")}
                   </Button>
                 )}
                 <Button
@@ -218,7 +234,7 @@ export function LoginScreen() {
                     setCode("");
                   }}
                 >
-                  Back
+                  {t("Back")}
                 </Button>
               </form>
             ) : (
@@ -229,14 +245,14 @@ export function LoginScreen() {
                   void submit();
                 }}
               >
-                <input type="email" autoComplete="email" required aria-label="Email" placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} className={inputClass} />
+                <input type="email" autoComplete="email" required aria-label={t("Email")} placeholder={t("Email")} value={email} onChange={(e) => setEmail(e.target.value)} className={inputClass} />
                 <input
                   type="password"
                   autoComplete={mode === "signIn" ? "current-password" : "new-password"}
                   required
                   minLength={6}
-                  aria-label="Password"
-                  placeholder={mode === "signIn" ? "Password" : "Password (6 or more)"}
+                  aria-label={t("Password")}
+                  placeholder={mode === "signIn" ? t("Password") : t("Password (6 or more)")}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   className={inputClass}
@@ -247,7 +263,7 @@ export function LoginScreen() {
                   </p>
                 )}
                 <Button type="submit" variant="primary" size="lg" disabled={busy || !email || password.length < 6}>
-                  {busy ? "One moment…" : mode === "signIn" ? "Sign in" : "Sign up"}
+                  {busy ? t("One moment…") : mode === "signIn" ? t("Sign in") : t("Sign up")}
                 </Button>
                 {mode === "signIn" && passwordResetEnabled && (
                   <Button
@@ -259,7 +275,7 @@ export function LoginScreen() {
                       setPassword("");
                     }}
                   >
-                    Forgot your password?
+                    {t("Forgot your password?")}
                   </Button>
                 )}
               </form>

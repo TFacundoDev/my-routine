@@ -3,13 +3,14 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { env } from "@/shared/config/env";
+import { LOCALE, t } from "@/shared/i18n";
 import { Button, useConfirm, useToast } from "@/shared/ui";
 import { useSyncStatus } from "@/shared/sync";
 import { countPending, signOut, syncNow } from "../application/sync-session";
 import { useSession } from "../application/use-session";
 import { SyncBadge } from "./SyncBadge";
 
-const formatTime = (iso: string) => new Date(iso).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit", hour12: false });
+const formatTime = (iso: string) => new Date(iso).toLocaleString(LOCALE, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit", hour12: false });
 
 /** Sección de Ajustes: con qué cuenta entraste, el estado de la sincronización y cerrar sesión. */
 export function AccountSection() {
@@ -41,7 +42,7 @@ function Account() {
         <div className="flex min-w-0 flex-col gap-1">
           <span className="truncate text-base font-bold">{email}</span>
           <SyncBadge />
-          {status.lastSyncedAt && <span className="text-[13px] text-muted">Last synced: {formatTime(status.lastSyncedAt)}</span>}
+          {status.lastSyncedAt && <span className="text-[13px] text-muted">{t("Last synced: {time}", { time: formatTime(status.lastSyncedAt) })}</span>}
         </div>
       </div>
       {status.error && <p className="rounded-2xl bg-warn-soft p-3.5 text-sm text-warn-ink">{status.error}</p>}
@@ -56,27 +57,27 @@ function Account() {
             setBusy(false);
           }}
         >
-          {busy ? "Syncing…" : "Sync now"}
+          {busy ? t("Syncing…") : t("Sync now")}
         </Button>
         <Button
           size="lg"
           onClick={async () => {
             const pending = await countPending();
             const ok = await confirm({
-              title: "Sign out?",
+              title: t("Sign out?"),
               message:
                 pending > 0
-                  ? `You have ${pending} changes that haven't been synced. If you sign out now, you'll lose them. Connect and sync first.`
-                  : "The data on this device will be deleted. Everything synced stays in your account.",
-              confirmLabel: "Sign out",
+                  ? t("You have {pending} changes that haven't been synced. If you sign out now, you'll lose them. Connect and sync first.", { pending })
+                  : t("The data on this device will be deleted. Everything synced stays in your account."),
+              confirmLabel: t("Sign out"),
               tone: "neutral",
             });
             if (!ok) return;
             await signOut(queryClient);
-            toast.show({ message: "Signed out" });
+            toast.show({ message: t("Signed out") });
           }}
         >
-          Sign out
+          {t("Sign out")}
         </Button>
       </div>
     </div>

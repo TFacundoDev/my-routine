@@ -7,6 +7,7 @@ import { useStudyDay } from "@/modules/learning";
 import { choiceName, findMeal, hasChoice, useMealChoices } from "@/modules/nutrition";
 import { useSettings } from "@/modules/settings";
 import { useDayReview, type ReviewStatus } from "@/modules/today";
+import { plural, t } from "@/shared/i18n";
 import { cn } from "@/shared/lib/cn";
 import { addDays, formatDayShort } from "@/shared/lib/dates";
 import { Dialog, Icon, IconTile, ProgressBar, type IconName, type Tone } from "@/shared/ui";
@@ -26,14 +27,14 @@ export function DayDialog({ date, today, onSelect, onClose }: DayDialogProps) {
     <Dialog
       open={date !== null}
       onClose={onClose}
-      title={date === today ? "Today" : date ? formatDayShort(date) : ""}
+      title={date === today ? t("Today") : date ? formatDayShort(date) : ""}
       actions={
         date && (
           <div className="flex flex-none">
-            <button type="button" aria-label="Previous day" onClick={() => onSelect(addDays(date, -1))} className={arrow}>
+            <button type="button" aria-label={t("Previous day")} onClick={() => onSelect(addDays(date, -1))} className={arrow}>
               <Icon name="chevronLeft" />
             </button>
-            <button type="button" aria-label="Next day" disabled={date >= today} onClick={() => onSelect(addDays(date, 1))} className={arrow}>
+            <button type="button" aria-label={t("Next day")} disabled={date >= today} onClick={() => onSelect(addDays(date, 1))} className={arrow}>
               <Icon name="chevronRight" />
             </button>
           </div>
@@ -54,25 +55,25 @@ function DayDetail({ date, today }: { date: string; today: string }) {
   const newWords = useNewWordsBetween(date, date);
   const workout = useWorkoutSummary(date);
   const { data: meals } = useMealChoices(date);
-  if (!review || !study || !meals) return <p className="text-sm text-muted">Loading…</p>;
+  if (!review || !study || !meals) return <p className="text-sm text-muted">{t("Loading…")}</p>;
 
   const eaten = meals.filter(hasChoice);
   const exercisesDone = workout?.exercises.filter((e) => e.sets.length > 0) ?? [];
-  const learned = [...study.entries.map((e) => ({ text: e.title, hint: e.context.replace(/^(Topic|Project) · /, "") })), ...study.notes.map((n) => ({ text: n.text, hint: "Note" }))];
+  const learned = [...study.entries.map((e) => ({ text: e.title, hint: e.context })), ...study.notes.map((n) => ({ text: n.text, hint: t("Note") }))];
   const counted = review.blocks.filter((b) => b.status !== "skipped");
   const doneBlocks = counted.filter((b) => b.status === "done").length;
   const notOpened = !review.logged && date !== today;
 
   return (
     <div className="flex flex-col gap-3">
-      <Part icon="today" title="Blocks" aside={counted.length > 0 && !notOpened ? `${doneBlocks} of ${counted.length}` : undefined}>
+      <Part icon="today" title={t("Blocks")} aside={counted.length > 0 && !notOpened ? t("{done} of {total}", { done: doneBlocks, total: counted.length }) : undefined}>
         {notOpened ? (
-          <Empty text="You didn't open the app that day." />
+          <Empty text={t("You didn't open the app that day.")} />
         ) : review.blocks.length === 0 ? (
-          <Empty text="Nothing was planned." />
+          <Empty text={t("Nothing was planned.")} />
         ) : (
           <>
-            <ProgressBar value={doneBlocks} max={counted.length} label="Blocks done" className="mb-1" />
+            <ProgressBar value={doneBlocks} max={counted.length} label={t("Blocks done")} className="mb-1" />
             <ul className="flex flex-col gap-1.5">
               {review.blocks.map((b) => (
                 <li key={b.id} className="flex items-center gap-2.5 text-sm">
@@ -87,7 +88,7 @@ function DayDetail({ date, today }: { date: string; today: string }) {
       </Part>
 
       <div className="grid gap-3 sm:grid-cols-2">
-        <Part tone="learn" icon="learn" title="Learning">
+        <Part tone="learn" icon="learn" title={t("Learning")}>
           {learned.length === 0 ? (
             <Empty />
           ) : (
@@ -102,20 +103,20 @@ function DayDetail({ date, today }: { date: string; today: string }) {
           )}
         </Part>
 
-        <Part icon="talk" title="English">
+        <Part icon="talk" title={t("English")}>
           {!english || (english.minutes === 0 && !newWords) ? (
             <Empty />
           ) : (
             <div className="flex gap-4">
-              <Stat value={`${english.minutes}`} label="min of practice" />
-              {newWords ? <Stat value={`${newWords}`} label={newWords === 1 ? "new word" : "new words"} /> : null}
+              <Stat value={`${english.minutes}`} label={t("min of practice")} />
+              {newWords ? <Stat value={`${newWords}`} label={newWords === 1 ? t("new word") : t("new words")} /> : null}
             </div>
           )}
         </Part>
 
-        <Part tone="gym" icon="gym" title="Gym">
+        <Part tone="gym" icon="gym" title={t("Gym")}>
           {exercisesDone.length === 0 ? (
-            <Empty text="No workout." />
+            <Empty text={t("No workout.")} />
           ) : (
             <div className="flex flex-col gap-1.5">
               {workout && (
@@ -129,7 +130,7 @@ function DayDetail({ date, today }: { date: string; today: string }) {
                   <li key={e.key} className="flex justify-between gap-2 text-sm">
                     <span className="min-w-0">{e.name}</span>
                     <span className="flex-none text-xs text-muted">
-                      {e.sets.length} {e.sets.length === 1 ? "set" : "sets"}
+                      {plural(e.sets.length, "{count} set", "{count} sets")}
                       {e.sets.some((s) => s.kg) ? ` · ${Math.max(...e.sets.map((s) => s.kg ?? 0))} kg` : ""}
                     </span>
                   </li>
@@ -139,9 +140,9 @@ function DayDetail({ date, today }: { date: string; today: string }) {
           )}
         </Part>
 
-        <Part tone="food" icon="food" title="Food">
+        <Part tone="food" icon="food" title={t("Food")}>
           {eaten.length === 0 ? (
-            <Empty text="No meals logged." />
+            <Empty text={t("No meals logged.")} />
           ) : (
             <ul className="flex flex-col gap-1">
               {eaten.map((c) => (
@@ -180,17 +181,17 @@ function Stat({ value, label }: { value: string; label: string }) {
   );
 }
 
-function Empty({ text = "Nothing logged." }: { text?: string }) {
+function Empty({ text = t("Nothing logged.") }: { text?: string }) {
   return <p className="text-sm text-muted">{text}</p>;
 }
 
 function StatusIcon({ status }: { status: ReviewStatus }) {
   if (status === "done")
     return (
-      <span aria-label="Done" className="flex size-5 flex-none items-center justify-center rounded-full bg-ok text-white">
+      <span aria-label={t("Done|status")} className="flex size-5 flex-none items-center justify-center rounded-full bg-ok text-white">
         <Icon name="check" size={12} strokeWidth={3} />
       </span>
     );
-  if (status === "skipped") return <span aria-label="Skipped that day" className="size-5 flex-none rounded-full border-2 border-dashed border-line" />;
-  return <span aria-label="Not done" className="size-5 flex-none rounded-full border-2 border-line" />;
+  if (status === "skipped") return <span aria-label={t("Skipped that day")} className="size-5 flex-none rounded-full border-2 border-dashed border-line" />;
+  return <span aria-label={t("Not done")} className="size-5 flex-none rounded-full border-2 border-line" />;
 }

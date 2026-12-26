@@ -3,6 +3,7 @@
 import { DndContext, type DragEndEvent, type DragOverEvent, type DragStartEvent } from "@dnd-kit/core";
 import { SortableContext, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { useState } from "react";
+import { plural, t } from "@/shared/i18n";
 import { whenSaved } from "@/shared/query/when-saved";
 import { useConfirm, useToast } from "@/shared/ui";
 import { useLearningActions } from "../application/use-learning";
@@ -85,13 +86,13 @@ export function TopicsFolder({ topics, items, categories }: TopicsFolderProps) {
   const deleteCategory = async (category: TopicCategory) => {
     const count = topicsIn(topics, category.id).length;
     const ok = await confirm({
-      title: `Delete the category “${category.name}”?`,
-      message: count > 0 ? `Its ${count} ${count === 1 ? "topic moves" : "topics move"} to No category.` : "It has no topics.",
-      confirmLabel: "Delete",
+      title: t("Delete the category “{name}”?", { name: category.name }),
+      message: count > 0 ? plural(count, "Its topic moves to No category.", "Its {count} topics move to No category.") : t("It has no topics."),
+      confirmLabel: t("Delete"),
     });
     if (!ok) return;
     whenSaved(actions.deleteCategory.mutateAsync(category.id), (moved) =>
-      toast.showUndo(`Category “${category.name}” deleted`, () => {
+      toast.showUndo(t("Category “{name}” deleted", { name: category.name }), () => {
         actions.restore.mutate({ kind: "category", id: category.id });
         actions.saveTopics.mutate(topics.filter((t) => moved.includes(t.id)));
       }),
@@ -127,8 +128,8 @@ export function TopicsFolder({ topics, items, categories }: TopicsFolderProps) {
         )}
       </DndContext>
       <AddInline
-        label="New category"
-        placeholder="e.g. Backend, Frontend, Databases"
+        label={t("New category")}
+        placeholder={t("e.g. Backend, Frontend, Databases")}
         onAdd={(name) => actions.addCategory.mutate(name, { onSuccess: (c) => toggleExpanded(c.id) })}
       />
 
@@ -139,8 +140,8 @@ export function TopicsFolder({ topics, items, categories }: TopicsFolderProps) {
         options={
           menuFor
             ? [
-                { label: "Rename", onSelect: () => setRenaming(menuFor.id) },
-                { label: "Delete category", hint: "Its topics move to No category.", danger: true, onSelect: () => void deleteCategory(menuFor) },
+                { label: t("Rename"), onSelect: () => setRenaming(menuFor.id) },
+                { label: t("Delete category"), hint: t("Its topics move to No category."), danger: true, onSelect: () => void deleteCategory(menuFor) },
               ]
             : []
         }

@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useToday } from "@/shared/hooks/use-today";
+import { t } from "@/shared/i18n";
 import { newId } from "@/shared/lib/id";
 import { cn } from "@/shared/lib/cn";
 import { Icon, useToast } from "@/shared/ui";
@@ -25,7 +26,7 @@ export function ProjectIdeas({ project }: { project: Project }) {
     const index = project.tasks.findIndex((t) => t.id === task.id);
     change((tasks) => tasks.filter((t) => t.id !== task.id));
     // Deshacer la vuelve a poner en su lugar.
-    toast.showUndo(`“${task.text}” deleted`, () => change((tasks) => [...tasks.slice(0, index), task, ...tasks.slice(index)]));
+    toast.showUndo(t("“{text}” deleted", { text: task.text }), () => change((tasks) => [...tasks.slice(0, index), task, ...tasks.slice(index)]));
   };
 
   const row = (task: ProjectTask, drag: DragProps) => (
@@ -34,7 +35,7 @@ export function ProjectIdeas({ project }: { project: Project }) {
         type="button"
         role="checkbox"
         aria-checked={task.done}
-        aria-label={`${task.text}: ${task.done ? "done" : "pending"}`}
+        aria-label={`${task.text}: ${task.done ? t("done") : t("pending")}`}
         onClick={() => toggleIdea.mutate({ projectId: project.id, taskId: task.id, done: !task.done })}
         className="flex size-11 flex-none cursor-pointer items-center justify-center"
       >
@@ -44,7 +45,7 @@ export function ProjectIdeas({ project }: { project: Project }) {
       </button>
       <InlineText
         value={task.text}
-        label="Idea"
+        label={t("Idea")}
         onSave={(next) => rename(task.id, next)}
         onDelete={() => removeTask(task)}
         className={cn("text-[15px] leading-snug", task.done && "text-muted line-through")}
@@ -67,15 +68,15 @@ export function ProjectIdeas({ project }: { project: Project }) {
         }}
       >
         <input
-          aria-label={`New idea for ${project.name}`}
-          placeholder="New idea"
+          aria-label={t("New idea for {name}", { name: project.name })}
+          placeholder={t("New idea")}
           value={text}
           onChange={(e) => setText(e.target.value)}
           className="h-12 min-w-0 flex-1 bg-transparent text-[15px] placeholder:text-muted focus:outline-none"
         />
         <button
           type="submit"
-          aria-label={`Add idea to ${project.name}`}
+          aria-label={t("Add idea to {name}", { name: project.name })}
           disabled={!text.trim()}
           className="flex size-11 flex-none cursor-pointer items-center justify-center text-learn disabled:cursor-default disabled:text-muted"
         >

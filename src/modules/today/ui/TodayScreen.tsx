@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { useNow } from "@/shared/hooks/use-now";
+import { t } from "@/shared/i18n";
 import { cn } from "@/shared/lib/cn";
 import { formatClock, formatDayShort, minutesOfDay, timeToMinutes, todayKey } from "@/shared/lib/dates";
 import { Confetti, Icon, PageHeader, useConfirm, useToast, type IconName } from "@/shared/ui";
@@ -41,7 +42,7 @@ export function TodayScreen() {
     setCelebrate(complete && wasComplete === false);
   }
 
-  if (!plan) return <p className="pt-10 text-sm text-muted">Loading…</p>;
+  if (!plan) return <p className="pt-10 text-sm text-muted">{t("Loading…")}</p>;
 
   const { log, settings } = plan;
   const close = () => setOpen(null);
@@ -66,18 +67,21 @@ export function TodayScreen() {
     // Al marcar Correr se preguntan los km.
     if (block.kind === "run" && !done) return setOpen({ panel: "run", blockId: block.id });
     close();
-    change((l) => (block.kind === "run" ? setRun(l, block.id, null) : setBlockDone(l, block.id, !done)), `“${block.title}” ${done ? "unmarked" : "done"}`);
+    change(
+      (l) => (block.kind === "run" ? setRun(l, block.id, null) : setBlockDone(l, block.id, !done)),
+      done ? t("“{title}” unmarked", { title: block.title }) : t("“{title}” done", { title: block.title }),
+    );
   };
 
   const skip = (block: PlannedBlock, skipped: boolean) => {
     close();
-    change((l) => setBlockSkipped(l, block.id, skipped), skipped ? `“${block.title}” skipped today` : `“${block.title}” is back`);
+    change((l) => setBlockSkipped(l, block.id, skipped), skipped ? t("“{title}” skipped today", { title: block.title }) : t("“{title}” is back", { title: block.title }));
   };
 
   const removeExtra = async (block: PlannedBlock) => {
     close();
-    if (!(await confirm({ title: `Remove “${block.title}” from today?`, confirmLabel: "Remove" }))) return;
-    change((l) => removeExtraBlock(l, block.id), `“${block.title}” removed from today`);
+    if (!(await confirm({ title: t("Remove “{title}” from today?", { title: block.title }), confirmLabel: t("Remove") }))) return;
+    change((l) => removeExtraBlock(l, block.id), t("“{title}” removed from today", { title: block.title }));
   };
 
   const nowMinutes = minutesOfDay(now);
@@ -87,18 +91,18 @@ export function TodayScreen() {
     <div className="flex flex-col gap-2 pb-44 lg:pb-28">
       <PageHeader
         eyebrow={`${formatDayShort(date)} · ${formatClock(now)}`}
-        title="Today"
+        title={t("Today")}
         aside={
           <div className="flex items-center gap-2">
             <span
               className={cn("flex items-center gap-1 pr-1 font-display text-[22px] font-bold lg:hidden", complete && "text-ok")}
-              aria-label={`${plan.done} of ${plan.total} done`}
+              aria-label={t("{done} of {total} done", { done: plan.done, total: plan.total })}
             >
               {complete && <Icon name="check" size={20} strokeWidth={3} />}
               {plan.done}/{plan.total}
             </span>
-            <HeaderButton href="/progreso" icon="progress" label="Progress" />
-            <HeaderButton href="/ajustes" icon="settings" label="Settings" />
+            <HeaderButton href="/progreso" icon="progress" label={t("Progress")} />
+            <HeaderButton href="/ajustes" icon="settings" label={t("Settings")} />
           </div>
         }
       />
@@ -111,10 +115,10 @@ export function TodayScreen() {
 
           {plan.blocks.length === 0 && (
             <section className="flex flex-col gap-2 rounded-2xl bg-surface px-4 py-3.5">
-              <p className="text-[15px] font-semibold">{plan.schedule.key === "weekend" ? "Nothing planned for the weekend." : "You haven't built your schedule yet."}</p>
-              <p className="text-sm text-muted">Add the blocks of your day (meals, gym, English, study…) and check them off here.</p>
+              <p className="text-[15px] font-semibold">{plan.schedule.key === "weekend" ? t("Nothing planned for the weekend.") : t("You haven't built your schedule yet.")}</p>
+              <p className="text-sm text-muted">{t("Add the blocks of your day (meals, gym, English, study…) and check them off here.")}</p>
               <Link href="/ajustes#schedule" className="self-start text-sm font-semibold text-accent">
-                Build my schedule
+                {t("Build my schedule")}
               </Link>
             </section>
           )}
@@ -146,13 +150,13 @@ export function TodayScreen() {
             className="flex min-h-13 cursor-pointer items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-line text-[15px] font-semibold text-muted"
           >
             <Icon name="plus" size={18} />
-            Add something to today
+            {t("Add something to today")}
           </button>
 
           {complete && (
             <section aria-live="polite" className="mt-1 flex animate-[bounce-in_420ms_ease-out] items-center gap-3 rounded-3xl bg-ok p-5 text-white">
               <Icon name="check" size={28} strokeWidth={3} />
-              <p className="font-display text-2xl font-bold">Day complete</p>
+              <p className="font-display text-2xl font-bold">{t("Day complete")}</p>
             </section>
           )}
         </div>
@@ -193,7 +197,7 @@ export function TodayScreen() {
         onClose={close}
         onSave={(ranKm) => {
           close();
-          if (running) change((l) => setRun(l, running.id, ranKm), `You ran ${formatKm(ranKm)}`);
+          if (running) change((l) => setRun(l, running.id, ranKm), t("You ran {km}", { km: formatKm(ranKm) }));
         }}
       />
       <ExtraBlockSheet

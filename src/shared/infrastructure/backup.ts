@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { t } from "@/shared/i18n";
 import { baseEntitySchema } from "../domain/entity";
 import { NATURAL_KEYS } from "../sync/natural-keys";
 import { getDb, TABLES, type StoredRecord, type TableName } from "./db";
@@ -76,9 +77,9 @@ function contentOf(row: StoredRecord): string {
  */
 export async function restoreBackup(raw: unknown, now: Date = new Date()): Promise<void> {
   const parsed = backupFileSchema.safeParse(raw);
-  if (!parsed.success) throw new InvalidBackupError("This file isn't a valid My Routine backup.");
+  if (!parsed.success) throw new InvalidBackupError(t("This file isn't a valid My Routine backup."));
   if (parsed.data.schemaVersion > BACKUP_SCHEMA_VERSION) {
-    throw new InvalidBackupError("This backup is from a newer version of the app.");
+    throw new InvalidBackupError(t("This backup is from a newer version of the app."));
   }
   const db = getDb();
   const at = now.toISOString();
@@ -115,7 +116,7 @@ export async function restoreBackupFromFile(file: File): Promise<void> {
   try {
     json = JSON.parse(await file.text());
   } catch {
-    throw new InvalidBackupError("The file couldn't be read.");
+    throw new InvalidBackupError(t("The file couldn't be read."));
   }
   await restoreBackup(json);
 }

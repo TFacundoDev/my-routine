@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { t } from "@/shared/i18n";
 import { plain } from "@/shared/lib/text";
 
 /** Un significado del diccionario, con cuándo se usa. */
@@ -9,6 +10,15 @@ export const meaningSchema = z.object({
   context: z.string(),
 });
 export type Meaning = z.infer<typeof meaningSchema>;
+
+export const PART_OF_SPEECH_LABELS: Record<Meaning["partOfSpeech"], string> = {
+  noun: t("noun"),
+  verb: t("verb"),
+  adjective: t("adjective"),
+  adverb: t("adverb"),
+  phrase: t("phrase"),
+  other: "",
+};
 
 export const sentenceSchema = z.object({ text: z.string().min(1), translation: z.string() });
 export type Sentence = z.infer<typeof sentenceSchema>;

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { plural, t } from "@/shared/i18n";
 import { matches, plain } from "@/shared/lib/text";
 import { Button, ChipGroup, Icon } from "@/shared/ui";
 import { useWordMutations, useWords } from "../application/use-english";
@@ -50,8 +51,8 @@ export function ChooseWords({ onStart, onComplete }: ChooseWordsProps) {
       >
         <Icon name="search" size={18} className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-muted" />
         <input
-          aria-label="Search or add a word"
-          placeholder="Search or add a word"
+          aria-label={t("Search or add a word")}
+          placeholder={t("Search or add a word")}
           autoCapitalize="none"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
@@ -60,11 +61,15 @@ export function ChooseWords({ onStart, onComplete }: ChooseWordsProps) {
       </form>
 
       <div className="flex flex-wrap items-center gap-2">
-        <Quick label={text ? `Select these ${shown.length}` : `Select all ${shown.length}`} disabled={shown.length === 0} onClick={() => pick(shown.map((w) => w.id))} />
+        <Quick
+          label={text ? t("Select these {count}", { count: shown.length }) : t("Select all {count}", { count: shown.length })}
+          disabled={shown.length === 0}
+          onClick={() => pick(shown.map((w) => w.id))}
+        />
         {!text && playable.length > SUGGESTED_WORDS && (
-          <Quick label={`Pick ${SUGGESTED_WORDS} for me`} onClick={() => setSelected(new Set(playable.slice(0, SUGGESTED_WORDS).map((w) => w.id)))} />
+          <Quick label={t("Pick {count} for me", { count: SUGGESTED_WORDS })} onClick={() => setSelected(new Set(playable.slice(0, SUGGESTED_WORDS).map((w) => w.id)))} />
         )}
-        {chosen.length > 0 && <Quick label="Clear" onClick={() => setSelected(new Set())} />}
+        {chosen.length > 0 && <Quick label={t("Clear")} onClick={() => setSelected(new Set())} />}
       </div>
 
       {isNew && (
@@ -74,7 +79,7 @@ export function ChooseWords({ onStart, onComplete }: ChooseWordsProps) {
           className="flex min-h-14 cursor-pointer items-center gap-3 rounded-2xl border-2 border-dashed border-accent px-3 text-left font-semibold text-accent"
         >
           <Icon name="plus" size={20} strokeWidth={2.5} />
-          <span className="min-w-0 truncate">Add “{text}”</span>
+          <span className="min-w-0 truncate">{t("Add “{text}”", { text })}</span>
         </button>
       )}
 
@@ -83,21 +88,21 @@ export function ChooseWords({ onStart, onComplete }: ChooseWordsProps) {
       {!text && withoutMeaning > 0 && (
         <button type="button" onClick={onComplete} className="flex min-h-11 cursor-pointer items-center gap-2 self-start text-left text-sm font-semibold text-accent">
           <Icon name="edit" size={16} className="flex-none" />
-          Get {withoutMeaning} missing {withoutMeaning === 1 ? "meaning" : "meanings"} with Claude
+          {plural(withoutMeaning, "Get {count} missing meaning with Claude", "Get {count} missing meanings with Claude")}
         </button>
       )}
 
       {/* Siempre a la vista, aunque la lista sea larga. */}
       <div className="sticky -bottom-8 -mx-5 -mb-8 flex flex-col gap-3 border-t border-line-soft bg-surface px-5 pt-3 pb-6 sm:-bottom-6 sm:-mb-6 sm:rounded-b-3xl">
         <div className="flex items-center gap-3">
-          <span className="flex-none text-sm font-semibold">Show each word</span>
+          <span className="flex-none text-sm font-semibold">{t("Show each word")}</span>
           <ChipGroup
-            label="Show each word"
+            label={t("Show each word")}
             compact
             className="flex-1"
             value={repeats}
             onChange={setRepeats}
-            options={REPEATS.map((n) => ({ value: n, label: n === 1 ? "Once" : `${n} times` }))}
+            options={REPEATS.map((n) => ({ value: n, label: n === 1 ? t("Once") : t("{count} times", { count: n }) }))}
           />
         </div>
         <Button
@@ -111,7 +116,7 @@ export function ChooseWords({ onStart, onComplete }: ChooseWordsProps) {
             )
           }
         >
-          {chosen.length === 0 ? "Choose at least one word" : `Play with ${chosen.length} ${chosen.length === 1 ? "word" : "words"}`}
+          {chosen.length === 0 ? t("Choose at least one word") : plural(chosen.length, "Play with {count} word", "Play with {count} words")}
         </Button>
       </div>
     </div>

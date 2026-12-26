@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { t } from "@/shared/i18n";
 import { cn } from "@/shared/lib/cn";
 import { Button, ChipGroup, Icon } from "@/shared/ui";
 import { SortableList } from "@/shared/ui/SortableList";
@@ -34,9 +35,9 @@ export function WordsPanel({ filter: picked, onFilter, onComplete }: WordsPanelP
   if (words.length === 0) return null;
 
   return (
-    <section aria-label="My words" className="flex flex-col gap-2.5">
+    <section aria-label={t("My words")} className="flex flex-col gap-2.5">
       <ChipGroup
-        label="Filter words"
+        label={t("Filter words")}
         compact
         value={filter}
         onChange={onFilter}
@@ -58,7 +59,7 @@ export function WordsPanel({ filter: picked, onFilter, onComplete }: WordsPanelP
           )}
         </SortableList>
       )}
-      {filter === "pending" && filtered.length > 0 && <Button onClick={onComplete}>Complete with Claude</Button>}
+      {filter === "pending" && filtered.length > 0 && <Button onClick={onComplete}>{t("Complete with Claude")}</Button>}
       <WordEditor word={editing} onClose={() => setEditing(null)} />
     </section>
   );

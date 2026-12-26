@@ -1,5 +1,6 @@
 "use client";
 
+import { t } from "@/shared/i18n";
 import { useConfirm, useToast } from "@/shared/ui";
 import { useWordMutations } from "../application/use-english";
 import { wordStatus, WORD_STATUS_LABELS, type Word } from "../domain/english";
@@ -17,10 +18,10 @@ export function WordEditor({ word, onClose }: WordEditorProps) {
   const confirm = useConfirm();
 
   const deleteWord = async (w: Word) => {
-    if (!(await confirm({ title: `Delete “${w.word}”?`, message: "It will be removed from your words.", confirmLabel: "Delete" }))) return;
+    if (!(await confirm({ title: t("Delete “{word}”?", { word: w.word }), message: t("It will be removed from your words."), confirmLabel: t("Delete") }))) return;
     remove.mutate(w.id);
     onClose();
-    toast.showUndo(`“${w.word}” deleted`, () => restore.mutate(w.id));
+    toast.showUndo(t("“{word}” deleted", { word: w.word }), () => restore.mutate(w.id));
   };
 
   return (
@@ -31,7 +32,7 @@ export function WordEditor({ word, onClose }: WordEditorProps) {
         save.mutate(next);
         onClose();
         const after = wordStatus(next);
-        if (word && wordStatus(word) !== after) toast.show({ message: `“${next.word}” moved to ${WORD_STATUS_LABELS[after]}` });
+        if (word && wordStatus(word) !== after) toast.show({ message: t("“{word}” moved to {status}", { word: next.word, status: WORD_STATUS_LABELS[after] }) });
       }}
       onDelete={deleteWord}
     />

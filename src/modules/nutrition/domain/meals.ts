@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { baseEntitySchema } from "@/shared/domain/entity";
+import { t, type PlainMessage } from "@/shared/i18n";
 import { plain } from "@/shared/lib/text";
 
 const mealSchema = z.enum(["breakfast", "lunch", "snack", "dinner", "dessert"]);
@@ -7,18 +8,18 @@ export type Meal = z.infer<typeof mealSchema>;
 
 /** Alimentos que se pueden ocultar desde Ajustes ("no como esto"). */
 export const FOODS = [
-  { key: "eggs", label: "Eggs" },
-  { key: "milk", label: "Milk" },
-  { key: "yogurt", label: "Yogurt" },
-  { key: "cheese", label: "Cheese" },
-  { key: "ham", label: "Ham" },
-  { key: "oats", label: "Oats" },
-  { key: "peanut", label: "Peanuts" },
-  { key: "tuna", label: "Tuna" },
-  { key: "fish", label: "Fish" },
-  { key: "chicken", label: "Chicken" },
-  { key: "beef", label: "Beef" },
-  { key: "legumes", label: "Beans & lentils" },
+  { key: "eggs", label: t("Eggs") },
+  { key: "milk", label: t("Milk") },
+  { key: "yogurt", label: t("Yogurt") },
+  { key: "cheese", label: t("Cheese") },
+  { key: "ham", label: t("Ham") },
+  { key: "oats", label: t("Oats") },
+  { key: "peanut", label: t("Peanuts") },
+  { key: "tuna", label: t("Tuna") },
+  { key: "fish", label: t("Fish") },
+  { key: "chicken", label: t("Chicken") },
+  { key: "beef", label: t("Beef") },
+  { key: "legumes", label: t("Beans & lentils") },
 ] as const;
 type FoodKey = (typeof FOODS)[number]["key"];
 
@@ -41,16 +42,16 @@ export interface MealDef {
   options: MealOption[];
 }
 
-const opt = (key: string, name: string, protein: number, why: string, foods: FoodKey[]): MealOption => ({ key, name, protein, why, foods });
+const opt = (key: string, name: PlainMessage, protein: number, why: PlainMessage, foods: FoodKey[]): MealOption => ({ key, name: t(name), protein, why: t(why), foods });
 
 /** Valores de proteína aproximados para una porción casera. */
 export const MEALS: MealDef[] = [
   {
     meal: "breakfast",
-    name: "Breakfast",
+    name: t("Breakfast"),
     fromMinute: 0,
     target: 30,
-    tip: "Start with protein and a drink: a glass of milk adds about 8 g.",
+    tip: t("Start with protein and a drink: a glass of milk adds about 8 g."),
     options: [
       opt("b-eggs", "3 scrambled eggs + toast + milk with sugar", 33, "Complete protein to start the day", ["eggs", "milk"]),
       opt("b-omelette", "Ham and cheese omelette + latte", 34, "The option with the most protein", ["eggs", "ham", "cheese", "milk"]),
@@ -64,10 +65,10 @@ export const MEALS: MealDef[] = [
   },
   {
     meal: "lunch",
-    name: "Lunch",
+    name: t("Lunch"),
     fromMinute: 12 * 60,
     target: 40,
-    tip: "Your plate: a palm of protein, a fist of carbs, and vegetables.",
+    tip: t("Your plate: a palm of protein, a fist of carbs, and vegetables."),
     options: [
       opt("l-chicken-rice", "Chicken with rice", 40, "The classic for growing", ["chicken"]),
       opt("l-milanesa", "Milanesa with mashed potatoes", 35, "Protein and energy for the afternoon", ["beef", "eggs", "milk"]),
@@ -81,10 +82,10 @@ export const MEALS: MealDef[] = [
   },
   {
     meal: "snack",
-    name: "Snack",
+    name: t("Snack"),
     fromMinute: 15 * 60,
     target: 30,
-    tip: "Always have a drink with it: milk, yogurt or a smoothie adds protein.",
+    tip: t("Always have a drink with it: milk, yogurt or a smoothie adds protein."),
     options: [
       opt("s-sandwich", "Ham and cheese sandwich + milk", 30, "Fuel for the afternoon", ["ham", "cheese", "milk"]),
       opt("s-chicken", "Chicken sandwich + milk with sugar", 36, "Use the chicken from lunch", ["chicken", "milk"]),
@@ -98,10 +99,10 @@ export const MEALS: MealDef[] = [
   },
   {
     meal: "dinner",
-    name: "Dinner",
+    name: t("Dinner"),
     fromMinute: 20 * 60,
     target: 35,
-    tip: "After training: protein to recover.",
+    tip: t("After training: protein to recover."),
     options: [
       opt("d-chicken", "Roast chicken with salad", 40, "Ideal after the gym", ["chicken"]),
       opt("d-beef", "Beef with stir-fried vegetables", 38, "Full recovery", ["beef"]),
@@ -115,10 +116,10 @@ export const MEALS: MealDef[] = [
   },
   {
     meal: "dessert",
-    name: "Dessert",
+    name: t("Dessert"),
     fromMinute: 21 * 60 + 30,
     target: 12,
-    tip: "Some protein before bed helps.",
+    tip: t("Some protein before bed helps."),
     options: [
       opt("ds-yogurt", "Greek or drinkable yogurt", 12, "Slow protein for the night", ["yogurt"]),
       opt("ds-cheese", "Fresh cheese + sweet potato jam", 12, "The classic, adds calories", ["cheese"]),

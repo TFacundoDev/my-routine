@@ -1,12 +1,11 @@
 "use client";
 
 import { useDayResults } from "@/modules/today";
+import { midSentence, t } from "@/shared/i18n";
 import { cn } from "@/shared/lib/cn";
-import { formatDayShort } from "@/shared/lib/dates";
+import { formatDayShort, WEEKDAYS_SHORT } from "@/shared/lib/dates";
 import { Icon } from "@/shared/ui";
 import { endOfMonth, monthGrid, monthLabel, shiftMonth, startOfMonth } from "../domain/progress";
-
-const WEEKDAY_LETTERS = ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"];
 
 /** Cuatro verdes, de poco a todo: el día se pinta según cuánto hiciste. */
 const LEVELS = ["bg-bg text-ink", "bg-ok/25 text-ink", "bg-ok/55 text-ink", "bg-ok text-white"] as const;
@@ -27,20 +26,20 @@ export function CalendarCard({ today, month, onMonth, onSelect }: CalendarCardPr
   const arrow = "flex size-11 cursor-pointer items-center justify-center rounded-full bg-bg transition-transform active:scale-90 disabled:cursor-default disabled:opacity-30";
 
   return (
-    <section aria-label="Calendar" className="flex flex-col gap-4 rounded-3xl bg-surface p-5">
+    <section aria-label={t("Calendar")} className="flex flex-col gap-4 rounded-3xl bg-surface p-5">
       <div className="flex items-center gap-2">
         <h2 className="min-w-0 flex-1 font-display text-xl font-bold">{monthLabel(month)}</h2>
-        <button type="button" aria-label="Previous month" onClick={() => onMonth(shiftMonth(month, -1))} className={arrow}>
+        <button type="button" aria-label={t("Previous month")} onClick={() => onMonth(shiftMonth(month, -1))} className={arrow}>
           <Icon name="chevronLeft" />
         </button>
-        <button type="button" aria-label="Next month" disabled={isCurrentMonth} onClick={() => onMonth(shiftMonth(month, 1))} className={arrow}>
+        <button type="button" aria-label={t("Next month")} disabled={isCurrentMonth} onClick={() => onMonth(shiftMonth(month, 1))} className={arrow}>
           <Icon name="chevronRight" />
         </button>
       </div>
 
-      <div role="grid" aria-label={`Days in ${monthLabel(month)}`} className="flex flex-col gap-1.5">
+      <div role="grid" aria-label={t("Days in {month}", { month: midSentence(monthLabel(month)) })} className="flex flex-col gap-1.5">
         <div role="row" className="grid grid-cols-7 gap-1.5">
-          {WEEKDAY_LETTERS.map((d) => (
+          {WEEKDAYS_SHORT.map((d) => (
             <span key={d} role="columnheader" className="text-center text-xs font-semibold text-muted">
               {d}
             </span>
@@ -58,7 +57,7 @@ export function CalendarCard({ today, month, onMonth, onSelect }: CalendarCardPr
                   type="button"
                   role="gridcell"
                   disabled={future}
-                  aria-label={`${formatDayShort(date)}${total > 0 ? `: ${done} of ${total}` : ""}. See the day`}
+                  aria-label={`${formatDayShort(date)}${total > 0 ? `: ${t("{done} of {total}", { done, total })}` : ""}. ${t("See the day")}`}
                   onClick={() => onSelect(date)}
                   className={cn(
                     "flex aspect-square max-h-12 w-full cursor-pointer items-center justify-center rounded-xl text-sm font-semibold transition-transform active:scale-90 disabled:cursor-default disabled:active:scale-100",

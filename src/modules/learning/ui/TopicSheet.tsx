@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { t } from "@/shared/i18n";
 import { Button, Icon, Sheet } from "@/shared/ui";
 import { useLearningActions } from "../application/use-learning";
 import { sortItems, type ItemStatus, type Topic, type TopicItem } from "../domain/learning";
@@ -8,9 +9,9 @@ import { StatusMark } from "./StatusDot";
 import { ConceptRow } from "./ConceptList";
 
 const LEGEND: Array<{ status: ItemStatus; label: string }> = [
-  { status: 0, label: "To learn" },
-  { status: 1, label: "In progress" },
-  { status: 2, label: "Learned" },
+  { status: 0, label: t("To learn") },
+  { status: 1, label: t("In progress") },
+  { status: 2, label: t("Learned") },
 ];
 
 /** Un tema abierto: sus conceptos (tocar el círculo cambia el estado), agregar otro y las notas. */
@@ -29,7 +30,7 @@ function TopicContent({ topic, items }: { topic: Topic; items: TopicItem[] }) {
     <div className="flex flex-col gap-4">
       {items.length > 0 && (
         <>
-          <ul aria-label="Statuses" className="flex flex-wrap gap-x-4 gap-y-1">
+          <ul aria-label={t("Statuses")} className="flex flex-wrap gap-x-4 gap-y-1">
             {LEGEND.map(({ status, label }) => (
               <li key={status} className="flex items-center gap-1.5 text-[13px] text-muted">
                 <StatusMark status={status} small />
@@ -54,21 +55,21 @@ function TopicContent({ topic, items }: { topic: Topic; items: TopicItem[] }) {
         }}
       >
         <input
-          aria-label="New concept"
-          placeholder="New concept"
+          aria-label={t("New concept")}
+          placeholder={t("New concept")}
           value={text}
           onChange={(e) => setText(e.target.value)}
           className="h-12 min-w-0 flex-1 rounded-xl border border-line bg-surface px-3.5 text-base"
         />
-        <Button type="submit" variant="primary" aria-label="Add concept" className="size-12 flex-none px-0" disabled={!text.trim()}>
+        <Button type="submit" variant="primary" aria-label={t("Add concept")} className="size-12 flex-none px-0" disabled={!text.trim()}>
           <Icon name="plus" size={20} strokeWidth={2.5} />
         </Button>
       </form>
       <textarea
-        aria-label={`Notes on ${topic.name}`}
+        aria-label={t("Notes on {name}", { name: topic.name })}
         rows={topic.notes ? 5 : 2}
         defaultValue={topic.notes}
-        placeholder="Notes"
+        placeholder={t("Notes")}
         onBlur={(e) => e.target.value !== topic.notes && actions.saveTopic.mutate({ ...topic, notes: e.target.value })}
         className="resize-y rounded-xl bg-bg px-3.5 py-3 text-[15px]"
       />

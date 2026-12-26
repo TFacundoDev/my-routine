@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { t } from "@/shared/i18n";
 import { cn } from "@/shared/lib/cn";
 import { Icon, Sheet, type IconName } from "@/shared/ui";
 import { GOAL_TIPS, type TrainingGoal } from "../domain/tips";
@@ -12,9 +13,9 @@ export function TrainingTips({ open, onClose }: { open: boolean; onClose: () => 
   const [goal, setGoal] = useState<TrainingGoal>("muscle");
   const current = GOAL_TIPS.find((g) => g.goal === goal) ?? GOAL_TIPS[0]!;
   return (
-    <Sheet open={open} onClose={onClose} title="¿Qué querés lograr?">
-      <div lang="es" className="flex flex-col gap-4">
-        <div role="group" aria-label="Objetivo" className="grid grid-cols-4 gap-2">
+    <Sheet open={open} onClose={onClose} title={t("What's your goal?")}>
+      <div className="flex flex-col gap-4">
+        <div role="group" aria-label={t("Goal")} className="grid grid-cols-4 gap-2">
           {GOAL_TIPS.map((g) => (
             <button
               key={g.goal}

@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useKeyboardInset } from "@/shared/hooks/use-keyboard-inset";
+import { plural, t } from "@/shared/i18n";
 import { cn } from "@/shared/lib/cn";
 import { Button, Icon, ProgressBar, useModalLayer } from "@/shared/ui";
 import { answerCard, describeCard, dictionaryUrl, roundSummary, startRound, type PracticeAnswer, type Word } from "../domain/english";
@@ -18,9 +19,9 @@ interface PracticeGameProps {
 }
 
 const ANSWERS: Array<{ value: PracticeAnswer; label: string; hint: string; className: string }> = [
-  { value: "missed", label: "Missed it", hint: "Comes back later", className: "border-line bg-surface text-ink" },
-  { value: "keep", label: "Practice more", hint: "Stays in practice", className: "border-line bg-surface text-ink" },
-  { value: "known", label: "I know it!", hint: "Moves to learned", className: "border-ok bg-ok text-white" },
+  { value: "missed", label: t("Missed it"), hint: t("Comes back later"), className: "border-line bg-surface text-ink" },
+  { value: "keep", label: t("Practice more"), hint: t("Stays in practice"), className: "border-line bg-surface text-ink" },
+  { value: "known", label: t("I know it!"), hint: t("Moves to learned"), className: "border-ok bg-ok text-white" },
 ];
 
 /**
@@ -48,18 +49,18 @@ export function PracticeGame({ words, onAnswer, onPlayAgain, onClose }: Practice
   };
 
   return createPortal(
-    <div ref={panelRef} role="dialog" aria-modal="true" aria-label="Word game" className="fixed inset-0 z-50 flex flex-col bg-bg" style={{ paddingBottom: keyboard }}>
+    <div ref={panelRef} role="dialog" aria-modal="true" aria-label={t("Word game")} className="fixed inset-0 z-50 flex flex-col bg-bg" style={{ paddingBottom: keyboard }}>
       <div className="mx-auto flex w-full max-w-md flex-1 flex-col gap-4 px-5 pt-[max(env(safe-area-inset-top),16px)] pb-[max(env(safe-area-inset-bottom),20px)]">
         <div className="flex items-center gap-3">
           <button
             type="button"
-            aria-label="Leave the game"
+            aria-label={t("Leave the game")}
             onClick={onClose}
             className="-ml-2 flex size-11 cursor-pointer items-center justify-center rounded-xl text-muted hover:bg-surface-muted"
           >
             <Icon name="close" />
           </button>
-          <ProgressBar value={Math.min(round.index, round.cards.length)} max={round.cards.length} tone="accent" label="Round progress" className="h-2 flex-1" />
+          <ProgressBar value={Math.min(round.index, round.cards.length)} max={round.cards.length} tone="accent" label={t("Round progress")} className="h-2 flex-1" />
           <span className="w-12 text-right text-[13px] font-semibold text-muted">{card ? `${round.index + 1}/${round.cards.length}` : ""}</span>
         </div>
 
@@ -69,15 +70,15 @@ export function PracticeGame({ words, onAnswer, onPlayAgain, onClose }: Practice
               <div className="flex flex-1 animate-[flip-in_260ms_ease-out] flex-col items-center justify-center gap-5 rounded-3xl bg-surface p-6 text-center">
                 <span className="font-display text-[40px] leading-tight font-bold break-words">{card.word}</span>
                 <input
-                  aria-label="Meaning"
-                  placeholder="Write the meaning"
+                  aria-label={t("Meaning")}
+                  placeholder={t("Write the meaning")}
                   value={meaning}
                   onChange={(e) => setMeaning(e.target.value)}
                   className="h-13 w-full rounded-xl border-2 border-line bg-bg px-3 text-center !text-lg font-semibold placeholder:font-normal placeholder:text-muted focus:border-accent focus:outline-none"
                 />
                 <a href={dictionaryUrl(card.word)} target="_blank" rel="noopener noreferrer" className="flex min-h-11 items-center gap-1.5 text-sm font-semibold text-accent">
                   <Icon name="search" size={16} />
-                  Dictionary
+                  {t("Dictionary")}
                 </a>
               </div>
             ) : (
@@ -87,7 +88,7 @@ export function PracticeGame({ words, onAnswer, onPlayAgain, onClose }: Practice
                 type="button"
                 onClick={() => setRevealed(true)}
                 disabled={revealed}
-                aria-label={revealed ? undefined : `${card.word}. Tap to see the answer`}
+                aria-label={revealed ? undefined : t("{word}. Tap to see the answer", { word: card.word })}
                 className={cn(
                   "flex flex-1 cursor-pointer flex-col items-center justify-center gap-4 rounded-3xl p-6 text-center disabled:cursor-default",
                   revealed ? "animate-[flip-in_260ms_ease-out] bg-surface" : "animate-[step-forward_220ms_ease-out] bg-accent text-bg",
@@ -100,7 +101,7 @@ export function PracticeGame({ words, onAnswer, onPlayAgain, onClose }: Practice
                     {card.sentence.trim() && <span className="text-[15px] text-muted italic">“{card.sentence}”</span>}
                   </span>
                 ) : (
-                  <span className="text-sm opacity-80">What does it mean? Say a sentence aloud, then tap to see the answer.</span>
+                  <span className="text-sm opacity-80">{t("What does it mean? Say a sentence aloud, then tap to see the answer.")}</span>
                 )}
               </button>
             )}
@@ -121,7 +122,7 @@ export function PracticeGame({ words, onAnswer, onPlayAgain, onClose }: Practice
               </div>
             ) : (
               <Button variant="primary" size="lg" onClick={() => setRevealed(true)}>
-                Show answer
+                {t("Show answer")}
               </Button>
             )}
           </>
@@ -137,17 +138,15 @@ export function PracticeGame({ words, onAnswer, onPlayAgain, onClose }: Practice
 function RoundEnd({ round, onPlayAgain, onClose }: { round: ReturnType<typeof startRound>; onPlayAgain: (() => void) | null; onClose: () => void }) {
   const summary = roundSummary(round);
   const rows: Array<[string, number, string]> = [
-    ["You knew them", summary.known, "text-ok-ink"],
-    ["To practice more", summary.keep, "text-ink"],
-    ["Missed", summary.missed, "text-ink"],
+    [t("You knew them"), summary.known, "text-ok-ink"],
+    [t("To practice more"), summary.keep, "text-ink"],
+    [t("Missed"), summary.missed, "text-ink"],
   ];
   return (
     <div className="flex flex-1 flex-col justify-center gap-5">
       <div className="flex flex-col gap-1 text-center">
-        <p className="font-display text-3xl font-bold">Round complete!</p>
-        <p className="text-sm text-muted">
-          You reviewed {Object.keys(round.results).length} {Object.keys(round.results).length === 1 ? "word" : "words"}.
-        </p>
+        <p className="font-display text-3xl font-bold">{t("Round complete!")}</p>
+        <p className="text-sm text-muted">{plural(Object.keys(round.results).length, "You reviewed {count} word.", "You reviewed {count} words.")}</p>
       </div>
       <ul className="flex flex-col gap-2 rounded-2xl bg-surface p-4">
         {rows.map(([label, count, color]) => (
@@ -160,13 +159,13 @@ function RoundEnd({ round, onPlayAgain, onClose }: { round: ReturnType<typeof st
       <div className="flex flex-col gap-2">
         {onPlayAgain ? (
           <Button variant="primary" size="lg" onClick={onPlayAgain}>
-            Play another round
+            {t("Play another round")}
           </Button>
         ) : (
-          <p className="text-center text-sm text-muted">No more words to practice. Nice work!</p>
+          <p className="text-center text-sm text-muted">{t("No more words to practice. Nice work!")}</p>
         )}
         <Button variant={onPlayAgain ? "secondary" : "primary"} size="lg" onClick={onClose}>
-          Finish
+          {t("Finish")}
         </Button>
       </div>
     </div>

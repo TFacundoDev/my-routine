@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { t } from "@/shared/i18n";
 import { cn } from "@/shared/lib/cn";
 import { Icon } from "@/shared/ui";
 import { NAV_ITEMS } from "./nav-items";
@@ -10,7 +11,7 @@ import { NAV_ITEMS } from "./nav-items";
 export function BottomNav() {
   const pathname = usePathname();
   return (
-    <nav aria-label="Sections" className="fixed inset-x-0 bottom-0 z-20 lg:hidden border-t border-line-soft bg-surface pb-[max(env(safe-area-inset-bottom),12px)]">
+    <nav aria-label={t("Sections")} className="fixed inset-x-0 bottom-0 z-20 lg:hidden border-t border-line-soft bg-surface pb-[max(env(safe-area-inset-bottom),12px)]">
       <ul className="mx-auto flex max-w-lg px-1 pt-2 sm:max-w-2xl">
         {NAV_ITEMS.map((tab) => {
           const active = pathname.startsWith(tab.match);

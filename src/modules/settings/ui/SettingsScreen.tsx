@@ -2,6 +2,7 @@
 
 import { useEffect, useSyncExternalStore, type ReactNode } from "react";
 import { useIsDesktop } from "@/shared/hooks/use-media-query";
+import { t } from "@/shared/i18n";
 import { cn } from "@/shared/lib/cn";
 import { Icon, IconTile, MasterDetail, MasterItem, PageHeader, TONES, type IconName, type Tone } from "@/shared/ui";
 import { AppearanceSection } from "./sections/AppearanceSection";
@@ -49,12 +50,12 @@ export function SettingsScreen({ extraSections = [] }: SettingsScreenProps) {
   const requested = useHashSection();
   const isDesktop = useIsDesktop();
   const sections: SettingsSectionDef[] = [
-    { id: "schedule", title: "My schedule", icon: "today", tone: "accent", content: <ScheduleSection /> },
-    { id: "calendar", title: "Dates", icon: "calendar", tone: "ok", content: <CalendarSection /> },
-    { id: "goals", title: "Goals", icon: "target", tone: "gym", content: <GoalsSection /> },
+    { id: "schedule", title: t("My schedule"), icon: "today", tone: "accent", content: <ScheduleSection /> },
+    { id: "calendar", title: t("Dates"), icon: "calendar", tone: "ok", content: <CalendarSection /> },
+    { id: "goals", title: t("Goals"), icon: "target", tone: "gym", content: <GoalsSection /> },
     ...extraSections,
-    { id: "appearance", title: "Appearance", icon: "moon", tone: "learn", content: <AppearanceSection /> },
-    { id: "data", title: "Backup", icon: "folder", tone: "neutral", content: <DataSection /> },
+    { id: "appearance", title: t("Language & theme"), icon: "moon", tone: "learn", content: <AppearanceSection /> },
+    { id: "data", title: t("Backup"), icon: "folder", tone: "neutral", content: <DataSection /> },
   ];
   const section = sections.find((s) => s.id === requested) ?? null;
 
@@ -67,7 +68,7 @@ export function SettingsScreen({ extraSections = [] }: SettingsScreenProps) {
     const current = section ?? sections[0]!;
     return (
       <div className="flex flex-col gap-2 pb-12">
-        <PageHeader title="Settings" back={{ href: "/hoy", label: "Today" }} />
+        <PageHeader title={t("Settings")} back={{ href: "/hoy", label: t("Today") }} />
         <MasterDetail
           listWidth="260px"
           list={sections.map((s) => (
@@ -88,7 +89,7 @@ export function SettingsScreen({ extraSections = [] }: SettingsScreenProps) {
   if (section) {
     return (
       <div className="flex flex-col gap-2 pb-28">
-        <PageHeader title={section.title} back={{ label: "Settings", onClick: () => goTo(null) }} />
+        <PageHeader title={section.title} back={{ label: t("Settings"), onClick: () => goTo(null) }} />
         {section.content}
       </div>
     );
@@ -96,7 +97,7 @@ export function SettingsScreen({ extraSections = [] }: SettingsScreenProps) {
 
   return (
     <div className="flex flex-col gap-2 pb-28">
-      <PageHeader title="Settings" back={{ href: "/hoy", label: "Today" }} />
+      <PageHeader title={t("Settings")} back={{ href: "/hoy", label: t("Today") }} />
       <ul className="grid grid-cols-2 gap-2.5">
         {sections.map((s) => (
           <li key={s.id}>

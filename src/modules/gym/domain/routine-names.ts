@@ -1,8 +1,7 @@
-/**
- * Gym estuvo un tiempo en inglés: una rutina o un reemplazo guardados entonces tienen esos nombres.
- * Al leerlos se muestran en español. Solo los nombres que ponía la app: lo que escribiste vos queda como está.
- */
-const NAMES: Record<string, string> = {
+import { bilingual } from "@/shared/i18n";
+
+/** Los nombres que pone la app en la rutina: ejercicios, enfoque de cada día y días de la semana. */
+export const NAMES: Record<string, string> = {
   "Dumbbell fly": "Aperturas con mancuernas",
   "Cable fly": "Aperturas en polea",
   "Overhead dumbbell extension": "Copa con mancuerna",
@@ -66,11 +65,11 @@ const NAMES: Record<string, string> = {
   "Dumbbell deadlift": "Peso muerto con mancuernas",
   "Romanian deadlift": "Peso muerto rumano",
   "Single-leg Romanian deadlift": "Peso muerto rumano a una pierna",
-  "Dumbbell Romanian deadlift": "Rumano con mancuernas",
+  "Dumbbell Romanian deadlift": "Peso muerto rumano con mancuernas",
   Plank: "Plancha",
   "Side plank": "Plancha lateral",
   "Knee plank": "Plancha sobre rodillas",
-  "Leg press": "Prensa",
+  "Leg press": "Prensa de piernas",
   "Arnold press": "Press Arnold",
   "Barbell bench press": "Press banca con barra",
   "Dumbbell bench press": "Press banca con mancuernas",
@@ -128,6 +127,14 @@ const NAMES: Record<string, string> = {
   Fri: "Vie",
 };
 
-export function nameInSpanish(name: string): string {
-  return NAMES[name] ?? name;
-}
+/** Otras formas en español que la app usó antes para el mismo ejercicio. */
+export const OLDER: Record<string, string> = {
+  Prensa: "Leg press",
+  "Rumano con mancuernas": "Dumbbell Romanian deadlift",
+};
+
+/**
+ * Un nombre de la rutina en el idioma elegido, esté guardado en el que esté.
+ * Solo los que pone la app: lo que escribiste vos queda como está.
+ */
+export const routineName = bilingual(NAMES, OLDER);

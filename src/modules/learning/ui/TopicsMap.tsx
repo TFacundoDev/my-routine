@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { plural, t } from "@/shared/i18n";
 import { cn } from "@/shared/lib/cn";
 import { topicsIn, type Topic, type TopicCategory, type TopicItem } from "../domain/learning";
 import { ConceptBar } from "./ConceptBar";
@@ -43,11 +44,11 @@ export function TopicsMap({ topics, items, categories, onOpen }: TopicsMapProps)
 
   const groups = [
     ...categories.map((c) => ({ id: c.id, name: c.name, topics: topicsIn(topics, c.id) })),
-    ...(loose.length > 0 ? [{ id: "none", name: "No category", topics: loose }] : []),
+    ...(loose.length > 0 ? [{ id: "none", name: t("No category"), topics: loose }] : []),
   ];
   return (
     <Shelf
-      label="Categories"
+      label={t("Categories")}
       open={open}
       onOpen={setOpen}
       items={groups.map((group) => ({
@@ -55,9 +56,9 @@ export function TopicsMap({ topics, items, categories, onOpen }: TopicsMapProps)
         title: group.name,
         tone: group.topics.length > 0 ? "learn" : "neutral",
         badge: group.topics.length,
-        hint: `${group.topics.length} ${group.topics.length === 1 ? "topic" : "topics"}`,
+        hint: plural(group.topics.length, "{count} topic", "{count} topics"),
         bar: <ConceptBar items={group.topics.flatMap(itemsOf)} />,
-        content: group.topics.length > 0 ? grid(group.topics, true) : <p className="px-1 text-sm text-muted">No topics yet.</p>,
+        content: group.topics.length > 0 ? grid(group.topics, true) : <p className="px-1 text-sm text-muted">{t("No topics yet.")}</p>,
       }))}
     />
   );

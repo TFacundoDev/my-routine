@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { t } from "@/shared/i18n";
 import { cn } from "@/shared/lib/cn";
 import { newId } from "@/shared/lib/id";
 import { Button, ChipGroup, HeroInput, Icon, useConfirm } from "@/shared/ui";
@@ -25,7 +26,7 @@ export function ScheduleSection() {
 
   const addStage = () => {
     const id = newId();
-    update.mutate((s) => ({ ...s, stages: [...s.stages, { id, name: "New stage", perDay: false, blocks: copyBlocks(stageBlocks(active, 0)), week: emptyWeek() }] }));
+    update.mutate((s) => ({ ...s, stages: [...s.stages, { id, name: t("New stage"), perDay: false, blocks: copyBlocks(stageBlocks(active, 0)), week: emptyWeek() }] }));
     setSelectedId(id);
     setCreated(id);
   };
@@ -45,20 +46,20 @@ export function ScheduleSection() {
       >
         {inUse && <Icon name="check" size={16} strokeWidth={3} className="flex-none" />}
         <span className="truncate">{label}</span>
-        {inUse && <span className="sr-only">(in use)</span>}
+        {inUse && <span className="sr-only">{t("(in use)")}</span>}
       </button>
     );
   };
 
   return (
     <div className="flex flex-col gap-4">
-      <div role="group" aria-label="Schedule to edit" className="flex flex-wrap gap-2">
+      <div role="group" aria-label={t("Schedule to edit")} className="flex flex-wrap gap-2">
         {settings.stages.map((s) => pill(s.id, s.name, s.id === active.id))}
-        {pill(WEEKEND, "Weekend", false)}
+        {pill(WEEKEND, t("Weekend"), false)}
         <button
           type="button"
-          aria-label="New stage"
-          title="New stage"
+          aria-label={t("New stage")}
+          title={t("New stage")}
           onClick={addStage}
           className="flex size-11 cursor-pointer items-center justify-center rounded-full border-2 border-dashed border-line text-muted"
         >
@@ -105,12 +106,12 @@ function StageEditor({ stage, isActive, isNew, canDelete, onDeleted }: StageEdit
     write({ perDay, week: fill ? stage.week.map((d, i) => (i < 5 ? copyBlocks(stage.blocks) : d)) : stage.week });
   };
   const copyFrom = async (source: number) => {
-    const title = `Replace ${CLASS_DAYS[day]} with ${CLASS_DAYS[source]}?`;
-    if (dayBlocks.length > 0 && !(await confirm({ title, message: "Its current blocks will be deleted.", confirmLabel: "Replace" }))) return;
+    const title = t("Replace {day} with {other}?", { day: CLASS_DAYS[day] ?? "", other: CLASS_DAYS[source] ?? "" });
+    if (dayBlocks.length > 0 && !(await confirm({ title, message: t("Its current blocks will be deleted."), confirmLabel: t("Replace") }))) return;
     writeDay(day, copyBlocks(stage.week[source] ?? []));
   };
   const remove = async () => {
-    if (!(await confirm({ title: `Delete the stage “${stage.name}”?`, message: "Its schedule will be deleted.", confirmLabel: "Delete" }))) return;
+    if (!(await confirm({ title: t("Delete the stage “{name}”?", { name: stage.name }), message: t("Its schedule will be deleted."), confirmLabel: t("Delete") }))) return;
     update.mutate((s) => {
       const stages = s.stages.filter((x) => x.id !== stage.id);
       return { ...s, stages, activeStageId: s.activeStageId === stage.id ? (stages[0]?.id ?? s.activeStageId) : s.activeStageId };
@@ -121,7 +122,7 @@ function StageEditor({ stage, isActive, isNew, canDelete, onDeleted }: StageEdit
   return (
     <>
       <HeroInput
-        label="Stage name"
+        label={t("Stage name")}
         tone="accent"
         value={name}
         onChange={setName}
@@ -134,26 +135,26 @@ function StageEditor({ stage, isActive, isNew, canDelete, onDeleted }: StageEdit
       />
       {!isActive && (
         <Button variant="primary" size="lg" onClick={() => update.mutate((s) => ({ ...s, activeStageId: stage.id }))}>
-          Use this stage now
+          {t("Use this stage now")}
         </Button>
       )}
       <ChipGroup
-        label="Schedule type"
+        label={t("Schedule type")}
         value={stage.perDay ? "perDay" : "same"}
         onChange={(v) => setPerDay(v === "perDay")}
         options={[
-          { value: "same", label: "Same every day" },
-          { value: "perDay", label: "One per day" },
+          { value: "same", label: t("Same every day") },
+          { value: "perDay", label: t("One per day") },
         ]}
       />
       {stage.perDay ? (
         <>
-          <ChipGroup label="Day" value={day} onChange={setDay} options={CLASS_DAYS.map((label, i) => ({ value: i, label }))} />
-          {day === 5 && dayBlocks.length === 0 && <p className="text-sm text-muted">Empty: it uses the Weekend schedule.</p>}
+          <ChipGroup label={t("Day")} value={day} onChange={setDay} options={CLASS_DAYS.map((label, i) => ({ value: i, label }))} />
+          {day === 5 && dayBlocks.length === 0 && <p className="text-sm text-muted">{t("Empty: it uses the Weekend schedule.")}</p>}
           <BlockList key={day} blocks={dayBlocks} onChange={(next) => writeDay(day, next)} />
           {CLASS_DAYS.some((_, i) => i !== day && (stage.week[i] ?? []).length > 0) && (
             <div className="flex flex-wrap items-center gap-1.5">
-              <span className="text-sm text-muted">Copy from</span>
+              <span className="text-sm text-muted">{t("Copy from")}</span>
               {CLASS_DAYS.map((label, i) =>
                 i === day || (stage.week[i] ?? []).length === 0 ? null : (
                   <Button key={label} onClick={() => void copyFrom(i)}>
@@ -170,7 +171,7 @@ function StageEditor({ stage, isActive, isNew, canDelete, onDeleted }: StageEdit
       {canDelete && (
         <Button variant="link" className="self-start text-muted" onClick={() => void remove()}>
           <Icon name="trash" size={16} />
-          Delete this stage
+          {t("Delete this stage")}
         </Button>
       )}
     </>

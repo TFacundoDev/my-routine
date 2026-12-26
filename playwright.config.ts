@@ -14,7 +14,8 @@ export default defineConfig({
   reporter: "list",
   use: {
     baseURL: `http://localhost:${PORT}`,
-    locale: "es-AR",
+    // El idioma del navegador es el que toma la app al abrirse; los tests en español lo cambian.
+    locale: "en-US",
     timezoneId: "America/Argentina/Buenos_Aires",
     serviceWorkers: "block",
     trace: "retain-on-failure",

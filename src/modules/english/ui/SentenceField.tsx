@@ -1,6 +1,7 @@
 "use client";
 
 import { useId, useState } from "react";
+import { t } from "@/shared/i18n";
 import { cn } from "@/shared/lib/cn";
 import { Icon } from "@/shared/ui";
 import { isDictionaryAvailable, useSentences } from "../application/use-dictionary";
@@ -35,9 +36,9 @@ export function SentenceField({ word, translation, value, onChange, className }:
   return (
     <div className="flex flex-col gap-1.5">
       <label htmlFor={id} className="text-[15px] font-bold">
-        Your sentence
+        {t("Your sentence")}
       </label>
-      <textarea id={id} rows={2} value={value} onChange={(e) => onChange(e.target.value)} placeholder="Use the word in English" className={className} />
+      <textarea id={id} rows={2} value={value} onChange={(e) => onChange(e.target.value)} placeholder={t("Use the word in English")} className={className} />
       {suggestion ? (
         <div className="flex animate-[fade-in_160ms_ease-out] flex-col gap-1 rounded-2xl bg-accent-soft px-3.5 pt-3 pb-1 text-accent-ink">
           <p className="text-base leading-snug font-semibold">{suggestion.text}</p>
@@ -51,11 +52,11 @@ export function SentenceField({ word, translation, value, onChange, className }:
               }}
               className="min-h-11 cursor-pointer"
             >
-              Use it
+              {t("Use it")}
             </button>
             {list.length > 1 && (
               <button type="button" onClick={() => setIndex(index + 1)} className="min-h-11 cursor-pointer">
-                Another one
+                {t("Another one")}
               </button>
             )}
           </div>
@@ -69,11 +70,11 @@ export function SentenceField({ word, translation, value, onChange, className }:
             className={cn("flex min-h-11 cursor-pointer items-center gap-2 self-start text-sm font-semibold text-accent disabled:cursor-default disabled:text-muted")}
           >
             <Icon name="talk" size={18} />
-            {sentences.isPending ? "Writing one…" : meaning ? "Suggest a sentence" : "Choose a meaning to get a suggestion"}
+            {sentences.isPending ? t("Writing one…") : meaning ? t("Suggest a sentence") : t("Choose a meaning to get a suggestion")}
           </button>
         )
       )}
-      {fresh && sentences.isError && <p className="text-sm text-muted">No suggestion right now. Try again in a moment.</p>}
+      {fresh && sentences.isError && <p className="text-sm text-muted">{t("No suggestion right now. Try again in a moment.")}</p>}
     </div>
   );
 }

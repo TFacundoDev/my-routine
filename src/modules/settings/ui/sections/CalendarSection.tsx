@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useToday } from "@/shared/hooks/use-today";
+import { plural, t } from "@/shared/i18n";
 import { DashedButton, HeroInput, Sheet, SheetActions } from "@/shared/ui";
 import { useSettings, useUpdateSettings } from "../../application/use-settings";
 import { padTime, unpadTime, type Milestone } from "../../domain/settings";
@@ -47,18 +48,18 @@ export function CalendarSection() {
 
   return (
     <div className="flex flex-col gap-3">
-      {upcoming.length > 0 && list(upcoming, "Upcoming dates")}
+      {upcoming.length > 0 && list(upcoming, t("Upcoming dates"))}
       <DashedButton tone="accent" onClick={() => setEditing({ index: null, milestone: { date: today, label: "" } })}>
-        Add a date
+        {t("Add a date")}
       </DashedButton>
       {past.length > 0 && (
         <button type="button" aria-expanded={showPast} onClick={() => setShowPast((s) => !s)} className="min-h-11 cursor-pointer self-start px-2 text-sm font-semibold text-muted">
-          {showPast ? "Hide past dates" : `${past.length} past ${past.length === 1 ? "date" : "dates"}`}
+          {showPast ? t("Hide past dates") : plural(past.length, "{count} past date", "{count} past dates")}
         </button>
       )}
-      {showPast && past.length > 0 && list(past, "Past dates")}
+      {showPast && past.length > 0 && list(past, t("Past dates"))}
 
-      <Sheet open={editing !== null} onClose={() => setEditing(null)} title={editing?.index === null ? "New date" : "Edit date"} focusField={editing?.index === null}>
+      <Sheet open={editing !== null} onClose={() => setEditing(null)} title={editing?.index === null ? t("New date") : t("Edit date")} focusField={editing?.index === null}>
         {editing && (
           <MilestoneForm
             key={editing.index ?? "new"}
@@ -88,20 +89,20 @@ function MilestoneForm({ initial, isNew, onSave, onDelete }: { initial: Mileston
         if (valid) onSave({ date, label: label.trim(), ...(time && { time: unpadTime(time) }) });
       }}
     >
-      <HeroInput label="What is it" placeholder="What is it?" tone="accent" value={label} onChange={setLabel} />
+      <HeroInput label={t("What is it")} placeholder={t("What is it?")} tone="accent" value={label} onChange={setLabel} />
       <div className="grid grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] gap-2">
         <label className="flex min-w-0 flex-col gap-1.5 text-[15px] font-semibold">
-          Day
+          {t("Day")}
           <input type="date" value={date} onChange={(e) => setDate(e.target.value)} className={inputClass} />
         </label>
         <label className="flex min-w-0 flex-col gap-1.5 text-[15px] font-semibold">
           <span>
-            Time <span className="font-normal text-muted">(optional)</span>
+            {t("Time")} <span className="font-normal text-muted">{t("(optional)")}</span>
           </span>
-          <input type="time" aria-label="Time" value={time} onChange={(e) => setTime(e.target.value)} className={inputClass} />
+          <input type="time" aria-label={t("Time")} value={time} onChange={(e) => setTime(e.target.value)} className={inputClass} />
         </label>
       </div>
-      <SheetActions saveLabel={isNew ? "Add" : "Save"} disabled={!valid} onDelete={isNew ? undefined : onDelete} deleteLabel="Delete date" />
+      <SheetActions saveLabel={isNew ? t("Add") : t("Save")} disabled={!valid} onDelete={isNew ? undefined : onDelete} deleteLabel={t("Delete date")} />
     </form>
   );
 }

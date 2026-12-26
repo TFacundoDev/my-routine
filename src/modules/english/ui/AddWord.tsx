@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { t } from "@/shared/i18n";
 import { whenSaved } from "@/shared/query/when-saved";
 import { Button, TextField, useToast } from "@/shared/ui";
 import { isDictionaryAvailable } from "../application/use-dictionary";
@@ -30,16 +31,16 @@ export function AddWord({ onDone, onAdded }: { onDone: () => void; onAdded?: (wo
         const complete = !translation.trim() && isDictionaryAvailable();
         whenSaved(add.mutateAsync({ word, translation }), (created) => {
           if (complete) setAdded(created);
-          else toast.showUndo(`“${created.word}” saved`, () => remove.mutate(created.id));
+          else toast.showUndo(t("“{word}” saved", { word: created.word }), () => remove.mutate(created.id));
           onAdded?.(created);
         });
         if (!complete) onDone();
       }}
     >
-      <TextField label="English word or phrase" placeholder="e.g. bottleneck" autoCapitalize="none" autoFocus value={text} onChange={(e) => setText(e.target.value)} />
-      <TextField label="Meaning (optional)" placeholder="In Spanish" value={translation} onChange={(e) => setTranslation(e.target.value)} />
+      <TextField label={t("English word or phrase")} placeholder={t("e.g. bottleneck")} autoCapitalize="none" autoFocus value={text} onChange={(e) => setText(e.target.value)} />
+      <TextField label={t("Meaning (optional)")} placeholder={t("In Spanish")} value={translation} onChange={(e) => setTranslation(e.target.value)} />
       <Button type="submit" variant="primary" size="lg" disabled={!word}>
-        Add
+        {t("Add")}
       </Button>
     </form>
   );
@@ -57,7 +58,7 @@ function CompleteWord({ word: added, onDone }: { word: Word; onDone: () => void 
     <div className="flex flex-col gap-4">
       <p className="rounded-3xl bg-accent px-5 py-5 font-display text-[28px] leading-tight font-bold break-words text-bg">{word.word}</p>
       <div className="flex flex-col gap-1.5">
-        <h3 className="text-[15px] font-bold">What does it mean here?</h3>
+        <h3 className="text-[15px] font-bold">{t("What does it mean here?")}</h3>
         <MeaningPicker word={word.word} translation={word.translation} onChange={(translation) => change({ ...word, translation })} />
       </div>
       {word.translation && (
@@ -70,7 +71,7 @@ function CompleteWord({ word: added, onDone }: { word: Word; onDone: () => void 
         />
       )}
       <Button variant="primary" size="lg" onClick={onDone}>
-        {word.translation ? "Done" : "Later"}
+        {word.translation ? t("Done") : t("Later")}
       </Button>
     </div>
   );

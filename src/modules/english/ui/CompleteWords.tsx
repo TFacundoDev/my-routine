@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { plural, t } from "@/shared/i18n";
 import { Button, TextAreaField, useToast } from "@/shared/ui";
 import { useWordMutations } from "../application/use-english";
 import type { Word } from "../domain/english";
@@ -37,30 +38,32 @@ export function CompleteWords({ words, onDone }: { words: Word[]; onDone: () => 
       const word = chosen.find((w) => w.id === m.id);
       if (word) save.mutate({ ...word, translation: m.translation, sentence: m.sentence });
     }
-    toast.show({ message: `${meanings.length} ${meanings.length === 1 ? "word completed" : "words completed"}` });
+    toast.show({ message: plural(meanings.length, "{count} word completed", "{count} words completed") });
     onDone();
   };
 
   if (step === "choose")
     return (
       <div className="flex flex-col gap-3">
-        <p className="text-sm text-muted">Choose the words. We&apos;ll copy a message for you to paste into Claude.</p>
+        <p className="text-sm text-muted">{t("Choose the words. We'll copy a message for you to paste into Claude.")}</p>
         <WordPicker words={words} selected={selected} onChange={setSelected} />
         <Button variant="primary" size="lg" disabled={chosen.length === 0} onClick={() => void copy()}>
-          Copy message ({chosen.length})
+          {t("Copy message ({count})", { count: chosen.length })}
         </Button>
       </div>
     );
 
   return (
     <div className="flex flex-col gap-3">
-      <p className="text-sm">{copied ? "Copied. Paste it into Claude, copy the answer and paste it here." : "Copy this text, paste it into Claude and bring back the answer."}</p>
+      <p className="text-sm">
+        {copied ? t("Copied. Paste it into Claude, copy the answer and paste it here.") : t("Copy this text, paste it into Claude and bring back the answer.")}
+      </p>
       {!copied && <textarea readOnly rows={5} value={prompt} onFocus={(e) => e.target.select()} className="rounded-xl border border-line bg-bg px-3 py-2 text-sm" />}
       <a href="https://claude.ai/new" target="_blank" rel="noopener noreferrer" className="self-start text-sm font-semibold text-accent">
-        Open Claude
+        {t("Open Claude")}
       </a>
       <TextAreaField
-        label="Claude's answer"
+        label={t("Claude's answer")}
         rows={6}
         placeholder="bottleneck | cuello de botella | The database is the bottleneck."
         value={reply}
@@ -68,7 +71,7 @@ export function CompleteWords({ words, onDone }: { words: Word[]; onDone: () => 
       />
       {reply.trim() &&
         (meanings.length === 0 ? (
-          <p className="text-sm text-danger">None of your words are there. Each line should be: word | translation | sentence.</p>
+          <p className="text-sm text-danger">{t("None of your words are there. Each line should be: word | translation | sentence.")}</p>
         ) : (
           <ul className="flex flex-col gap-1.5">
             {meanings.map((m) => (
@@ -80,10 +83,10 @@ export function CompleteWords({ words, onDone }: { words: Word[]; onDone: () => 
           </ul>
         ))}
       <Button variant="primary" size="lg" disabled={meanings.length === 0} onClick={apply}>
-        Save {meanings.length > 0 ? `(${meanings.length})` : ""}
+        {meanings.length > 0 ? t("Save ({count})", { count: meanings.length }) : t("Save")}
       </Button>
       <Button variant="link" className="self-start" onClick={() => setStep("choose")}>
-        Change the chosen words
+        {t("Change the chosen words")}
       </Button>
     </div>
   );

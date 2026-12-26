@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { BLOCK_ACTIONS, isValidEnd, MEAL_SLOTS, padTime, unpadTime, type BlockKind, type MealSlot } from "@/modules/settings";
+import { t } from "@/shared/i18n";
 import { newId } from "@/shared/lib/id";
 import { Button, ChipGroup, Sheet } from "@/shared/ui";
 import type { PlannedBlock } from "../domain/day";
@@ -20,7 +21,7 @@ interface ExtraBlockSheetProps {
 /** Agregar algo solo a hoy, sumándolo o en lugar de un bloque del horario. */
 export function ExtraBlockSheet({ open, onClose, ...form }: ExtraBlockSheetProps) {
   return (
-    <Sheet open={open} onClose={onClose} title={form.replacing ? "Replace just today" : "Add something to today"}>
+    <Sheet open={open} onClose={onClose} title={form.replacing ? t("Replace just today") : t("Add something to today")}>
       <ExtraBlockForm {...form} />
     </Sheet>
   );
@@ -64,28 +65,28 @@ function ExtraBlockForm({ replacing, replaceable, onAdd }: Pick<ExtraBlockSheetP
       }}
     >
       <p id="extra-hint" className="text-[13px] text-muted">
-        An appointment, a trip, a night out. It&apos;s just for today: tomorrow your schedule is back to normal.
+        {t("An appointment, a trip, a night out. It's just for today: tomorrow your schedule is back to normal.")}
       </p>
       <input
-        aria-label="What is it"
+        aria-label={t("What is it")}
         value={title}
         onChange={(e) => setTitle(e.target.value)}
-        placeholder="e.g. Doctor's appointment"
+        placeholder={t("e.g. Doctor's appointment")}
         className="h-13 rounded-xl border border-line bg-surface px-3 text-base"
       />
       <div className="grid grid-cols-2 gap-2">
         <label className="flex flex-col gap-1 text-[13px] text-muted">
-          From
+          {t("From")}
           <input type="time" value={padTime(time)} onChange={(e) => setTime(e.target.value)} className="h-13 rounded-xl border border-line bg-surface px-3 text-base text-ink" />
         </label>
         <label className="flex flex-col gap-1 text-[13px] text-muted">
-          To
+          {t("To")}
           <input type="time" value={padTime(end)} onChange={(e) => setEnd(e.target.value)} className="h-13 rounded-xl border border-line bg-surface px-3 text-base text-ink" />
         </label>
       </div>
-      {!isValidEnd(unpadTime(time), unpadTime(end)) && <p className="text-[13px] text-warn-ink">The end time must be after the start.</p>}
+      {!isValidEnd(unpadTime(time), unpadTime(end)) && <p className="text-[13px] text-warn-ink">{t("The end time must be after the start.")}</p>}
       <label className="flex flex-col gap-1 text-[13px] text-muted">
-        Does it replace something?
+        {t("Does it replace something?")}
         <select
           value={replaces}
           onChange={(e) => {
@@ -95,7 +96,7 @@ function ExtraBlockForm({ replacing, replaceable, onAdd }: Pick<ExtraBlockSheetP
           }}
           className="h-13 rounded-xl border border-line bg-surface px-3 text-base text-ink"
         >
-          <option value="">No, add it to today</option>
+          <option value="">{t("No, add it to today")}</option>
           {replaceable.map((b) => (
             <option key={b.id} value={b.id}>
               {b.title} · {b.time} – {b.end}
@@ -103,18 +104,18 @@ function ExtraBlockForm({ replacing, replaceable, onAdd }: Pick<ExtraBlockSheetP
           ))}
         </select>
       </label>
-      {replaces && <p className="-mt-1 text-[13px] text-muted">That block won&apos;t count today. Remove the new one and it comes back.</p>}
+      {replaces && <p className="-mt-1 text-[13px] text-muted">{t("That block won't count today. Remove the new one and it comes back.")}</p>}
       <ChipGroup
-        label="What it does"
+        label={t("What it does")}
         value={kind}
         onChange={setKind}
         columns={3}
-        options={BLOCK_ACTIONS.map((a) => ({ value: a.value, label: a.value === "generic" ? "Simple" : a.label }))}
+        options={BLOCK_ACTIONS.map((a) => ({ value: a.value, label: a.value === "generic" ? t("Simple") : a.label }))}
       />
       <p className="-mt-1 text-[13px] text-muted">{BLOCK_ACTIONS.find((a) => a.value === kind)?.hint}</p>
-      {kind === "meal" && <ChipGroup label="Which meal" value={meal} onChange={setMeal} columns={3} options={MEAL_SLOTS} />}
+      {kind === "meal" && <ChipGroup label={t("Which meal")} value={meal} onChange={setMeal} columns={3} options={MEAL_SLOTS} />}
       <Button type="submit" variant="primary" size="lg">
-        {replaces ? "Replace just today" : "Add to today"}
+        {replaces ? t("Replace just today") : t("Add to today")}
       </Button>
     </form>
   );

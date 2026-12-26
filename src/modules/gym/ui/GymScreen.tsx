@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useToday } from "@/shared/hooks/use-today";
+import { t } from "@/shared/i18n";
 import { cn } from "@/shared/lib/cn";
 import { weekdayIndex } from "@/shared/lib/dates";
 import { Button, Icon, PageHeader, type IconName } from "@/shared/ui";
@@ -21,7 +22,7 @@ export function GymScreen() {
   const [editing, setEditing] = useState(false);
   const [tipsOpen, setTipsOpen] = useState(false);
 
-  if (!routine || isPending) return <p className="pt-10 text-sm text-muted">Cargando…</p>;
+  if (!routine || isPending) return <p className="pt-10 text-sm text-muted">{t("Loading…")}</p>;
 
   // El día que te toca hoy; si hoy no toca entrenar, el próximo de tu rutina.
   const todayPlan = resolvePlanForDate(date, sets, routine);
@@ -30,12 +31,12 @@ export function GymScreen() {
 
   if (editing) {
     return (
-      <div lang="es" className="flex flex-col gap-3 pb-44 lg:pb-28">
+      <div className="flex flex-col gap-3 pb-44 lg:pb-28">
         <PageHeader
-          title="Editar rutina"
+          title={t("Edit routine")}
           aside={
             <Button variant="gym" className="mb-1" onClick={() => setEditing(false)}>
-              Listo
+              {t("Done")}
             </Button>
           }
         />
@@ -49,17 +50,17 @@ export function GymScreen() {
   // Todavía no hay rutina: se ofrece armarla o usar una de ejemplo.
   if (routine.length === 0) {
     return (
-      <div lang="es" className="flex flex-col gap-3 pb-28">
-        <PageHeader title="Gym" />
+      <div className="flex flex-col gap-3 pb-28">
+        <PageHeader title={t("Gym")} />
         <section className="flex min-h-64 flex-col items-center justify-center gap-5 rounded-3xl bg-gym p-6 text-center text-bg">
           <Icon name="gym" size={44} />
-          <p className="font-display text-2xl font-bold">Armá tu semana</p>
+          <p className="font-display text-2xl font-bold">{t("Set up your week")}</p>
           <div className="flex flex-wrap justify-center gap-2">
             <Button size="lg" onClick={() => setEditing(true)}>
-              Armar mi rutina
+              {t("Build my routine")}
             </Button>
             <Button size="lg" className="border-2 border-bg bg-transparent text-bg hover:bg-transparent" onClick={() => exampleRoutine.mutate()}>
-              Usar un ejemplo
+              {t("Use an example")}
             </Button>
           </div>
         </section>
@@ -68,17 +69,17 @@ export function GymScreen() {
   }
 
   return (
-    <div lang="es" className="flex flex-col gap-4 pb-32 lg:pb-12">
+    <div className="flex flex-col gap-4 pb-32 lg:pb-12">
       <PageHeader
         title={plan.focus}
         aside={
           <div className="flex flex-none gap-2">
-            <HeaderButton icon="tip" label="Consejos de entrenamiento" onClick={() => setTipsOpen(true)} />
-            <HeaderButton icon="edit" label="Editar rutina" onClick={() => setEditing(true)} />
+            <HeaderButton icon="tip" label={t("Training tips")} onClick={() => setTipsOpen(true)} />
+            <HeaderButton icon="edit" label={t("Edit routine")} onClick={() => setEditing(true)} />
           </div>
         }
       />
-      <div role="group" aria-label="Días de la rutina" className="flex gap-2">
+      <div role="group" aria-label={t("Routine days")} className="flex gap-2">
         {routine.map((day) => {
           const active = day.weekday === plan.weekday;
           const isToday = day.weekday === todayPlan?.weekday;
@@ -93,14 +94,14 @@ export function GymScreen() {
                 active ? "bg-gym text-bg" : isToday ? "bg-gym-soft text-gym-ink" : "bg-surface text-muted",
               )}
             >
-              {isToday ? "Hoy" : day.label}
+              {isToday ? t("Today") : day.label}
             </button>
           );
         })}
       </div>
       {plan.exercises.length === 0 ? (
         <Button size="lg" onClick={() => setEditing(true)}>
-          Agregar ejercicios
+          {t("Add exercises")}
         </Button>
       ) : (
         // key: cada día arranca en su primer ejercicio pendiente.

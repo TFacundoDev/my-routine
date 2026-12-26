@@ -32,7 +32,7 @@ export function settings(calendar: Partial<ReturnType<typeof defaultSettings>["c
 }
 
 /** Deja la app con un horario armado y los datos que pida el test, como si ya se viniera usando. */
-async function seedApp(page: Page, seed: Seed) {
+async function seedApp(page: Page, seed: Seed, title: string) {
   await page.clock.install({ time: NOW });
   await page.goto("/hoy");
   // La base la crea la app al abrirse: se espera a que exista su configuración.
@@ -55,12 +55,12 @@ async function seedApp(page: Page, seed: Seed) {
     { settings: [settings()], ...seed },
   );
   await page.reload();
-  await expect(page.getByRole("heading", { level: 1, name: "Today" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: title })).toBeVisible();
 }
 
-export const test = base.extend<{ start: (seed?: Seed) => Promise<void>; noErrors: void }>({
+export const test = base.extend<{ start: (seed?: Seed, title?: string) => Promise<void>; noErrors: void }>({
   start: async ({ page }, provide) => {
-    await provide((seed = {}) => seedApp(page, seed));
+    await provide((seed = {}, title = "Today") => seedApp(page, seed, title));
   },
   // Ningún test pasa si la página tiró un error, aunque lo que se veía estuviera bien.
   noErrors: [
@@ -118,6 +118,16 @@ export function savedRows(page: Page, table: string): Promise<Array<Record<strin
       }),
     table,
   );
+}
+
+export const SECTIONS = ["/hoy", "/gym", "/comida", "/idiomas", "/aprendizaje/temas", "/aprendizaje/proyectos", "/progreso", "/ajustes"];
+
+/** Cuánto se pasa la página del ancho de la pantalla, y qué botones tienen un texto que no entra. */
+export function overflowOf(page: Page) {
+  return page.evaluate(() => ({
+    page: document.documentElement.scrollWidth - window.innerWidth,
+    buttons: [...document.querySelectorAll<HTMLElement>("button, nav a")].filter((el) => el.offsetParent && el.scrollWidth > el.clientWidth + 1).map((el) => el.textContent),
+  }));
 }
 
 /** Pantalla grande: listas a la izquierda y detalle al costado (mismo corte que useIsDesktop). */

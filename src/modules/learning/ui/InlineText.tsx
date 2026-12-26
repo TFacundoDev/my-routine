@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
+import { t } from "@/shared/i18n";
 import { cn } from "@/shared/lib/cn";
 import { Icon } from "@/shared/ui";
 
@@ -32,7 +33,7 @@ export function InlineText({ value, label, onSave, onDelete, className, children
       <button
         type="button"
         onClick={() => setEditing(true)}
-        aria-label={`${label}: ${value}. Tap to edit`}
+        aria-label={t("{label}: {value}. Tap to edit", { label, value })}
         className={cn("min-h-11 min-w-0 flex-1 cursor-text py-2 text-left", className)}
       >
         {children ?? value}
@@ -66,7 +67,7 @@ export function InlineText({ value, label, onSave, onDelete, className, children
       {onDelete && (
         <button
           type="button"
-          aria-label={`Delete ${value}`}
+          aria-label={t("Delete {value}", { value })}
           // mousedown: que borrar gane antes de que el campo pierda el foco y se cierre.
           onMouseDown={(e) => e.preventDefault()}
           onClick={() => {

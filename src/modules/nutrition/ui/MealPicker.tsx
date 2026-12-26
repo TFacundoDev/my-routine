@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useSettings } from "@/modules/settings";
+import { midSentence, t } from "@/shared/i18n";
 import { cn } from "@/shared/lib/cn";
 import { whenSaved } from "@/shared/query/when-saved";
 import { Button, Icon, Sheet, useToast } from "@/shared/ui";
@@ -52,12 +53,14 @@ export function MealOptions({ date, meal, onDone }: { date: string; meal: Meal; 
   const loose = current?.customName && !own.some((m) => m.name === current.customName) ? current.customName : null;
 
   const addOwn = (name: string, protein: number | null) => {
-    whenSaved(ownActions.add.mutateAsync({ name, protein }), (added) => toast.showUndo(`“${added.name}” added to ${def.name}`, () => ownActions.remove.mutate(added.id)));
+    whenSaved(ownActions.add.mutateAsync({ name, protein }), (added) =>
+      toast.showUndo(t("“{name}” added to {meal}", { name: added.name, meal: midSentence(def.name) }), () => ownActions.remove.mutate(added.id)),
+    );
     setWriting(false);
   };
   const removeOwn = (item: OwnMeal) => {
     ownActions.remove.mutate(item.id);
-    toast.showUndo(`“${item.name}” removed from ${def.name}`, () => ownActions.restore.mutate(item.id));
+    toast.showUndo(t("“{name}” removed from {meal}", { name: item.name, meal: midSentence(def.name) }), () => ownActions.restore.mutate(item.id));
   };
 
   const save = (pick: MealPick | null) => {
@@ -65,7 +68,7 @@ export function MealOptions({ date, meal, onDone }: { date: string; meal: Meal; 
     choose.mutate({ date, meal, pick });
     onDone();
     const label = pick ? ("optionKey" in pick ? choiceName({ optionKey: pick.optionKey }) : pick.customName) : null;
-    toast.showUndo(label ? `${def.name}: ${label}` : `${def.name} cleared`, () => choose.mutate({ date, meal, pick: previous }));
+    toast.showUndo(label ? `${def.name}: ${label}` : t("{name} cleared", { name: def.name }), () => choose.mutate({ date, meal, pick: previous }));
   };
 
   const plate = (option: { key: string; name: string; protein: number | null; detail: string }, pick: MealPick, active: boolean, onRemove?: () => void) => (
@@ -94,15 +97,13 @@ export function MealOptions({ date, meal, onDone }: { date: string; meal: Meal; 
   }
   return (
     <div className="flex flex-col gap-3">
-      <p className="text-[15px] font-semibold">
-        Aim for <span className="text-food">{def.target} g</span> of protein
-      </p>
-      {options.length === 0 && own.length === 0 && <p className="text-sm text-muted">You hid these foods in Settings. You can still add your own.</p>}
+      <p className="text-[15px] font-semibold">{t("Aim for {grams} g of protein", { grams: def.target })}</p>
+      {options.length === 0 && own.length === 0 && <p className="text-sm text-muted">{t("You hid these foods in Settings. You can still add your own.")}</p>}
       <ul className="grid grid-cols-2 gap-2 sm:grid-cols-[repeat(auto-fill,minmax(190px,1fr))]">
-        {loose && plate({ key: "today", name: loose, protein: current?.customProtein ?? null, detail: "Just today" }, { customName: loose, customProtein: null }, true)}
+        {loose && plate({ key: "today", name: loose, protein: current?.customProtein ?? null, detail: t("Just today") }, { customName: loose, customProtein: null }, true)}
         {own.map((item) =>
           plate(
-            { key: item.id, name: item.name, protein: item.protein, detail: "Yours" },
+            { key: item.id, name: item.name, protein: item.protein, detail: t("Yours") },
             { customName: item.name, customProtein: item.protein },
             item.name === current?.customName,
             () => removeOwn(item),
@@ -116,7 +117,7 @@ export function MealOptions({ date, meal, onDone }: { date: string; meal: Meal; 
             className="flex size-full min-h-34 cursor-pointer flex-col items-center justify-center gap-1.5 rounded-2xl border-2 border-dashed border-line p-3 text-[15px] font-semibold text-food transition-transform active:scale-[0.97]"
           >
             <Icon name="plus" size={24} strokeWidth={2.5} />
-            Something else
+            {t("Something else")}
           </button>
         </li>
       </ul>
@@ -151,23 +152,23 @@ function MealForm({ mealName, isRepeated, onKeep, onToday, onCancel }: MealFormP
       }}
     >
       <div className="flex items-center justify-between pl-1">
-        <h3 className="font-display text-lg font-bold">Something else</h3>
-        <button type="button" aria-label="Cancel" onClick={onCancel} className="flex size-11 cursor-pointer items-center justify-center rounded-xl text-muted">
+        <h3 className="font-display text-lg font-bold">{t("Something else")}</h3>
+        <button type="button" aria-label={t("Cancel")} onClick={onCancel} className="flex size-11 cursor-pointer items-center justify-center rounded-xl text-muted">
           <Icon name="close" size={18} />
         </button>
       </div>
       <div className="flex gap-2">
         <input
-          aria-label="What meal"
+          aria-label={t("What meal")}
           autoFocus
           value={name}
           onChange={(e) => setName(e.target.value)}
-          placeholder="e.g. Beef empanadas"
+          placeholder={t("e.g. Beef empanadas")}
           className="h-13 min-w-0 flex-1 rounded-xl bg-surface px-3.5 text-base placeholder:text-muted"
         />
         <label className="flex h-13 w-24 flex-none items-center rounded-xl bg-surface pr-3 text-muted outline-accent focus-within:outline-2">
           <input
-            aria-label="Approximate protein in grams"
+            aria-label={t("Approximate protein in grams")}
             value={protein}
             onChange={(e) => setProtein(e.target.value)}
             inputMode="numeric"
@@ -177,13 +178,13 @@ function MealForm({ mealName, isRepeated, onKeep, onToday, onCancel }: MealFormP
           g
         </label>
       </div>
-      {repeated && <p className="px-1 text-[13px] text-warn-ink">It&apos;s already on your list.</p>}
+      {repeated && <p className="px-1 text-[13px] text-warn-ink">{t("It's already on your list.")}</p>}
       <div className="grid grid-cols-2 gap-2">
         <Button className="px-2" disabled={!valid} onClick={() => onKeep(name.trim(), grams)}>
-          Add to {mealName}
+          {t("Add to {meal}", { meal: midSentence(mealName) })}
         </Button>
         <Button type="submit" variant="primary" className="px-2" disabled={!valid}>
-          Just today
+          {t("Just today")}
         </Button>
       </div>
     </form>
@@ -234,7 +235,7 @@ function Plate({ name, detail, protein, target, active, onClick, onRemove }: Pla
       {onRemove && (
         <button
           type="button"
-          aria-label={`Remove ${name} from the list`}
+          aria-label={t("Remove {name} from the list", { name })}
           onClick={onRemove}
           className={cn("absolute top-1 right-1 flex size-11 cursor-pointer items-center justify-center rounded-xl", active ? "text-bg" : "text-muted hover:text-danger")}
         >

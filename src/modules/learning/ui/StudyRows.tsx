@@ -1,6 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
+import { t } from "@/shared/i18n";
 import { cn } from "@/shared/lib/cn";
 import { Icon } from "@/shared/ui";
 import type { DragProps } from "@/shared/ui/SortableList";
@@ -76,7 +77,7 @@ export function ConceptPickRow({ item, hint, seen, picked, onToggle, onLearned }
           onClick={() => onLearned(!learned)}
           className="min-h-10 cursor-pointer self-start pr-4 pb-2 pl-13 text-left text-sm font-semibold underline underline-offset-4"
         >
-          {learned ? "I'm still learning it" : "I've learned it"}
+          {learned ? t("I'm still learning it") : t("I've learned it")}
         </button>
       )}
     </PickRow>
@@ -89,7 +90,7 @@ export function FolderRow({ title, picked, open, onToggle, children }: { title: 
     <li className="flex flex-col">
       <button type="button" aria-expanded={open} onClick={onToggle} className="flex min-h-12 w-full cursor-pointer items-center gap-2 px-1 text-left">
         <span className="min-w-0 flex-1 truncate text-base font-semibold">{title}</span>
-        {picked > 0 && <span className="flex-none rounded-full bg-learn-soft px-2.5 py-0.5 text-[13px] font-bold text-learn-ink">{picked} today</span>}
+        {picked > 0 && <span className="flex-none rounded-full bg-learn-soft px-2.5 py-0.5 text-[13px] font-bold text-learn-ink">{t("{count} today", { count: picked })}</span>}
         <Icon name={open ? "chevronUp" : "chevronDown"} size={18} className="flex-none text-muted" />
       </button>
       {open && <div className="flex animate-[fade-in_160ms_ease-out] flex-col gap-1.5 pb-3">{children}</div>}

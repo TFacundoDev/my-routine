@@ -1,4 +1,4 @@
-import { emptyWeek, LEGACY_STAGE_IDS, SETTINGS_ID, STAGES_REVISION, type Settings } from "./settings";
+import { emptyWeek, LEGACY_STAGE_IDS, SETTINGS_ID, STAGES_REVISION, suggestedName, type Settings } from "./settings";
 
 /**
  * Configuración de una cuenta nueva: vacía. Sin horario, fechas ni etapas armadas de antemano;
@@ -15,7 +15,7 @@ export function defaultSettings(now: Date = new Date()): Settings {
     theme: "auto",
     goals: { proteinGrams: 120, englishMinutes: 30, restSeconds: 90, runKm: 2 },
     schedules: { weekend: [] },
-    stages: [{ id: LEGACY_STAGE_IDS.vacation, name: "My schedule", perDay: false, blocks: [], week: emptyWeek() }],
+    stages: [{ id: LEGACY_STAGE_IDS.vacation, name: suggestedName("My schedule"), perDay: false, blocks: [], week: emptyWeek() }],
     activeStageId: LEGACY_STAGE_IDS.vacation,
     stagesRevision: STAGES_REVISION,
     calendar: { milestones: [] },

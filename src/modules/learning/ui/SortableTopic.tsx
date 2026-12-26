@@ -1,6 +1,7 @@
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { useState } from "react";
+import { plural, t } from "@/shared/i18n";
 import { cn } from "@/shared/lib/cn";
 import { Icon, ProgressBar, Sheet, useConfirm, useToast } from "@/shared/ui";
 import { useLearningActions } from "../application/use-learning";
@@ -35,13 +36,13 @@ export function SortableTopic({ topic, allTopics, items, categories, open, onTog
 
   const deleteTopic = async () => {
     const ok = await confirm({
-      title: `Delete “${topic.name}”?`,
-      message: total > 0 ? `Its ${total} ${total === 1 ? "concept" : "concepts"} will be deleted too.` : "It has no concepts.",
-      confirmLabel: "Delete",
+      title: t("Delete “{name}”?", { name: topic.name }),
+      message: total > 0 ? plural(total, "Its concept will be deleted too.", "Its {count} concepts will be deleted too.") : t("It has no concepts."),
+      confirmLabel: t("Delete"),
     });
     if (!ok) return;
     actions.deleteTopic.mutate(topic.id);
-    toast.showUndo(`“${topic.name}” deleted`, () => actions.restore.mutate({ kind: "topic", id: topic.id }));
+    toast.showUndo(t("“{name}” deleted", { name: topic.name }), () => actions.restore.mutate({ kind: "topic", id: topic.id }));
   };
 
   const saveMove = (categoryId: string | null) => {
@@ -57,11 +58,11 @@ export function SortableTopic({ topic, allTopics, items, categories, open, onTog
       className={cn("rounded-xl border border-line-soft bg-bg", isDragging && "relative z-10 shadow-lg")}
     >
       <div className="flex items-center">
-        <DragHandle attach={setActivatorNodeRef} props={{ ...attributes, ...listeners }} label={`Move ${topic.name}`} className="size-11 rounded-none" />
+        <DragHandle attach={setActivatorNodeRef} props={{ ...attributes, ...listeners }} label={t("Move {name}", { name: topic.name })} className="size-11 rounded-none" />
         {renaming ? (
           <InlineText
             value={topic.name}
-            label="Topic name"
+            label={t("Topic name")}
             startEditing
             onEditingChange={(e) => !e && setRenaming(false)}
             onSave={(name) => actions.saveTopic.mutate({ ...topic, name })}
@@ -74,12 +75,12 @@ export function SortableTopic({ topic, allTopics, items, categories, open, onTog
                 {learned}/{total}
               </span>
             </span>
-            <ProgressBar value={learned} max={total} label={`Progress in ${topic.name}`} className="h-1.5" />
+            <ProgressBar value={learned} max={total} label={t("Progress in {name}", { name: topic.name })} className="h-1.5" />
           </button>
         )}
         <button
           type="button"
-          aria-label={`Options for ${topic.name}`}
+          aria-label={t("Options for {name}", { name: topic.name })}
           onClick={() => setMenuOpen(true)}
           className="flex size-11 flex-none cursor-pointer items-center justify-center text-muted"
         >
@@ -89,10 +90,10 @@ export function SortableTopic({ topic, allTopics, items, categories, open, onTog
 
       {open && (
         <div className="flex flex-col pr-1 pb-2 pl-1">
-          {items.length === 0 && <p className="px-2 py-1 text-[13px] text-muted">No concepts yet.</p>}
+          {items.length === 0 && <p className="px-2 py-1 text-[13px] text-muted">{t("No concepts yet.")}</p>}
           <ConceptList items={items} />
           <div className="pl-2">
-            <AddInline label="Add concept" placeholder="e.g. volumes, hooks, indexes" onAdd={(title) => actions.addItem.mutate({ topicId: topic.id, title })} />
+            <AddInline label={t("Add concept")} placeholder={t("e.g. volumes, hooks, indexes")} onAdd={(title) => actions.addItem.mutate({ topicId: topic.id, title })} />
           </div>
         </div>
       )}
@@ -102,31 +103,31 @@ export function SortableTopic({ topic, allTopics, items, categories, open, onTog
         open={menuOpen}
         onClose={() => setMenuOpen(false)}
         options={[
-          { label: "Rename", onSelect: () => setRenaming(true) },
-          { label: "Move to another category", hint: "You can also drag it from ⋮⋮.", onSelect: () => setMoving(true) },
-          { label: "My notes", hint: topic.notes ? "You have saved notes." : "What you understood, links, questions.", onSelect: () => setNotesOpen(true) },
-          { label: "Delete topic", danger: true, onSelect: () => void deleteTopic() },
+          { label: t("Rename"), onSelect: () => setRenaming(true) },
+          { label: t("Move to another category"), hint: t("You can also drag it from ⋮⋮."), onSelect: () => setMoving(true) },
+          { label: t("My notes"), hint: topic.notes ? t("You have saved notes.") : t("What you understood, links, questions."), onSelect: () => setNotesOpen(true) },
+          { label: t("Delete topic"), danger: true, onSelect: () => void deleteTopic() },
         ]}
       />
       <OptionsSheet
-        title={`Move “${topic.name}” to…`}
+        title={t("Move “{name}” to…", { name: topic.name })}
         open={moving}
         onClose={() => setMoving(false)}
         options={[
           ...categories.filter((c) => c.id !== topic.categoryId).map((c) => ({ label: c.name, onSelect: () => saveMove(c.id) })),
-          ...(topic.categoryId !== null ? [{ label: "No category", onSelect: () => saveMove(null) }] : []),
+          ...(topic.categoryId !== null ? [{ label: t("No category"), onSelect: () => saveMove(null) }] : []),
         ]}
       />
-      <Sheet open={notesOpen} onClose={() => setNotesOpen(false)} title={`Notes on ${topic.name}`}>
+      <Sheet open={notesOpen} onClose={() => setNotesOpen(false)} title={t("Notes on {name}", { name: topic.name })}>
         <textarea
-          aria-label={`Notes on ${topic.name}`}
+          aria-label={t("Notes on {name}", { name: topic.name })}
           rows={8}
           defaultValue={topic.notes}
-          placeholder="What you understood, links, questions"
+          placeholder={t("What you understood, links, questions")}
           onBlur={(e) => e.target.value !== topic.notes && actions.saveTopic.mutate({ ...topic, notes: e.target.value })}
           className="resize-y rounded-xl border border-line bg-surface px-3 py-2.5 text-[15px]"
         />
-        <p className="text-[13px] text-muted">Saves automatically when you leave or close.</p>
+        <p className="text-[13px] text-muted">{t("Saves automatically when you leave or close.")}</p>
       </Sheet>
     </li>
   );

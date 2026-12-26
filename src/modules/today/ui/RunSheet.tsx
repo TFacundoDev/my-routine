@@ -1,13 +1,14 @@
 "use client";
 
 import { useState } from "react";
+import { t } from "@/shared/i18n";
 import { Button, Sheet } from "@/shared/ui";
 import { parseKm } from "../domain/day";
 
 /** Anotar los km al marcar Correr. Arranca con lo ya anotado o con la meta. */
 export function RunSheet({ open, initialKm, onClose, onSave }: { open: boolean; initialKm: number; onClose: () => void; onSave: (km: number) => void }) {
   return (
-    <Sheet open={open} onClose={onClose} title="How many km did you run?">
+    <Sheet open={open} onClose={onClose} title={t("How many km did you run?")}>
       <RunForm initialKm={initialKm} onSave={onSave} />
     </Sheet>
   );
@@ -26,7 +27,7 @@ function RunForm({ initialKm, onSave }: { initialKm: number; onSave: (km: number
     >
       <label className="flex items-center gap-2">
         <input
-          aria-label="Kilometers"
+          aria-label={t("Kilometers")}
           value={kmText}
           onChange={(e) => setKmText(e.target.value)}
           inputMode="decimal"
@@ -34,9 +35,9 @@ function RunForm({ initialKm, onSave }: { initialKm: number; onSave: (km: number
         />
         <span className="text-base text-muted">km</span>
       </label>
-      {kmText.trim() !== "" && parseKm(kmText) === null && <p className="text-[13px] text-warn-ink">Enter a number, for example 2.5.</p>}
+      {kmText.trim() !== "" && parseKm(kmText) === null && <p className="text-[13px] text-warn-ink">{t("Enter a number, for example 2.5.")}</p>}
       <Button type="submit" variant="primary" size="lg" disabled={parseKm(kmText) === null}>
-        Done
+        {t("Done")}
       </Button>
     </form>
   );

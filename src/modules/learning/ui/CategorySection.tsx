@@ -2,6 +2,7 @@ import { useDroppable } from "@dnd-kit/core";
 import { SortableContext, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import type { ReactNode } from "react";
+import { plural, t } from "@/shared/i18n";
 import { cn } from "@/shared/lib/cn";
 import { Icon } from "@/shared/ui";
 import { useLearningActions } from "../application/use-learning";
@@ -17,7 +18,7 @@ export function SortableCategory({ category, children }: { category: TopicCatego
   const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({ id: `${CAT}${category.id}` });
   return (
     <div ref={setNodeRef} style={{ transform: CSS.Transform.toString(transform), transition }} className={cn("rounded-xl", isDragging && "relative z-20 bg-surface shadow-lg")}>
-      {children({ attach: setActivatorNodeRef, props: { ...attributes, ...listeners }, label: `Move category ${category.name}` })}
+      {children({ attach: setActivatorNodeRef, props: { ...attributes, ...listeners }, label: t("Move category {name}", { name: category.name }) })}
     </div>
   );
 }
@@ -70,7 +71,7 @@ export function CategorySection({
       <div className="flex items-center gap-0.5">
         {handle && <DragHandle {...handle} className="-ml-1" />}
         {onRename && renaming === categoryId ? (
-          <InlineText value={name} label="Category name" startEditing onEditingChange={(e) => !e && onRenamed()} onSave={onRename} />
+          <InlineText value={name} label={t("Category name")} startEditing onEditingChange={(e) => !e && onRenamed()} onSave={onRename} />
         ) : (
           <button
             type="button"
@@ -81,15 +82,13 @@ export function CategorySection({
           >
             {categories.length > 0 && <Icon name={isCollapsed ? "chevronRight" : "chevronDown"} size={18} className="flex-none text-muted" />}
             <span className="min-w-0 flex-1 truncate text-[15px] font-bold">{name}</span>
-            <span className="flex-none text-[13px] text-muted">
-              {topics.length} {topics.length === 1 ? "topic" : "topics"}
-            </span>
+            <span className="flex-none text-[13px] text-muted">{plural(topics.length, "{count} topic", "{count} topics")}</span>
           </button>
         )}
         {onMenu && (
           <button
             type="button"
-            aria-label="Category options"
+            aria-label={t("Category options")}
             onClick={onMenu}
             className="flex size-10 flex-none cursor-pointer items-center justify-center rounded-lg text-muted hover:bg-surface-muted"
           >
@@ -100,7 +99,7 @@ export function CategorySection({
       {!isCollapsed && (
         <SortableContext items={topics.map((t) => `${TOPIC}${t.id}`)} strategy={verticalListSortingStrategy}>
           <ul className={cn("flex min-h-12 flex-col gap-1.5 rounded-xl", topics.length === 0 && "border-2 border-dashed border-line-soft")}>
-            {topics.length === 0 && <li className="flex min-h-11 items-center justify-center px-3 text-[13px] text-muted">Drag a topic here or add one</li>}
+            {topics.length === 0 && <li className="flex min-h-11 items-center justify-center px-3 text-[13px] text-muted">{t("Drag a topic here or add one")}</li>}
             {topics.map((topic) => (
               <SortableTopic
                 key={topic.id}
@@ -115,7 +114,7 @@ export function CategorySection({
           </ul>
         </SortableContext>
       )}
-      {!isCollapsed && <AddInline label="Add topic" placeholder="e.g. Docker, React, SQL" onAdd={(name) => actions.addTopic.mutate({ name, categoryId })} />}
+      {!isCollapsed && <AddInline label={t("Add topic")} placeholder={t("e.g. Docker, React, SQL")} onAdd={(name) => actions.addTopic.mutate({ name, categoryId })} />}
     </div>
   );
 }

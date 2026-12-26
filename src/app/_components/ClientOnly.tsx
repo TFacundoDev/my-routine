@@ -5,7 +5,7 @@ import { useSyncExternalStore, type ReactNode } from "react";
 const subscribe = () => () => {};
 
 /**
- * Los datos viven en el dispositivo (IndexedDB) y la fecha/hora dependen del reloj
+ * Los datos y el idioma viven en el dispositivo y la fecha/hora dependen del reloj
  * local, así que las pantallas se renderizan solo en el cliente. Esto evita errores
  * de hidratación entre lo que vería el servidor y lo que ve el navegador.
  */

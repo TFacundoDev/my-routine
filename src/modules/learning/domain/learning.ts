@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { baseEntitySchema } from "@/shared/domain/entity";
+import { t } from "@/shared/i18n";
 import { matches } from "@/shared/lib/text";
 
 export const topicSchema = baseEntitySchema.extend({
@@ -89,12 +90,12 @@ export function describeStudyLog(log: StudyLog, data: { topics: Topic[]; items: 
     if (!project) return null;
     // Si la idea se borró después, queda al menos el proyecto.
     const task = project.tasks.find((t) => t.id === log.taskId);
-    return task ? { title: task.text, context: `Project · ${project.name}` } : { title: project.name, context: "Project" };
+    return task ? { title: task.text, context: project.name } : { title: project.name, context: t("Project") };
   }
   const item = data.items.find((i) => i.id === log.refId);
   if (!item) return null;
   const topic = data.topics.find((t) => t.id === item.topicId);
-  return { title: item.title, context: topic ? `Topic · ${topic.name}` : "Topic" };
+  return { title: item.title, context: topic?.name ?? t("Topic") };
 }
 
 /** Un resultado de buscar qué hiciste: un concepto, un proyecto o una idea. */
@@ -185,9 +186,9 @@ export function lastSeen(logs: Array<Pick<StudyLog, "target" | "refId" | "date">
 }
 
 export const STATUS_LABELS: Record<ItemStatus, string> = {
-  0: "to learn",
-  1: "in progress",
-  2: "learned",
+  0: t("to learn"),
+  1: t("in progress"),
+  2: t("learned"),
 };
 
 export function nextStatus(status: ItemStatus): ItemStatus {

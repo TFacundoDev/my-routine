@@ -5,6 +5,7 @@ import { useWorkoutProgress } from "@/modules/gym";
 import { useStudyDoneBlocks } from "@/modules/learning";
 import { hasChoice, useMealChoices } from "@/modules/nutrition";
 import { useSettings, type BlockKind, type Settings } from "@/modules/settings";
+import { t } from "@/shared/i18n";
 import { minutesOfDay, todayKey } from "@/shared/lib/dates";
 import { activeBlocks, buildDayPlan, currentBlockId, isBlockDone, scheduleForDate, type BlockProgress, type DaySchedule, type PlannedBlock } from "../domain/day";
 import type { DayLog } from "../domain/day-log";
@@ -54,10 +55,10 @@ export function useDayPlan(now: Date): DayPlan | undefined {
 
   const progressFor = (kind: BlockKind): BlockProgress | null => {
     if (kind === "english" && english) {
-      return { value: Math.min(english.minutes, english.goal), max: english.goal, unit: "min", complete: english.complete };
+      return { value: Math.min(english.minutes, english.goal), max: english.goal, unit: t("min"), complete: english.complete };
     }
     if (kind === "gym" && workout) {
-      return { value: workout.done, max: workout.total, unit: "exercises", complete: workout.total > 0 && workout.done >= workout.total };
+      return { value: workout.done, max: workout.total, unit: t("exercises"), complete: workout.total > 0 && workout.done >= workout.total };
     }
     return null;
   };

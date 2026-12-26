@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { useIsDesktop } from "@/shared/hooks/use-media-query";
 import { useToday } from "@/shared/hooks/use-today";
+import { t } from "@/shared/i18n";
 import { addDays, startOfWeek } from "@/shared/lib/dates";
 import { PageHeader } from "@/shared/ui";
 import { useStrengthHistory, useWeek } from "../application/use-week";
@@ -39,7 +40,7 @@ export function ProgressScreen() {
 
   return (
     <div className="flex flex-col gap-3 pb-28 lg:pb-12">
-      <PageHeader title="Progress" back={{ href: "/hoy", label: "Today" }} />
+      <PageHeader title={t("Progress")} back={{ href: "/hoy", label: t("Today") }} />
       {isDesktop ? (
         <div className="grid grid-cols-2 items-start gap-4">
           <div className="flex flex-col gap-4">

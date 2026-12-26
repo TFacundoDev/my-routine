@@ -2,6 +2,7 @@
 
 import { useMemo, useState, type ReactNode } from "react";
 import { useSettings, useUpdateSettings, type BodyProfile } from "@/modules/settings";
+import { LOCALE, t } from "@/shared/i18n";
 import { cn } from "@/shared/lib/cn";
 import { addDays } from "@/shared/lib/dates";
 import { Button, ChipGroup, Icon, IconTile, Sheet, SheetActions, Stepper, useToast } from "@/shared/ui";
@@ -36,15 +37,15 @@ export function BodyCard({ weekStart, isCurrent }: BodyCardProps) {
   const proteinGoal = settings.goals.proteinGrams;
 
   return (
-    <section className="flex flex-col gap-4 rounded-3xl bg-surface p-5" aria-label="Your body">
+    <section className="flex flex-col gap-4 rounded-3xl bg-surface p-5" aria-label={t("Your body")}>
       <div className="flex items-center gap-3">
         <IconTile icon="user" tone="accent" />
-        <h2 className="min-w-0 flex-1 font-display text-xl font-bold">Your body</h2>
+        <h2 className="min-w-0 flex-1 font-display text-xl font-bold">{t("Your body")}</h2>
         {profile && (
           <button
             type="button"
-            aria-label="Edit my details"
-            title="Edit my details"
+            aria-label={t("Edit my details")}
+            title={t("Edit my details")}
             onClick={() => setSheet("profile")}
             className="flex size-11 flex-none cursor-pointer items-center justify-center rounded-full bg-bg text-muted transition-transform active:scale-90"
           >
@@ -56,14 +57,14 @@ export function BodyCard({ weekStart, isCurrent }: BodyCardProps) {
       <button
         type="button"
         onClick={() => setSheet("weight")}
-        aria-label={weekWeight === null ? "Log your weight" : `Weight: ${formatNumber(weekWeight)} kg. Change it`}
+        aria-label={weekWeight === null ? t("Log your weight") : t("Weight: {kg} kg. Change it", { kg: formatNumber(weekWeight) })}
         className="flex min-h-20 cursor-pointer items-center gap-4 rounded-2xl bg-bg p-4 text-left transition-transform active:scale-[0.98]"
       >
         <span className="flex min-w-0 flex-1 flex-col">
           <span className={cn("font-display text-[32px] leading-tight font-bold", weekWeight === null && "text-accent")}>
-            {weekWeight === null ? "Log weight" : `${formatNumber(weekWeight)} kg`}
+            {weekWeight === null ? t("Log weight") : `${formatNumber(weekWeight)} kg`}
           </span>
-          <span className="text-[13px] text-muted">{isCurrent ? "This week" : "That week"}</span>
+          <span className="text-[13px] text-muted">{isCurrent ? t("This week") : t("That week")}</span>
         </span>
         {weights && <Trend values={weights} tone="accent" className="h-12" />}
       </button>
@@ -80,36 +81,41 @@ export function BodyCard({ weekStart, isCurrent }: BodyCardProps) {
           className="flex min-h-15 cursor-pointer items-center gap-3 rounded-2xl border-2 border-dashed border-food p-3 text-left text-[15px] font-semibold text-food transition-transform active:scale-[0.98]"
         >
           <Icon name="food" size={22} className="flex-none" />
-          Find out how much to eat each day
+          {t("Find out how much to eat each day")}
         </button>
       ) : (
         targets &&
         kg !== null && (
           <div className="flex flex-col gap-2">
-            <h3 className="text-[15px] font-semibold">What to eat each day</h3>
+            <h3 className="text-[15px] font-semibold">{t("What to eat each day")}</h3>
             <div className="grid grid-cols-2 gap-2">
-              <Target value={targets.calories.toLocaleString("en-US")} unit="kcal" label="calories" />
-              <Target value={`${targets.protein}`} unit="g" label="protein" />
+              <Target value={targets.calories.toLocaleString(LOCALE)} unit="kcal" label={t("calories")} />
+              <Target value={`${targets.protein}`} unit="g" label={t("protein")} />
             </div>
             {targets.protein !== proteinGoal && (
               <Button
                 onClick={() => {
                   update.mutate((s) => ({ ...s, goals: { ...s.goals, proteinGrams: targets.protein } }));
-                  toast.showUndo(`Protein goal: ${targets.protein} g`, () => update.mutate((s) => ({ ...s, goals: { ...s.goals, proteinGrams: proteinGoal } })));
+                  toast.showUndo(t("Protein goal: {grams} g", { grams: targets.protein }), () =>
+                    update.mutate((s) => ({ ...s, goals: { ...s.goals, proteinGrams: proteinGoal } })),
+                  );
                 }}
               >
-                Use {targets.protein} g as my goal (now {proteinGoal} g)
+                {t("Use {grams} g as my goal (now {current} g)", { grams: targets.protein, current: proteinGoal })}
               </Button>
             )}
             <p className="text-[13px] text-muted">
-              An estimate for your goal: {GOAL_LABELS[profile.goal].toLowerCase()}. BMI {formatNumber(bmi(kg, profile.heightCm))},{" "}
-              {bmiCategory(bmi(kg, profile.heightCm)).toLowerCase()}.
+              {t("An estimate for your goal: {goal}. BMI {bmi}, {category}.", {
+                goal: GOAL_LABELS[profile.goal].toLowerCase(),
+                bmi: formatNumber(bmi(kg, profile.heightCm)),
+                category: bmiCategory(bmi(kg, profile.heightCm)).toLowerCase(),
+              })}
             </p>
           </div>
         )
       )}
 
-      <Sheet open={sheet === "weight"} onClose={() => setSheet(null)} title="Your weight" focusField={false}>
+      <Sheet open={sheet === "weight"} onClose={() => setSheet(null)} title={t("Your weight")} focusField={false}>
         <WeightForm
           key={weekStart}
           initial={weekWeight ?? kg ?? 70}
@@ -119,7 +125,7 @@ export function BodyCard({ weekStart, isCurrent }: BodyCardProps) {
           }}
         />
       </Sheet>
-      <Sheet open={sheet === "profile"} onClose={() => setSheet(null)} title="My details" focusField={false}>
+      <Sheet open={sheet === "profile"} onClose={() => setSheet(null)} title={t("My details")} focusField={false}>
         <ProfileForm
           initial={profile}
           onSave={(next) => {
@@ -154,8 +160,8 @@ function WeightForm({ initial, onSave }: { initial: number; onSave: (kg: number)
         if (kg !== null) onSave(Math.round(kg * 10) / 10);
       }}
     >
-      <Stepper label="kg" name="Your weight in kg" value={kg} step={0.1} min={30} max={250} format={formatNumber} onChange={setKg} />
-      <p className="text-[13px] text-muted">Once a week, on the same day, before breakfast.</p>
+      <Stepper label="kg" name={t("Your weight in kg")} value={kg} step={0.1} min={30} max={250} format={formatNumber} onChange={setKg} />
+      <p className="text-[13px] text-muted">{t("Once a week, on the same day, before breakfast.")}</p>
       <SheetActions disabled={kg === null} />
     </form>
   );
@@ -183,28 +189,28 @@ function ProfileForm({ initial, onSave }: { initial: BodyProfile | null; onSave:
       }}
     >
       <div className="grid grid-cols-2 gap-2">
-        <Stepper label="cm tall" name="Height in cm" value={height} step={1} min={120} max={230} onChange={setHeight} />
-        <Stepper label="birth year" name="Year of birth" value={birthYear} step={1} min={1930} max={2015} onChange={setBirthYear} />
+        <Stepper label={t("cm tall")} name={t("Height in cm")} value={height} step={1} min={120} max={230} onChange={setHeight} />
+        <Stepper label={t("birth year")} name={t("Year of birth")} value={birthYear} step={1} min={1930} max={2015} onChange={setBirthYear} />
       </div>
-      <Field title="Goal">
+      <Field title={t("Goal")}>
         <ChipGroup
-          label="Goal"
+          label={t("Goal")}
           value={goal}
           onChange={setGoal}
           options={(Object.keys(GOAL_LABELS) as Array<BodyProfile["goal"]>).map((g) => ({ value: g, label: GOAL_LABELS[g] }))}
         />
       </Field>
-      <Field title="Activity" hint={ACTIVITIES.find((a) => a.value === activity)?.hint}>
-        <ChipGroup label="Activity" compact value={activity} onChange={setActivity} options={ACTIVITIES} />
+      <Field title={t("Activity")} hint={ACTIVITIES.find((a) => a.value === activity)?.hint}>
+        <ChipGroup label={t("Activity")} compact value={activity} onChange={setActivity} options={ACTIVITIES} />
       </Field>
-      <Field title="Sex">
+      <Field title={t("Sex")}>
         <ChipGroup
-          label="Sex"
+          label={t("Sex")}
           value={sex}
           onChange={setSex}
           options={[
-            { value: "male", label: "Male" },
-            { value: "female", label: "Female" },
+            { value: "male", label: t("Male") },
+            { value: "female", label: t("Female") },
           ]}
         />
       </Field>

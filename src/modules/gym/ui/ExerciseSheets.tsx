@@ -1,5 +1,6 @@
 "use client";
 
+import { t } from "@/shared/i18n";
 import { Icon, IconTile, Sheet } from "@/shared/ui";
 import { exerciseTips } from "../domain/tips";
 
@@ -8,7 +9,7 @@ export function ExerciseTips({ open, name, onClose }: { open: boolean; name: str
   const tips = exerciseTips(name);
   return (
     <Sheet open={open} onClose={onClose} title={name}>
-      <div lang="es" className="flex flex-col gap-2">
+      <div className="flex flex-col gap-2">
         {tips.muscles && (
           <p className="flex items-center gap-3 rounded-2xl bg-gym p-4 text-bg">
             <Icon name="gym" size={24} className="flex-none" />
@@ -44,11 +45,11 @@ interface ExerciseSwapProps {
 /** Cambiar el ejercicio por otro parecido: arriba el de ahora, abajo por cuál se puede cambiar. */
 export function ExerciseSwap({ open, current, original, options, onClose, onPick }: ExerciseSwapProps) {
   return (
-    <Sheet open={open} onClose={onClose} title="Cambiar ejercicio">
-      <div lang="es" className="flex flex-col gap-2">
+    <Sheet open={open} onClose={onClose} title={t("Change exercise")}>
+      <div className="flex flex-col gap-2">
         <p className="flex items-center justify-between gap-3 rounded-2xl bg-gym p-4 text-bg">
           <span className="font-display text-lg leading-snug font-bold">{current}</span>
-          <span className="flex-none text-sm font-semibold">Ahora</span>
+          <span className="flex-none text-sm font-semibold">{t("Now")}</span>
         </p>
         <span aria-hidden="true" className="flex justify-center text-gym">
           <Icon name="swap" size={20} className="rotate-90" />
@@ -63,7 +64,7 @@ export function ExerciseSwap({ open, current, original, options, onClose, onPick
             <IconTile icon="gym" tone="gym" />
             <span className="flex min-w-0 flex-col">
               <span className="text-[15px] font-semibold">{option}</span>
-              {option === original && <span className="text-[13px] text-muted">El de tu rutina</span>}
+              {option === original && <span className="text-[13px] text-muted">{t("The one in your routine")}</span>}
             </span>
           </button>
         ))}

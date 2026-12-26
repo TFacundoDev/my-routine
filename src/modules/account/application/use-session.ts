@@ -1,5 +1,6 @@
 import { isAuthRetryableFetchError, type AuthError, type Session } from "@supabase/supabase-js";
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { t } from "@/shared/i18n";
 import { getSupabase, parseStoredSession, readStoredSession, readStoredSessionRaw } from "../infrastructure/supabase-client";
 
 export type SessionState = { status: "loading" } | { status: "signedOut" } | { status: "signedIn"; session: Session };
@@ -48,13 +49,13 @@ export function useSession(): SessionState {
 /** Traduce los errores de Supabase a algo entendible. */
 export function describeAuthError(message: string): string {
   const m = message.toLowerCase();
-  if (m.includes("invalid login credentials")) return "Wrong email or password.";
-  if (m.includes("already registered")) return "There's already an account with that email. Sign in with your password.";
-  if (m.includes("email not confirmed")) return "You haven't confirmed your email yet. Check your inbox.";
-  if (m.includes("password should be")) return "Your password needs at least 6 characters.";
-  if (m.includes("rate limit") || m.includes("security purposes")) return "Too many attempts. Wait a while and try again.";
-  if (m.includes("token has expired") || m.includes("otp") || m.includes("invalid token")) return "That code isn't valid or has expired. Ask for a new one.";
-  if (m.includes("same password") || m.includes("different from the old")) return "Your new password must be different from the old one.";
-  if (m.includes("fetch")) return "No connection. You need internet to sign in for the first time.";
-  return "That didn't work. Try again.";
+  if (m.includes("invalid login credentials")) return t("Wrong email or password.");
+  if (m.includes("already registered")) return t("There's already an account with that email. Sign in with your password.");
+  if (m.includes("email not confirmed")) return t("You haven't confirmed your email yet. Check your inbox.");
+  if (m.includes("password should be")) return t("Your password needs at least 6 characters.");
+  if (m.includes("rate limit") || m.includes("security purposes")) return t("Too many attempts. Wait a while and try again.");
+  if (m.includes("token has expired") || m.includes("otp") || m.includes("invalid token")) return t("That code isn't valid or has expired. Ask for a new one.");
+  if (m.includes("same password") || m.includes("different from the old")) return t("Your new password must be different from the old one.");
+  if (m.includes("fetch")) return t("No connection. You need internet to sign in for the first time.");
+  return t("That didn't work. Try again.");
 }

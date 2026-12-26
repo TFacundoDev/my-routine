@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { t } from "@/shared/i18n";
 import { Sheet } from "@/shared/ui";
 import { formatKm, type PlannedBlock } from "../domain/day";
 
@@ -23,24 +24,24 @@ export function BlockOptionsSheet({ block, skipped, km, onClose, onSkip, onRepla
       {block && (
         <div className="flex flex-col gap-2">
           {skipped ? (
-            <SheetAction title="Add it back to today" text="It counts toward your progress again." onClick={() => onSkip(false)} />
+            <SheetAction title={t("Add it back to today")} text={t("It counts toward your progress again.")} onClick={() => onSkip(false)} />
           ) : block.extra ? null : (
             <>
-              <SheetAction title="Not today" text="It doesn't count today. Tomorrow it's back as usual." onClick={() => onSkip(true)} />
-              <SheetAction title="Replace it just today" text="Put something else in its place. Tomorrow it's back as usual." onClick={onReplace} />
+              <SheetAction title={t("Not today")} text={t("It doesn't count today. Tomorrow it's back as usual.")} onClick={() => onSkip(true)} />
+              <SheetAction title={t("Replace it just today")} text={t("Put something else in its place. Tomorrow it's back as usual.")} onClick={onReplace} />
             </>
           )}
-          {km !== null && !skipped && <SheetAction title="Change the km" text={`You logged ${formatKm(km)}.`} onClick={onEditKm} />}
+          {km !== null && !skipped && <SheetAction title={t("Change the km")} text={t("You logged {km}.", { km: formatKm(km) })} onClick={onEditKm} />}
           {block.extra && (
             <SheetAction
-              title="Remove from today"
-              text={block.replaces ? `It's deleted, and “${block.replaces}” comes back.` : "You added it just for today: it's removed from the list."}
+              title={t("Remove from today")}
+              text={block.replaces ? t("It's deleted, and “{replaces}” comes back.", { replaces: block.replaces }) : t("You added it just for today: it's removed from the list.")}
               onClick={onRemove}
             />
           )}
           {!block.extra && (
             <Link href="/ajustes" className="px-1 py-2 text-[13px] text-muted underline">
-              Want to change it for every day? Edit your schedule in Settings.
+              {t("Want to change it for every day? Edit your schedule in Settings.")}
             </Link>
           )}
         </div>

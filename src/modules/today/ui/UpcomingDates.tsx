@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { MilestoneRow, type Milestone } from "@/modules/settings";
+import { t } from "@/shared/i18n";
 import { cn } from "@/shared/lib/cn";
 import { describeDaysLeft, isSoon } from "@/shared/lib/dates";
 import { Icon } from "@/shared/ui";
@@ -16,7 +17,7 @@ export function UpcomingDates({ date, milestones }: { date: string; milestones: 
   if (!next) return null;
 
   return (
-    <section aria-label="Upcoming dates" className="flex flex-col">
+    <section aria-label={t("Upcoming dates")} className="flex flex-col">
       <button
         type="button"
         aria-expanded={open}
@@ -25,7 +26,7 @@ export function UpcomingDates({ date, milestones }: { date: string; milestones: 
       >
         <Icon name="calendar" size={16} className="flex-none text-accent" />
         {open ? (
-          <span className="font-semibold">Upcoming dates</span>
+          <span className="font-semibold">{t("Upcoming dates")}</span>
         ) : (
           <>
             <span className="min-w-0 truncate">{next.label}</span>
@@ -45,7 +46,7 @@ export function UpcomingDates({ date, milestones }: { date: string; milestones: 
           </ul>
           <Link href="/ajustes#calendar" className="flex min-h-11 items-center gap-2 self-start px-2 text-sm font-semibold text-accent">
             <Icon name="edit" size={16} />
-            Edit dates
+            {t("Edit dates")}
           </Link>
         </div>
       )}
