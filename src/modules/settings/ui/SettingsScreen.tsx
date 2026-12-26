@@ -22,6 +22,8 @@ export interface SettingsSectionDef {
 interface SettingsScreenProps {
   /** Secciones que aportan otros módulos (las compone la capa app). */
   extraSections?: SettingsSectionDef[];
+  /** Las que van al final de todo. */
+  lastSections?: SettingsSectionDef[];
 }
 
 const onHashChange = (onChange: () => void) => {
@@ -46,7 +48,7 @@ const goTo = (id: string | null) => {
 };
 
 /** Ajustes: un mosaico con las secciones, cada una de su color. Tocar una la abre; en la compu quedan al costado. */
-export function SettingsScreen({ extraSections = [] }: SettingsScreenProps) {
+export function SettingsScreen({ extraSections = [], lastSections = [] }: SettingsScreenProps) {
   const requested = useHashSection();
   const isDesktop = useIsDesktop();
   const sections: SettingsSectionDef[] = [
@@ -56,6 +58,7 @@ export function SettingsScreen({ extraSections = [] }: SettingsScreenProps) {
     ...extraSections,
     { id: "appearance", title: t("Language & theme"), icon: "moon", tone: "learn", content: <AppearanceSection /> },
     { id: "data", title: t("Backup"), icon: "folder", tone: "neutral", content: <DataSection /> },
+    ...lastSections,
   ];
   const section = sections.find((s) => s.id === requested) ?? null;
 
@@ -100,7 +103,8 @@ export function SettingsScreen({ extraSections = [] }: SettingsScreenProps) {
       <PageHeader title={t("Settings")} back={{ href: "/hoy", label: t("Today") }} />
       <ul className="grid grid-cols-2 gap-2.5">
         {sections.map((s) => (
-          <li key={s.id}>
+          // Si son impares, la última ocupa todo el ancho en vez de dejar un hueco.
+          <li key={s.id} className="last:odd:col-span-2">
             <button
               type="button"
               onClick={() => goTo(s.id)}

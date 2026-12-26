@@ -141,6 +141,23 @@ test("reemplazar un bloque solo por hoy, y al quitarlo vuelve el original", asyn
   await expect(row("Cine")).toHaveCount(0);
 });
 
+test("agregar algo solo a hoy, sumándolo o en lugar de un bloque", async ({ page, start }) => {
+  await start();
+  await page.getByRole("button", { name: "Add something to today" }).click();
+  const form = page.getByRole("dialog", { name: "Add something to today" });
+  await expect(form.getByRole("button", { name: "Add to today" })).toBeDisabled();
+  await form.getByLabel("What is it").fill("Cine");
+  await form.getByRole("switch", { name: "Instead of something else" }).click();
+  // Falta elegir en lugar de qué.
+  await expect(form.getByRole("button", { name: "Replace just today" })).toBeDisabled();
+  await form.getByRole("button", { name: /^Leer/ }).click();
+  await expect(form.getByRole("group", { name: "Instead of what" }).getByRole("button")).toHaveCount(1);
+  await expect(form.getByLabel("From")).toHaveValue("22:00");
+  await form.getByRole("button", { name: "Replace just today" }).click();
+  await expect(page.getByLabel("Mark Cine")).toBeVisible();
+  await expect(page.getByLabel("Mark Leer")).toHaveCount(0);
+});
+
 test("lo que hoy no se hace deja de contar en el avance", async ({ page, start }) => {
   await start();
   const total = (n: number) =>

@@ -61,7 +61,8 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       {children}
       <div
         aria-live="polite"
-        className="pointer-events-none fixed bottom-24 left-4 right-24 z-40 max-w-md sm:left-8 lg:bottom-8 lg:left-[calc(15rem_+_max(0px,(100vw_-_79rem)/2)_+_2.5rem)]"
+        // Arriba de las ventanas: si no, "Deshacer" no se podría tocar con una abierta.
+        className="pointer-events-none fixed bottom-24 left-4 right-24 z-60 max-w-md sm:left-8 lg:bottom-8 lg:left-[calc(15rem_+_max(0px,(100vw_-_79rem)/2)_+_2.5rem)]"
       >
         {toast && (
           <div

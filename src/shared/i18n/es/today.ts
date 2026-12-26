@@ -50,18 +50,13 @@ export const today = {
 
   "Add something to today": "Agregar algo a hoy",
   "Add to today": "Agregar a hoy",
+  "Instead of something else": "En lugar de otra cosa",
+  "Instead of what": "En lugar de qué",
+  "Instead of {name}. Tomorrow it's back as usual.": "En lugar de {name}. Mañana vuelve como siempre.",
   "Replace just today": "Cambiar solo por hoy",
-  "An appointment, a trip, a night out. It's just for today: tomorrow your schedule is back to normal.":
-    "Un turno, un viaje, una salida. Es solo por hoy: mañana tu horario vuelve a ser el de siempre.",
-  "e.g. Doctor's appointment": "ej. Turno con el médico",
   From: "Desde",
   To: "Hasta",
   "The end time must be after the start.": "Tiene que terminar después de empezar.",
-  "Does it replace something?": "¿Reemplaza algo?",
-  "No, add it to today": "No, agregarlo a hoy",
-  "That block won't count today. Remove the new one and it comes back.": "Ese bloque hoy no cuenta. Si quitás el nuevo, vuelve.",
-  "What it does": "Qué hace",
-  Simple: "Simple",
 
   "How many km did you run?": "¿Cuántos km corriste?",
   Kilometers: "Kilómetros",

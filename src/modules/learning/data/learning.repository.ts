@@ -1,3 +1,4 @@
+import type { ListLine } from "../domain/text-list";
 import type { InboxItem, ItemStatus, LearningNote, Project, ProjectTask, StudyLog, Topic, TopicCategory, TopicItem } from "../domain/learning";
 
 export interface LearningSnapshot {
@@ -37,6 +38,8 @@ export interface LearningRepository {
   deleteCategory(id: string): Promise<string[]>;
   deleteTopic(id: string): Promise<void>;
   addItem(topicId: string, title: string, status?: ItemStatus): Promise<TopicItem>;
+  /** Varios conceptos juntos: quedan al final, en el orden en que vienen. Los hechos entran como aprendidos. */
+  addItems(topicId: string, lines: ListLine[]): Promise<TopicItem[]>;
   saveItem(item: TopicItem): Promise<TopicItem>;
   deleteItem(id: string): Promise<void>;
   addInbox(title: string): Promise<InboxItem>;

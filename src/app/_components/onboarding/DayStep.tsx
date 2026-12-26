@@ -15,7 +15,7 @@ export function DayStep({ draft, onChange }: { draft: DayDraft; onChange: (draft
   const toggle = (key: string) => onChange({ ...draft, picked: draft.picked.includes(key) ? draft.picked.filter((k) => k !== key) : [...draft.picked, key] });
   return (
     <div className="flex flex-col gap-4">
-      <ul className="flex flex-col gap-2">
+      <ul className="grid gap-2 xl:grid-cols-2">
         {STARTER_BLOCKS.map((block) => {
           const { tone, icon } = blockLook(block);
           const picked = draft.picked.includes(block.key);

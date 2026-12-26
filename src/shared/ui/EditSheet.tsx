@@ -20,7 +20,13 @@ interface HeroInputProps {
 /** El nombre de lo que se edita, en grande y sobre el color de su sección. El lápiz avisa que se puede tocar. */
 export function HeroInput({ label, value, onChange, tone, placeholder, autoFocus, onBlur, className = "rounded-2xl px-5 py-4" }: HeroInputProps) {
   return (
-    <label className={cn("flex cursor-text items-center gap-2", tone === "neutral" ? "bg-bg text-ink" : TONES[tone].solid, className)}>
+    <label
+      className={cn(
+        "flex cursor-text items-center gap-2 outline-offset-2 outline-accent has-[textarea:focus-visible]:outline-2",
+        tone === "neutral" ? "bg-bg text-ink" : TONES[tone].solid,
+        className,
+      )}
+    >
       {/* textarea y no input: un nombre largo pasa al renglón de abajo en vez de cortarse. Enter guarda. */}
       <textarea
         rows={1}
@@ -37,7 +43,7 @@ export function HeroInput({ label, value, onChange, tone, placeholder, autoFocus
           if (e.currentTarget.form) e.currentTarget.form.requestSubmit();
           else e.currentTarget.blur();
         }}
-        className="field-sizing-content min-w-0 flex-1 resize-none bg-transparent font-display !text-[22px] leading-tight font-bold placeholder:text-current/60 focus:outline-none"
+        className="field-sizing-content min-w-0 flex-1 resize-none bg-transparent font-display !text-[22px] leading-tight font-bold placeholder:text-current/60 !outline-none"
       />
       <Icon name="edit" size={18} className="flex-none opacity-80" />
     </label>
