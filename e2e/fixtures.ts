@@ -119,3 +119,6 @@ export function savedRows(page: Page, table: string): Promise<Array<Record<strin
     table,
   );
 }
+
+/** Pantalla grande: listas a la izquierda y detalle al costado (mismo corte que useIsDesktop). */
+export const isDesktop = (page: Page) => (page.viewportSize()?.width ?? 0) >= 1024;

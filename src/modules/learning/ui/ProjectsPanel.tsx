@@ -1,17 +1,57 @@
 "use client";
 
 import { useState } from "react";
+import { useToday } from "@/shared/hooks/use-today";
 import { Button, Icon, Sheet, TextField } from "@/shared/ui";
 import { useLearningActions } from "../application/use-learning";
-import type { Project } from "../domain/learning";
+import { completedIdeas, type CompletedDay, type Project } from "../domain/learning";
 import { CompletedIdeas } from "./CompletedIdeas";
-import { ProjectCard } from "./ProjectCard";
+import { IdeaBar } from "./ConceptBar";
+import { ProjectIdeas } from "./ProjectIdeas";
 import { ProjectsEditor } from "./ProjectsEditor";
+import { Shelf, type ShelfItem } from "./Shelf";
 
-/** Tus proyectos como bloques que se despliegan (uno a la vez), y la ventana para sumar uno. Lo usan Proyectos y la guía de primer uso. */
-export function ProjectsPanel({ projects, adding, onAdding }: { projects: Project[]; adding: boolean; onAdding: (adding: boolean) => void }) {
+interface ProjectsPanelProps {
+  projects: Project[];
+  adding: boolean;
+  onAdding: (adding: boolean) => void;
+  stacked?: boolean;
+}
+
+const Note = ({ text }: { text: string }) => <span className="-mt-1.5 text-[13px] text-muted">{text}</span>;
+
+/** Un proyecto en la lista: cuántas ideas faltan y el avance. */
+function projectItem(project: Project): ShelfItem {
+  const pending = project.tasks.filter((t) => !t.done).length;
+  return {
+    id: project.id,
+    title: project.name,
+    tone: pending > 0 ? "learn" : "neutral",
+    badge: pending > 0 ? pending : <Icon name="folder" size={22} />,
+    ...(pending > 0 && { hint: `${pending} ${pending === 1 ? "idea" : "ideas"} to do` }),
+    bar: project.tasks.length > 0 ? <IdeaBar tasks={project.tasks} /> : <Note text="No ideas yet" />,
+    content: <ProjectIdeas key={project.id} project={project} />,
+  };
+}
+
+function completedItem(days: CompletedDay[]): ShelfItem {
+  const total = days.reduce((sum, day) => sum + day.ideas.length, 0);
+  return {
+    id: "completed",
+    title: "Completed",
+    tone: "ok",
+    badge: <Icon name="check" size={22} strokeWidth={3} />,
+    hint: String(total),
+    bar: <Note text={`${total} ${total === 1 ? "idea" : "ideas"}`} />,
+    content: <CompletedIdeas days={days} />,
+  };
+}
+
+/** Tus proyectos con sus ideas, lo ya completado, y la ventana para sumar uno. Lo usan Proyectos y la guía de primer uso. */
+export function ProjectsPanel({ projects, adding, onAdding, stacked = false }: ProjectsPanelProps) {
   const actions = useLearningActions();
   const [open, setOpen] = useState<string | null>(null);
+  const completed = completedIdeas(projects, useToday());
   const [editing, setEditing] = useState(false);
   if (editing && projects.length > 0) return <ProjectsEditor projects={projects} onDone={() => setEditing(false)} />;
   return (
@@ -25,22 +65,23 @@ export function ProjectsPanel({ projects, adding, onAdding }: { projects: Projec
           </Button>
         </section>
       ) : (
-        <div className="flex flex-col gap-1">
-          <ul className="grid items-start gap-2 lg:grid-cols-2">
-            {projects.map((p) => (
-              <ProjectCard key={p.id} project={p} expanded={open === p.id} onToggle={() => setOpen(open === p.id ? null : p.id)} />
-            ))}
-          </ul>
-          <button
-            type="button"
-            onClick={() => setEditing(true)}
-            className="flex min-h-11 cursor-pointer items-center gap-2 self-start px-2 text-sm font-semibold text-muted hover:text-ink"
-          >
-            <Icon name="edit" size={16} />
-            Edit projects
-          </button>
-          <CompletedIdeas projects={projects} />
-        </div>
+        <Shelf
+          label="Projects"
+          stacked={stacked}
+          open={open}
+          onOpen={setOpen}
+          items={[...projects.map(projectItem), ...(completed.length > 0 ? [completedItem(completed)] : [])]}
+          footer={
+            <button
+              type="button"
+              onClick={() => setEditing(true)}
+              className="flex min-h-11 cursor-pointer items-center gap-2 self-start px-3 text-sm font-semibold text-muted hover:text-ink"
+            >
+              <Icon name="edit" size={16} />
+              Edit projects
+            </button>
+          }
+        />
       )}
       <Sheet open={adding} onClose={() => onAdding(false)} title="New project">
         <NewProject

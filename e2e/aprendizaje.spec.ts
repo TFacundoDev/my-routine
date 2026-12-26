@@ -1,4 +1,4 @@
-import { dragRow, entity, expect, openBlock, savedRows, test, type Seed } from "./fixtures";
+import { dragRow, entity, expect, isDesktop, openBlock, savedRows, test, type Seed } from "./fixtures";
 
 function learning(): Seed {
   const backend = entity({ name: "Backend", position: 0 });
@@ -17,8 +17,11 @@ function learning(): Seed {
 test("las categorías arrancan plegadas y el buscador llega directo al concepto", async ({ page, start }) => {
   await start(learning());
   await page.goto("/aprendizaje/temas");
-  await expect(page.getByRole("button", { name: /^Backend/ })).toHaveAttribute("aria-expanded", "false");
-  await expect(page.getByRole("button", { name: /^Docker/ })).toHaveCount(0);
+  // En la compu la primera ya se ve al costado; en el celular arrancan cerradas.
+  if (!isDesktop(page)) {
+    await expect(page.getByRole("button", { name: /^Backend/ })).toHaveAttribute("aria-expanded", "false");
+    await expect(page.getByRole("button", { name: /^Docker/ })).toHaveCount(0);
+  }
   await page.getByRole("button", { name: /^Backend/ }).click();
   await expect(page.getByRole("button", { name: /^Docker.*1 of 4 learned/ })).toBeVisible();
 
@@ -167,12 +170,14 @@ test("las manijas y los menús aparecen solo al editar", async ({ page, start })
   await expect(handle).toHaveCount(0);
 });
 
-test("los proyectos arrancan cerrados y al tocarlos se despliegan sus ideas", async ({ page, start }) => {
+test("los proyectos muestran sus ideas al tocarlos; en el celular arrancan cerrados", async ({ page, start }) => {
   await start(learning());
   await page.goto("/aprendizaje/proyectos");
   const project = page.getByRole("button", { name: /^Mi Rutina/ });
-  await expect(project).toHaveAttribute("aria-expanded", "false");
-  await expect(page.getByLabel("New idea for Mi Rutina")).toHaveCount(0);
+  if (!isDesktop(page)) {
+    await expect(project).toHaveAttribute("aria-expanded", "false");
+    await expect(page.getByLabel("New idea for Mi Rutina")).toHaveCount(0);
+  }
   await project.click();
   await page.getByLabel("New idea for Mi Rutina").fill("Arreglar el login");
   await page.keyboard.press("Enter");
@@ -180,8 +185,10 @@ test("los proyectos arrancan cerrados y al tocarlos se despliegan sus ideas", as
   await expect(page.getByLabel("New idea for Mi Rutina")).toHaveValue("");
 
   // Cerrado muestra cuántas quedan.
-  await project.click();
-  await expect(page.getByRole("checkbox")).toHaveCount(0);
+  if (!isDesktop(page)) {
+    await project.click();
+    await expect(page.getByRole("checkbox")).toHaveCount(0);
+  }
   await expect(page.getByRole("button", { name: "Mi Rutina 1 idea to do" })).toBeVisible();
 
   // Uno nuevo queda abierto para anotarle ideas.
