@@ -20,6 +20,7 @@ import {
   type TopicItem,
 } from "../domain/learning";
 import { belongsToBlock, markIdea, sortItems, withIdeaDays } from "../domain/learning";
+import type { ListLine } from "../domain/text-list";
 import type { LearningRepository, LearningSnapshot, RestorableKind, StudyBlockRef, StudyRef } from "./learning.repository";
 
 const TABLE_BY_KIND: Record<RestorableKind, TableName> = {
@@ -108,6 +109,14 @@ export class LocalLearningRepository implements LearningRepository {
 
   addItem(topicId: string, title: string, status: ItemStatus = 0): Promise<TopicItem> {
     return this.items.put(createEntity<TopicItem>({ topicId, title: title.trim(), status, position: null }));
+  }
+
+  async addItems(topicId: string, lines: ListLine[]): Promise<TopicItem[]> {
+    // Sin ordenar a mano, los conceptos van por fecha: un milisegundo entre uno y otro mantiene el orden de la lista.
+    const now = Date.now();
+    const items = lines.map(({ text, done }, i) => createEntity<TopicItem>({ topicId, title: text, status: done ? 2 : 0, position: null }, new Date(now + i)));
+    for (const item of items) await this.items.put(item);
+    return items;
   }
 
   saveItem(item: TopicItem): Promise<TopicItem> {

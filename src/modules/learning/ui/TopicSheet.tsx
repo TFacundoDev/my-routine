@@ -1,12 +1,15 @@
 "use client";
 
 import { useState } from "react";
-import { t } from "@/shared/i18n";
-import { Button, Icon, Sheet } from "@/shared/ui";
+import { plural, t } from "@/shared/i18n";
+import { whenSaved } from "@/shared/query/when-saved";
+import { Button, Icon, Sheet, useToast } from "@/shared/ui";
 import { useLearningActions } from "../application/use-learning";
 import { sortItems, type ItemStatus, type Topic, type TopicItem } from "../domain/learning";
+import { conceptsAsText, type ListLine } from "../domain/text-list";
 import { StatusMark } from "./StatusDot";
 import { ConceptRow } from "./ConceptList";
+import { ListTools, pastedList } from "./ListTools";
 
 const LEGEND: Array<{ status: ItemStatus; label: string }> = [
   { status: 0, label: t("To learn") },
@@ -26,6 +29,12 @@ export function TopicSheet({ topic, items, onClose }: { topic: Topic | null; ite
 function TopicContent({ topic, items }: { topic: Topic; items: TopicItem[] }) {
   const actions = useLearningActions();
   const [text, setText] = useState("");
+  const [pasting, setPasting] = useState<string | null>(null);
+  const toast = useToast();
+  const addLines = (lines: ListLine[]) =>
+    whenSaved(actions.addItems.mutateAsync({ topicId: topic.id, lines }), (added) =>
+      toast.showUndo(plural(added.length, "{count} concept added", "{count} concepts added"), () => added.forEach((item) => actions.deleteItem.mutate(item.id))),
+    );
   return (
     <div className="flex flex-col gap-4">
       {items.length > 0 && (
@@ -59,12 +68,24 @@ function TopicContent({ topic, items }: { topic: Topic; items: TopicItem[] }) {
           placeholder={t("New concept")}
           value={text}
           onChange={(e) => setText(e.target.value)}
+          onPaste={(e) => setPasting(pastedList(e))}
           className="h-12 min-w-0 flex-1 rounded-xl border border-line bg-surface px-3.5 text-base"
         />
         <Button type="submit" variant="primary" aria-label={t("Add concept")} className="size-12 flex-none px-0" disabled={!text.trim()}>
           <Icon name="plus" size={20} strokeWidth={2.5} />
         </Button>
       </form>
+      <div className="-mt-2">
+        <ListTools
+          name={topic.name}
+          text={conceptsAsText(items)}
+          existing={items.map((item) => item.title)}
+          onAdd={addLines}
+          placeholder={"Volumes\nNetworks\nDocker Compose"}
+          pasting={pasting}
+          onPasting={setPasting}
+        />
+      </div>
       <textarea
         aria-label={t("Notes on {name}", { name: topic.name })}
         rows={topic.notes ? 5 : 2}

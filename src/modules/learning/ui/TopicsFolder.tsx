@@ -124,7 +124,7 @@ export function TopicsFolder({ topics, items, categories }: TopicsFolderProps) {
         </SortableContext>
         {/* Mientras se arrastra un tema, "Sin categoría" aparece aunque esté vacía, para poder soltarlo ahí. */}
         {(loose.length > 0 || categories.length === 0 || preview !== null) && (
-          <CategorySection {...sectionProps} name={categories.length === 0 ? "My topics" : "No category"} categoryId={null} topics={loose} />
+          <CategorySection {...sectionProps} name={categories.length === 0 ? t("My topics") : t("No category")} categoryId={null} topics={loose} />
         )}
       </DndContext>
       <AddInline

@@ -18,6 +18,7 @@ import {
   type TopicItem,
   lastSeen,
 } from "../domain/learning";
+import type { ListLine } from "../domain/text-list";
 import type { LearningSnapshot, RestorableKind, StudyBlockRef } from "../data/learning.repository";
 
 const learningKeys = {
@@ -156,6 +157,11 @@ export function useLearningActions() {
     deleteTopic: useMutation({ mutationFn: (id: string) => repo().deleteTopic(id), ...opts }),
     addItem: useMutation({
       mutationFn: ({ topicId, title, status }: { topicId: string; title: string; status?: ItemStatus }) => repo().addItem(topicId, title, status),
+      ...opts,
+    }),
+    /** Varios conceptos juntos, en el orden de la lista. */
+    addItems: useMutation({
+      mutationFn: ({ topicId, lines }: { topicId: string; lines: ListLine[] }) => repo().addItems(topicId, lines),
       ...opts,
     }),
     saveItem: useMutation({ mutationFn: (item: TopicItem) => repo().saveItem(item), ...opts }),

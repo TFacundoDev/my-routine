@@ -39,6 +39,8 @@ const paths = {
   minus: "M5 12h14",
   calendar: "M4 6h16v14H4z|M4 10h16M8 3v4M16 3v4",
   user: "M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8z|M4 20a8 8 0 0 1 16 0",
+  copy: "M9 9h11v11H9z|M5 15H4V4h11v1",
+  paste: "M9 4H6v16h12V4h-3|M9 3h6v4H9z|M9 12h6M9 16h4",
   target: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z|M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z|M12 12h.01",
 } as const;
 

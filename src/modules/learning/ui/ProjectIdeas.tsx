@@ -2,21 +2,24 @@
 
 import { useState } from "react";
 import { useToday } from "@/shared/hooks/use-today";
-import { t } from "@/shared/i18n";
+import { plural, t } from "@/shared/i18n";
 import { newId } from "@/shared/lib/id";
 import { cn } from "@/shared/lib/cn";
 import { Icon, useToast } from "@/shared/ui";
 import type { DragProps } from "@/shared/ui/SortableList";
 import { useLearningActions, useToggleIdea } from "../application/use-learning";
 import type { Project, ProjectTask } from "../domain/learning";
+import { ideasAsText, type ListLine } from "../domain/text-list";
 import { IdeaList } from "./IdeaList";
 import { InlineText } from "./InlineText";
+import { ListTools, pastedList } from "./ListTools";
 
 /** Las ideas de un proyecto, con un renglón para anotar otra. Las que hacés quedan tildadas hasta que termina el día. */
 export function ProjectIdeas({ project }: { project: Project }) {
   const actions = useLearningActions();
   const toast = useToast();
   const [text, setText] = useState("");
+  const [pasting, setPasting] = useState<string | null>(null);
   const today = useToday();
   const toggleIdea = useToggleIdea(today);
 
@@ -27,6 +30,12 @@ export function ProjectIdeas({ project }: { project: Project }) {
     change((tasks) => tasks.filter((t) => t.id !== task.id));
     // Deshacer la vuelve a poner en su lugar.
     toast.showUndo(t("“{text}” deleted", { text: task.text }), () => change((tasks) => [...tasks.slice(0, index), task, ...tasks.slice(index)]));
+  };
+
+  const addLines = (lines: ListLine[]) => {
+    const added = lines.map((line) => ({ id: newId(), ...line }));
+    change((tasks) => [...tasks, ...added]);
+    toast.showUndo(plural(added.length, "{count} idea added", "{count} ideas added"), () => change((tasks) => tasks.filter((task) => !added.some((a) => a.id === task.id))));
   };
 
   const row = (task: ProjectTask, drag: DragProps) => (
@@ -72,6 +81,7 @@ export function ProjectIdeas({ project }: { project: Project }) {
           placeholder={t("New idea")}
           value={text}
           onChange={(e) => setText(e.target.value)}
+          onPaste={(e) => setPasting(pastedList(e))}
           className="h-12 min-w-0 flex-1 bg-transparent text-[15px] placeholder:text-muted focus:outline-none"
         />
         <button
@@ -83,6 +93,15 @@ export function ProjectIdeas({ project }: { project: Project }) {
           <Icon name="plus" size={20} strokeWidth={2.5} />
         </button>
       </form>
+      <ListTools
+        name={project.name}
+        text={ideasAsText(project.tasks)}
+        existing={project.tasks.map((task) => task.text)}
+        onAdd={addLines}
+        placeholder={"Dark mode\nLogin with Google\nExport to PDF"}
+        pasting={pasting}
+        onPasting={setPasting}
+      />
     </div>
   );
 }
