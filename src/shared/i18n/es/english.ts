@@ -44,6 +44,7 @@ export const english = {
   "“{word}” saved": "Se guardó “{word}”",
   "What does it mean here?": "¿Qué significa acá?",
   "Looking up the meanings": "Buscando los significados",
+  "Too long to translate. Write the meaning yourself.": "Es muy largo para traducirlo. Escribí vos el significado.",
   "The meanings couldn't be loaded.": "No se pudieron cargar los significados.",
   "No meanings found. Check the spelling, or write your own.": "No se encontraron significados. Revisá cómo está escrita o poné el tuyo.",
   "Meanings of {word}": "Significados de {word}",

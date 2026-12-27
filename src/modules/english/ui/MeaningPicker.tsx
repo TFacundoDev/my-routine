@@ -4,7 +4,7 @@ import { t } from "@/shared/i18n";
 import { cn } from "@/shared/lib/cn";
 import { Icon } from "@/shared/ui";
 import { useMeanings } from "../application/use-dictionary";
-import { PART_OF_SPEECH_LABELS, hasMeaning, toggleMeaning } from "../domain/dictionary";
+import { PART_OF_SPEECH_LABELS, MAX_LOOK_UP, hasMeaning, isSentence, toggleMeaning, toggleTranslation } from "../domain/dictionary";
 
 interface MeaningPickerProps {
   word: string;
@@ -14,7 +14,12 @@ interface MeaningPickerProps {
 }
 
 /** Los significados del diccionario, con cuándo se usa cada uno. Se puede elegir más de uno. */
-export function MeaningPicker({ word, translation, onChange }: MeaningPickerProps) {
+export function MeaningPicker(props: MeaningPickerProps) {
+  if (props.word.trim().length > MAX_LOOK_UP) return <p className="text-sm text-muted">{t("Too long to translate. Write the meaning yourself.")}</p>;
+  return <MeaningList {...props} />;
+}
+
+function MeaningList({ word, translation, onChange }: MeaningPickerProps) {
   const { data: meanings, isPending, isError, refetch, isFetching } = useMeanings(word);
 
   if (isPending || (isError && isFetching))
@@ -36,16 +41,17 @@ export function MeaningPicker({ word, translation, onChange }: MeaningPickerProp
     );
   if (meanings.length === 0) return <p className="text-sm text-muted">{t("No meanings found. Check the spelling, or write your own.")}</p>;
 
+  const toggle = isSentence(word) ? toggleTranslation : toggleMeaning;
   return (
     <ul aria-label={t("Meanings of {word}", { word })} className="flex flex-col gap-1.5">
       {meanings.map((m) => {
-        const picked = hasMeaning(translation, m.translation);
+        const picked = isSentence(word) ? toggleTranslation(translation, m.translation) === "" : hasMeaning(translation, m.translation);
         return (
           <li key={m.translation}>
             <button
               type="button"
               aria-pressed={picked}
-              onClick={() => onChange(toggleMeaning(translation, m.translation))}
+              onClick={() => onChange(toggle(translation, m.translation))}
               className={cn(
                 "flex min-h-16 w-full cursor-pointer items-center gap-3 rounded-2xl px-3.5 py-2.5 text-left transition-[background-color,transform] active:scale-[0.98]",
                 picked ? "bg-accent text-bg" : "bg-surface-muted",

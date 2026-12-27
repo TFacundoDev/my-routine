@@ -6,6 +6,7 @@ import { whenSaved } from "@/shared/query/when-saved";
 import { Button, TextField, useToast } from "@/shared/ui";
 import { isDictionaryAvailable } from "../application/use-dictionary";
 import { useWordMutations } from "../application/use-english";
+import { isSentence } from "../domain/dictionary";
 import type { Word } from "../domain/english";
 import { MeaningPicker } from "./MeaningPicker";
 import { SentenceField } from "./SentenceField";
@@ -65,7 +66,7 @@ function CompleteWord({ word: added, onDone }: { word: Word; onDone: () => void 
         <h3 className="text-[15px] font-bold">{t("What does it mean here?")}</h3>
         <MeaningPicker word={word.word} translation={word.translation} onChange={(translation) => change({ ...word, translation })} />
       </div>
-      {word.translation && (
+      {word.translation && !isSentence(word.word) && (
         <SentenceField
           word={word.word}
           translation={word.translation}

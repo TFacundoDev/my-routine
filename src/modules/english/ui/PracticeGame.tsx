@@ -150,7 +150,7 @@ export function PracticeGame({ words, onAnswer, onPlayAgain, onClose }: Practice
 function GameWord({ word }: { word: string }) {
   return (
     <div className="pointer-events-none relative flex max-w-full flex-col items-center gap-3 [&_button]:pointer-events-auto">
-      <p className="max-w-full font-display text-[40px] leading-tight font-bold break-words">{word}</p>
+      <p className={cn("max-w-full font-display leading-tight font-bold break-words", word.length > 40 ? "text-[26px]" : "text-[40px]")}>{word}</p>
       <SpeakPair text={word} />
     </div>
   );

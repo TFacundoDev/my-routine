@@ -5,6 +5,7 @@ import { t } from "@/shared/i18n";
 import { cn } from "@/shared/lib/cn";
 import { HeroInput, Icon, Sheet, SheetActions, type IconName } from "@/shared/ui";
 import { isDictionaryAvailable } from "../application/use-dictionary";
+import { isSentence } from "../domain/dictionary";
 import { dictionaryUrl, type Word } from "../domain/english";
 import { MeaningPicker } from "./MeaningPicker";
 import { SentenceField } from "./SentenceField";
@@ -37,6 +38,8 @@ function WordForm({ word, onSave, onDelete }: { word: Word; onSave: (word: Word)
   // Sin significado, se buscan solos; si ya tiene, a pedido.
   const [looking, setLooking] = useState(!word.translation.trim());
   const valid = text.trim().length > 0;
+  // Una oración entera ya es su propio ejemplo (salvo que ya le hayas escrito una).
+  const wholeSentence = isSentence(text) && !sentence.trim();
 
   return (
     <form
@@ -64,12 +67,13 @@ function WordForm({ word, onSave, onDelete }: { word: Word; onSave: (word: Word)
                 {t("Dictionary")}
               </a>
             </div>
-            <input
+            <textarea
               id="word-meaning"
+              rows={1}
               value={translation}
               onChange={(e) => setTranslation(e.target.value)}
               placeholder={t("In Spanish")}
-              className={cn(fieldClass, "h-13 !text-lg font-semibold placeholder:font-normal")}
+              className={cn(fieldClass, "field-sizing-content min-h-13 resize-none py-2.5 !text-lg font-semibold placeholder:font-normal")}
             />
             {valid &&
               isDictionaryAvailable() &&
@@ -82,7 +86,9 @@ function WordForm({ word, onSave, onDelete }: { word: Word; onSave: (word: Word)
                 </button>
               ))}
           </div>
-          <SentenceField word={text.trim()} translation={translation} value={sentence} onChange={setSentence} className={cn(fieldClass, "resize-none py-3 !text-base")} />
+          {!wholeSentence && (
+            <SentenceField word={text.trim()} translation={translation} value={sentence} onChange={setSentence} className={cn(fieldClass, "resize-none py-3 !text-base")} />
+          )}
         </div>
       </div>
 
