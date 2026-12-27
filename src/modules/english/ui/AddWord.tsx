@@ -9,6 +9,7 @@ import { useWordMutations } from "../application/use-english";
 import type { Word } from "../domain/english";
 import { MeaningPicker } from "./MeaningPicker";
 import { SentenceField } from "./SentenceField";
+import { SpeakButton } from "./SpeakButton";
 
 /**
  * Anotar una palabra, con su significado si ya lo sabés. Se guarda en el momento, haya internet o no;
@@ -56,7 +57,10 @@ function CompleteWord({ word: added, onDone }: { word: Word; onDone: () => void 
   };
   return (
     <div className="flex flex-col gap-4">
-      <p className="rounded-3xl bg-accent px-5 py-5 font-display text-[28px] leading-tight font-bold break-words text-bg">{word.word}</p>
+      <div className="flex items-center justify-between gap-3 rounded-3xl bg-accent py-4 pr-4 pl-5 text-bg">
+        <p className="min-w-0 font-display text-[28px] leading-tight font-bold break-words">{word.word}</p>
+        <SpeakButton text={word.word} className="bg-current/15" />
+      </div>
       <div className="flex flex-col gap-1.5">
         <h3 className="text-[15px] font-bold">{t("What does it mean here?")}</h3>
         <MeaningPicker word={word.word} translation={word.translation} onChange={(translation) => change({ ...word, translation })} />

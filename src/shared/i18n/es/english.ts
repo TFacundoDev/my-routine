@@ -28,6 +28,12 @@ export const english = {
   "Add the meaning": "Falta el significado",
   "No meaning yet": "Sin significado",
 
+  Slow: "Despacio",
+  "Listen to “{text}”": "Escuchar “{text}”",
+  "Listen to “{text}” slowly": "Escuchar “{text}” despacio",
+  "This device has no English voice. Add one in its settings.": "Este dispositivo no tiene una voz en inglés. Agregala desde sus ajustes.",
+  "That couldn't be read aloud. Try again.": "No se pudo leer en voz alta. Probá de nuevo.",
+
   "My words": "Mis palabras",
   "Filter words": "Filtrar palabras",
   "New word": "Palabra nueva",

@@ -7,6 +7,7 @@ import { Button, ChipGroup, Icon } from "@/shared/ui";
 import { SortableList } from "@/shared/ui/SortableList";
 import { useWordMutations, useWords } from "../application/use-english";
 import { missingLabel, moveWord, wordStatus, WORD_STATUS_LABELS, type Word, type WordStatus } from "../domain/english";
+import { SpeakButton } from "./SpeakButton";
 import { WordEditor } from "./WordEditor";
 
 const FILTERS: WordStatus[] = ["pending", "review", "learned"];
@@ -65,16 +66,19 @@ export function WordsPanel({ filter: picked, onFilter, onComplete }: WordsPanelP
   );
 }
 
-/** Un renglón: la palabra, debajo su significado (o lo que le falta) y el lápiz para editarla. */
+/** Un renglón: el parlante para escucharla, la palabra, debajo su significado (o lo que le falta) y el lápiz para editarla. */
 function WordRow({ word, onEdit }: { word: Word; onEdit: () => void }) {
   const missing = missingLabel(word);
   return (
-    <button type="button" aria-haspopup="dialog" onClick={onEdit} className="flex min-h-15 w-full cursor-pointer items-center justify-between gap-4 py-2.5 text-left">
-      <span className="flex min-w-0 flex-col">
-        <span className="text-base font-semibold break-words">{word.word}</span>
-        <span className={cn("truncate text-sm", missing ? "font-semibold text-accent" : "text-muted")}>{missing ?? word.translation}</span>
-      </span>
-      <Icon name="edit" size={18} className="flex-none text-muted" />
-    </button>
+    <div className="flex items-center gap-1.5">
+      <SpeakButton text={word.word} className="-ml-2.5 text-accent" />
+      <button type="button" aria-haspopup="dialog" onClick={onEdit} className="flex min-h-15 min-w-0 flex-1 cursor-pointer items-center justify-between gap-4 py-2.5 text-left">
+        <span className="flex min-w-0 flex-col">
+          <span className="text-base font-semibold break-words">{word.word}</span>
+          <span className={cn("truncate text-sm", missing ? "font-semibold text-accent" : "text-muted")}>{missing ?? word.translation}</span>
+        </span>
+        <Icon name="edit" size={18} className="flex-none text-muted" />
+      </button>
+    </div>
   );
 }

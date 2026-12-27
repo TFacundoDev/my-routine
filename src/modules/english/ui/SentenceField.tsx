@@ -6,6 +6,7 @@ import { cn } from "@/shared/lib/cn";
 import { Icon } from "@/shared/ui";
 import { isDictionaryAvailable, useSentences } from "../application/use-dictionary";
 import { mainMeaning } from "../domain/dictionary";
+import { SpeakButton } from "./SpeakButton";
 
 interface SentenceFieldProps {
   word: string;
@@ -35,14 +36,22 @@ export function SentenceField({ word, translation, value, onChange, className }:
 
   return (
     <div className="flex flex-col gap-1.5">
-      <label htmlFor={id} className="text-[15px] font-bold">
-        {t("Your sentence")}
-      </label>
+      <div className="flex min-h-11 items-center justify-between gap-2">
+        <label htmlFor={id} className="text-[15px] font-bold">
+          {t("Your sentence")}
+        </label>
+        <SpeakButton text={value} className="-mr-1.5 text-accent" />
+      </div>
       <textarea id={id} rows={2} value={value} onChange={(e) => onChange(e.target.value)} placeholder={t("Use the word in English")} className={className} />
       {suggestion ? (
         <div className="flex animate-[fade-in_160ms_ease-out] flex-col gap-1 rounded-2xl bg-accent-soft px-3.5 pt-3 pb-1 text-accent-ink">
-          <p className="text-base leading-snug font-semibold">{suggestion.text}</p>
-          <p className="text-sm leading-snug">{suggestion.translation}</p>
+          <div className="flex items-start gap-2">
+            <div className="flex min-w-0 flex-1 flex-col gap-1">
+              <p className="text-base leading-snug font-semibold">{suggestion.text}</p>
+              <p className="text-sm leading-snug">{suggestion.translation}</p>
+            </div>
+            <SpeakButton key={suggestion.text} text={suggestion.text} className="-mt-1.5 -mr-2" />
+          </div>
           <div className="flex gap-5 text-[15px] font-bold">
             <button
               type="button"

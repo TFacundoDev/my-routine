@@ -8,6 +8,7 @@ import { isDictionaryAvailable } from "../application/use-dictionary";
 import { dictionaryUrl, type Word } from "../domain/english";
 import { MeaningPicker } from "./MeaningPicker";
 import { SentenceField } from "./SentenceField";
+import { SpeakPair } from "./SpeakButton";
 
 interface WordSheetProps {
   word: Word | null;
@@ -46,7 +47,12 @@ function WordForm({ word, onSave, onDelete }: { word: Word; onSave: (word: Word)
       }}
     >
       <div className="overflow-hidden rounded-3xl bg-bg">
-        <HeroInput label={t("Word")} value={text} onChange={setText} tone="accent" className="px-5 py-6" />
+        <HeroInput label={t("Word")} value={text} onChange={setText} tone="accent" className="rounded-none px-5 pt-6 pb-4" />
+        {valid && (
+          <div className="flex bg-accent px-5 pb-5 text-bg">
+            <SpeakPair text={text} />
+          </div>
+        )}
         <div className="flex flex-col gap-4 p-4">
           <div className="flex flex-col gap-1.5">
             <div className="flex items-center justify-between gap-2">

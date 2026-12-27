@@ -4,6 +4,7 @@ import { plural, t } from "@/shared/i18n";
 import { Button, Icon } from "@/shared/ui";
 import { useWords } from "../application/use-english";
 import { practiceQueue, wordStatus } from "../domain/english";
+import { SpeakPair } from "./SpeakButton";
 
 interface WordDeckProps {
   onPlay: () => void;
@@ -45,9 +46,10 @@ export function WordDeck({ onPlay, onChoose, onAdd, onComplete }: WordDeckProps)
       {ready.length > 1 && <div aria-hidden="true" className="absolute inset-0 -rotate-2 animate-[fan-out_500ms_cubic-bezier(0.3,1.6,0.5,1)] rounded-3xl bg-accent opacity-45" />}
       <div className="relative flex min-h-56 flex-col justify-between gap-5 rounded-3xl bg-accent p-5 text-bg">
         <span className="self-end text-sm font-semibold">{plural(ready.length, "{count} word", "{count} words")}</span>
-        <p key={next.id} className="animate-[bounce-in_360ms_ease-out] text-center font-display text-[38px] leading-tight font-bold break-words">
-          {next.word}
-        </p>
+        <div key={next.id} className="flex animate-[bounce-in_360ms_ease-out] flex-col items-center gap-3">
+          <p className="max-w-full text-center font-display text-[38px] leading-tight font-bold break-words">{next.word}</p>
+          <SpeakPair text={next.word} />
+        </div>
         <div className="grid grid-cols-2 gap-2">
           <button type="button" onClick={onPlay} className="flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-xl bg-bg text-[15px] font-bold text-ink">
             <Icon name="play" size={16} fill="currentColor" />

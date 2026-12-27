@@ -17,7 +17,7 @@ import type { Release } from "./release";
  *
  * PLANTILLA
  *   {
- *     version: "1.4.0",
+ *     version: "1.5.0",
  *     date: "2027-01-15",
  *     changes: [
  *       { kind: "new", en: "", es: "" },
@@ -27,6 +27,11 @@ import type { Release } from "./release";
  *   },
  */
 export const RELEASES: readonly [Release, ...Release[]] = [
+  {
+    version: "1.4.0",
+    date: "2026-12-27",
+    changes: [{ kind: "new", en: "Listen to your English words and sentences, also slowly.", es: "Escuchá tus palabras y oraciones en inglés, también despacio." }],
+  },
   {
     version: "1.3.0",
     date: "2026-12-26",

@@ -1,3 +1,4 @@
+import type { Page } from "@playwright/test";
 import { dragRow, entity, expect, savedRows, test } from "./fixtures";
 
 const word = (text: string, changes: Record<string, unknown> = {}) =>
@@ -139,9 +140,62 @@ test("las palabras se ordenan arrastrando, y las de arriba salen primero en el j
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(deck.getByText("thread")).toBeVisible();
 
-  await rows.nth(2).getByRole("button").press("Alt+ArrowUp");
+  await rows.nth(2).getByRole("button", { name: /^deploy/ }).press("Alt+ArrowUp");
   await expect(rows).toHaveText([/^thread/, /^deploy/, /^branch/]);
   await expect.poll(async () => (await savedRows(page, "words")).filter((w) => w.position !== null && w.position !== undefined).length).toBe(2);
   await page.reload();
   await expect(rows).toHaveText([/^thread/, /^deploy/, /^branch/]);
+});
+
+test.describe("escuchar en inglés", () => {
+  /** Voces de mentira que anotan lo que leen y siguen "sonando" hasta que se las corta. */
+  const fakeVoices = (voices: Array<{ name: string; lang: string }>) => {
+    const w = window as unknown as { spoken: Array<{ text: string; rate: number; lang: string }> };
+    w.spoken = [];
+    class Utterance {
+      rate = 1;
+      lang = "";
+      constructor(public text: string) {}
+    }
+    Object.defineProperty(window, "SpeechSynthesisUtterance", { value: Utterance });
+    Object.defineProperty(window, "speechSynthesis", {
+      value: { getVoices: () => voices, cancel: () => undefined, speak: ({ text, rate, lang }: Utterance) => w.spoken.push({ text, rate, lang }) },
+    });
+  };
+  const spoken = (page: Page) => page.evaluate(() => (window as unknown as { spoken: unknown[] }).spoken);
+  const SEED = { words: [entity({ word: "latency", translation: "latencia", sentence: "The latency is high.", learned: false })] };
+
+  test("se escucha la palabra, normal y despacio, sin dar vuelta la tarjeta del juego", async ({ page, start }) => {
+    await page.addInitScript(fakeVoices, [
+      { name: "Español", lang: "es-AR" },
+      { name: "Google US English", lang: "en-US" },
+    ]);
+    await start(SEED);
+    await page.goto("/idiomas");
+    await page.getByRole("button", { name: "Play", exact: true }).click();
+    const game = page.getByRole("dialog", { name: "Word game" });
+    const listen = game.getByRole("button", { name: "Listen to “latency”", exact: true });
+    await listen.click();
+    await expect(listen).toHaveAttribute("aria-pressed", "true");
+    await game.getByRole("button", { name: "Listen to “latency” slowly" }).click();
+    await expect(listen).toHaveAttribute("aria-pressed", "false");
+    await expect(game.getByRole("button", { name: "Show answer" })).toBeVisible();
+
+    await game.getByRole("button", { name: "latency. Tap to see the answer" }).click({ position: { x: 20, y: 20 } });
+    await game.getByRole("button", { name: "Listen to “The latency is high.”" }).click();
+    expect(await spoken(page)).toEqual([
+      { text: "latency", rate: 1, lang: "en-US" },
+      { text: "latency", rate: 0.6, lang: "en-US" },
+      { text: "The latency is high.", rate: 1, lang: "en-US" },
+    ]);
+  });
+
+  test("sin una voz en inglés avisa, en vez de leer con una de otro idioma", async ({ page, start }) => {
+    await page.addInitScript(fakeVoices, [{ name: "Español", lang: "es-AR" }]);
+    await start(SEED);
+    await page.goto("/idiomas");
+    await page.getByRole("region", { name: "My words" }).getByRole("button", { name: "Listen to “latency”" }).click();
+    await expect(page.getByText("This device has no English voice. Add one in its settings.")).toBeVisible();
+    expect(await spoken(page)).toEqual([]);
+  });
 });
