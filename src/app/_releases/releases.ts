@@ -30,7 +30,11 @@ export const RELEASES: readonly [Release, ...Release[]] = [
   {
     version: "1.4.0",
     date: "2026-12-27",
-    changes: [{ kind: "new", en: "Listen to your English words and sentences, also slowly.", es: "Escuchá tus palabras y oraciones en inglés, también despacio." }],
+    changes: [
+      { kind: "new", en: "Listen to your English words and sentences, also slowly.", es: "Escuchá tus palabras y oraciones en inglés, también despacio." },
+      { kind: "new", en: "In the word game, an AI voice reads them more naturally.", es: "En el juego de palabras, una voz de IA las lee más natural." },
+      { kind: "fix", en: "Phrases and sentences are translated whole, not just one word.", es: "Las frases y oraciones se traducen enteras, no solo una palabra." },
+    ],
   },
   {
     version: "1.3.0",

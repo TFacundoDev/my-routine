@@ -11,15 +11,19 @@ interface SpeakButtonProps {
   text: string;
   /** Despacio, para oír cada parte. Se muestra con su nombre en vez del parlante. */
   slow?: boolean;
+  /** Con la voz de IA. Tiene un cupo por día, por eso es solo para el juego. */
+  ai?: boolean;
   className?: string;
 }
 
 /** Escuchar una palabra o una oración en inglés. En un navegador sin voces no aparece. */
-export function SpeakButton({ text, slow = false, className }: SpeakButtonProps) {
+export function SpeakButton({ text, slow = false, ai = false, className }: SpeakButtonProps) {
   const toast = useToast();
-  const { isPlaying, toggle } = useSpeech(useId(), (problem) =>
-    toast.show({ message: problem === "no-voice" ? t("This device has no English voice. Add one in its settings.") : t("That couldn't be read aloud. Try again.") }),
-  );
+  const { isPlaying, toggle } = useSpeech(useId(), {
+    ai,
+    onProblem: (problem) =>
+      toast.show({ message: problem === "no-voice" ? t("This device has no English voice. Add one in its settings.") : t("That couldn't be read aloud. Try again.") }),
+  });
   if (!canSpeak() || !text.trim()) return null;
   return (
     <button
@@ -40,12 +44,12 @@ export function SpeakButton({ text, slow = false, className }: SpeakButtonProps)
 }
 
 /** Los dos juntos sobre la tarjeta de color: normal y despacio. */
-export function SpeakPair({ text }: { text: string }) {
+export function SpeakPair({ text, ai }: { text: string; ai?: boolean }) {
   if (!canSpeak()) return null;
   return (
     <div className="flex items-center justify-center gap-2">
-      <SpeakButton text={text} className="w-14 bg-current/15" />
-      <SpeakButton text={text} slow className="bg-current/15" />
+      <SpeakButton text={text} ai={ai} className="w-14 bg-current/15" />
+      <SpeakButton text={text} slow ai={ai} className="bg-current/15" />
     </div>
   );
 }

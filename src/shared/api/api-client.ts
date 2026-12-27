@@ -15,6 +15,15 @@ export class ApiClient {
   ) {}
 
   async request<T>(path: string, init: RequestInit = {}): Promise<T> {
+    return (await (await this.send(path, init)).json()) as T;
+  }
+
+  /** Un archivo (por ejemplo, un audio) en vez de datos. */
+  async download(path: string): Promise<Blob> {
+    return (await this.send(path)).blob();
+  }
+
+  private async send(path: string, init: RequestInit = {}): Promise<Response> {
     const token = await this.getToken();
     if (!token) throw new UnauthorizedError("Not signed in");
     let response: Response;
@@ -31,7 +40,7 @@ export class ApiClient {
     if (response.status === 401) throw new UnauthorizedError("Session expired");
     if (response.status >= 500 || response.status === 429) throw new OfflineError(`The server answered ${response.status}`);
     if (!response.ok) throw new Error(`Request failed (${response.status})`);
-    return (await response.json()) as T;
+    return response;
   }
 }
 

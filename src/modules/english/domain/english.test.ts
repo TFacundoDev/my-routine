@@ -12,6 +12,12 @@ describe("estado de las palabras", () => {
     expect(wordStatus(word({ translation: "desplegar" }))).toBe("pending");
   });
 
+  it("una oración entera solo necesita su traducción", () => {
+    const whole = word({ word: "Are you coming later?" });
+    expect(wordStatus(whole)).toBe("pending");
+    expect(wordStatus({ ...whole, translation: "¿Venís más tarde?" })).toBe("review");
+  });
+
   it("pasa a repasar cuando está completa y a aprendida cuando la marcás", () => {
     const complete = word({ translation: "desplegar", sentence: "We deploy on Fridays." });
     expect(wordStatus(complete)).toBe("review");
