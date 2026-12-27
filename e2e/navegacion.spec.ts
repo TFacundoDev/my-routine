@@ -34,7 +34,7 @@ test("ninguna sección se sale del ancho de la pantalla", async ({ page, start }
 test("las ventanas se manejan con el teclado: Escape cierra solo la de arriba y el foco vuelve", async ({ page, start }) => {
   await start({ words: [entity({ word: "latency", translation: "latencia", sentence: "", learned: false })] });
   await page.goto("/idiomas");
-  const opener = page.getByRole("button", { name: /latency/ }).first();
+  const opener = page.getByRole("button", { name: /^latency/ });
   await opener.press("Enter");
   const sheet = page.getByRole("dialog");
   await expect(sheet).toBeVisible();

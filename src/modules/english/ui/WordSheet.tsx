@@ -5,9 +5,11 @@ import { t } from "@/shared/i18n";
 import { cn } from "@/shared/lib/cn";
 import { HeroInput, Icon, Sheet, SheetActions, type IconName } from "@/shared/ui";
 import { isDictionaryAvailable } from "../application/use-dictionary";
+import { isSentence } from "../domain/dictionary";
 import { dictionaryUrl, type Word } from "../domain/english";
 import { MeaningPicker } from "./MeaningPicker";
 import { SentenceField } from "./SentenceField";
+import { SpeakPair } from "./SpeakButton";
 
 interface WordSheetProps {
   word: Word | null;
@@ -36,6 +38,8 @@ function WordForm({ word, onSave, onDelete }: { word: Word; onSave: (word: Word)
   // Sin significado, se buscan solos; si ya tiene, a pedido.
   const [looking, setLooking] = useState(!word.translation.trim());
   const valid = text.trim().length > 0;
+  // Una oración entera ya es su propio ejemplo (salvo que ya le hayas escrito una).
+  const wholeSentence = isSentence(text) && !sentence.trim();
 
   return (
     <form
@@ -46,7 +50,12 @@ function WordForm({ word, onSave, onDelete }: { word: Word; onSave: (word: Word)
       }}
     >
       <div className="overflow-hidden rounded-3xl bg-bg">
-        <HeroInput label={t("Word")} value={text} onChange={setText} tone="accent" className="px-5 py-6" />
+        <HeroInput label={t("Word")} value={text} onChange={setText} tone="accent" className="rounded-none px-5 pt-6 pb-4" />
+        {valid && (
+          <div className="flex bg-accent px-5 pb-5 text-bg">
+            <SpeakPair text={text} />
+          </div>
+        )}
         <div className="flex flex-col gap-4 p-4">
           <div className="flex flex-col gap-1.5">
             <div className="flex items-center justify-between gap-2">
@@ -58,12 +67,13 @@ function WordForm({ word, onSave, onDelete }: { word: Word; onSave: (word: Word)
                 {t("Dictionary")}
               </a>
             </div>
-            <input
+            <textarea
               id="word-meaning"
+              rows={1}
               value={translation}
               onChange={(e) => setTranslation(e.target.value)}
               placeholder={t("In Spanish")}
-              className={cn(fieldClass, "h-13 !text-lg font-semibold placeholder:font-normal")}
+              className={cn(fieldClass, "field-sizing-content min-h-13 resize-none py-2.5 !text-lg font-semibold placeholder:font-normal")}
             />
             {valid &&
               isDictionaryAvailable() &&
@@ -76,7 +86,9 @@ function WordForm({ word, onSave, onDelete }: { word: Word; onSave: (word: Word)
                 </button>
               ))}
           </div>
-          <SentenceField word={text.trim()} translation={translation} value={sentence} onChange={setSentence} className={cn(fieldClass, "resize-none py-3 !text-base")} />
+          {!wholeSentence && (
+            <SentenceField word={text.trim()} translation={translation} value={sentence} onChange={setSentence} className={cn(fieldClass, "resize-none py-3 !text-base")} />
+          )}
         </div>
       </div>
 

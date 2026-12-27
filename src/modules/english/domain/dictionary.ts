@@ -23,6 +23,18 @@ export const PART_OF_SPEECH_LABELS: Record<Meaning["partOfSpeech"], string> = {
 export const sentenceSchema = z.object({ text: z.string().min(1), translation: z.string() });
 export type Sentence = z.infer<typeof sentenceSchema>;
 
+/** Hasta dónde traduce el diccionario. */
+export const MAX_LOOK_UP = 200;
+
+/**
+ * Una oración entera y no una palabra o expresión: es larga, o son varias palabras que terminan en un signo.
+ * Lleva una sola traducción (con sus comas) y no necesita otra oración de ejemplo.
+ */
+export function isSentence(text: string): boolean {
+  const words = text.trim().split(/\s+/).length;
+  return words > 6 || (words > 1 && /[.?!…]["')]*$/.test(text.trim()));
+}
+
 const partsOf = (translation: string) =>
   translation
     .split(",")
@@ -39,6 +51,11 @@ export function toggleMeaning(translation: string, meaning: string): string {
   const parts = partsOf(translation);
   const rest = parts.filter((t) => plain(t) !== plain(meaning));
   return (rest.length < parts.length ? rest : [...parts, meaning]).join(", ");
+}
+
+/** La traducción de una oración va entera: elegir otra la reemplaza, y elegir la misma la saca. */
+export function toggleTranslation(translation: string, meaning: string): string {
+  return plain(translation) === plain(meaning) ? "" : meaning;
 }
 
 /** El significado con el que se pide una oración: el primero, para que la oración sea de uno solo. */

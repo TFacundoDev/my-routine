@@ -7,6 +7,7 @@ import { plural, t } from "@/shared/i18n";
 import { cn } from "@/shared/lib/cn";
 import { Button, Icon, ProgressBar, useModalLayer } from "@/shared/ui";
 import { answerCard, describeCard, dictionaryUrl, roundSummary, startRound, type PracticeAnswer, type Word } from "../domain/english";
+import { SpeakButton, SpeakPair } from "./SpeakButton";
 
 interface PracticeGameProps {
   /** Palabras de la ronda (las que estás practicando). */
@@ -68,7 +69,7 @@ export function PracticeGame({ words, onAnswer, onPlayAgain, onClose }: Practice
           <>
             {revealed && !card.translation.trim() ? (
               <div className="flex flex-1 animate-[flip-in_260ms_ease-out] flex-col items-center justify-center gap-5 rounded-3xl bg-surface p-6 text-center">
-                <span className="font-display text-[40px] leading-tight font-bold break-words">{card.word}</span>
+                <GameWord word={card.word} />
                 <input
                   aria-label={t("Meaning")}
                   placeholder={t("Write the meaning")}
@@ -82,28 +83,38 @@ export function PracticeGame({ words, onAnswer, onPlayAgain, onClose }: Practice
                 </a>
               </div>
             ) : (
-              <button
-                // key: cada tarjeta entra desde la derecha, y al ver la respuesta se da vuelta.
+              // key: cada tarjeta entra desde la derecha, y al ver la respuesta se da vuelta.
+              <div
                 key={`${round.index}-${String(revealed)}`}
-                type="button"
-                onClick={() => setRevealed(true)}
-                disabled={revealed}
-                aria-label={revealed ? undefined : t("{word}. Tap to see the answer", { word: card.word })}
                 className={cn(
-                  "flex flex-1 cursor-pointer flex-col items-center justify-center gap-4 rounded-3xl p-6 text-center disabled:cursor-default",
+                  "relative flex flex-1 flex-col items-center justify-center gap-4 rounded-3xl p-6 text-center",
                   revealed ? "animate-[flip-in_260ms_ease-out] bg-surface" : "animate-[step-forward_220ms_ease-out] bg-accent text-bg",
                 )}
               >
-                <span className="font-display text-[40px] leading-tight font-bold break-words">{card.word}</span>
-                {revealed ? (
-                  <span className="flex flex-col gap-3">
-                    <span className="text-xl font-semibold text-accent">{card.translation}</span>
-                    {card.sentence.trim() && <span className="text-[15px] text-muted italic">“{card.sentence}”</span>}
-                  </span>
-                ) : (
-                  <span className="text-sm opacity-80">{t("What does it mean? Say a sentence aloud, then tap to see the answer.")}</span>
+                {/* Toda la tarjeta se toca para ver la respuesta, menos los botones de escuchar, que quedan encima. */}
+                {!revealed && (
+                  <button
+                    type="button"
+                    onClick={() => setRevealed(true)}
+                    aria-label={t("{word}. Tap to see the answer", { word: card.word })}
+                    className="absolute inset-0 cursor-pointer rounded-3xl"
+                  />
                 )}
-              </button>
+                <GameWord word={card.word} />
+                {revealed ? (
+                  <div className="flex flex-col items-center gap-3">
+                    <p className="text-xl font-semibold text-accent">{card.translation}</p>
+                    {card.sentence.trim() && (
+                      <div className="flex flex-col items-center gap-1">
+                        <p className="text-[15px] text-muted italic">“{card.sentence}”</p>
+                        <SpeakButton text={card.sentence} ai className="text-accent" />
+                      </div>
+                    )}
+                  </div>
+                ) : (
+                  <p className="pointer-events-none text-sm opacity-80">{t("What does it mean? Say a sentence aloud, then tap to see the answer.")}</p>
+                )}
+              </div>
             )}
 
             {revealed ? (
@@ -132,6 +143,16 @@ export function PracticeGame({ words, onAnswer, onPlayAgain, onClose }: Practice
       </div>
     </div>,
     document.body,
+  );
+}
+
+/** La palabra en grande, para leerla y escucharla. */
+function GameWord({ word }: { word: string }) {
+  return (
+    <div className="pointer-events-none relative flex max-w-full flex-col items-center gap-3 [&_button]:pointer-events-auto">
+      <p className={cn("max-w-full font-display leading-tight font-bold break-words", word.length > 40 ? "text-[26px]" : "text-[40px]")}>{word}</p>
+      <SpeakPair text={word} ai />
+    </div>
   );
 }
 
