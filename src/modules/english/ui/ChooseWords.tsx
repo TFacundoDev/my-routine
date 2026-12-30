@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { plural, t } from "@/shared/i18n";
 import { matches, plain } from "@/shared/lib/text";
-import { Button, ChipGroup, Icon } from "@/shared/ui";
+import { AddButton, Button, ChipGroup, Icon } from "@/shared/ui";
 import { useWordMutations, useWords } from "../application/use-english";
 import { playableWords, SUGGESTED_WORDS } from "../domain/english";
 import { WordPicker } from "./WordPicker";
@@ -73,14 +73,9 @@ export function ChooseWords({ onStart, onComplete }: ChooseWordsProps) {
       </div>
 
       {isNew && (
-        <button
-          type="button"
-          onClick={addWord}
-          className="flex min-h-14 cursor-pointer items-center gap-3 rounded-2xl border-2 border-dashed border-accent px-3 text-left font-semibold text-accent"
-        >
-          <Icon name="plus" size={20} strokeWidth={2.5} />
-          <span className="min-w-0 truncate">{t("Add “{text}”", { text })}</span>
-        </button>
+        <AddButton tone="accent" start onClick={addWord}>
+          {t("Add “{text}”", { text })}
+        </AddButton>
       )}
 
       <WordPicker words={shown} selected={selected} onChange={setSelected} />

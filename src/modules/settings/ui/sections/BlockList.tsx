@@ -7,7 +7,7 @@ import { useState } from "react";
 import { t } from "@/shared/i18n";
 import { cn } from "@/shared/lib/cn";
 import { newId } from "@/shared/lib/id";
-import { DashedButton, Icon, TONES, useToast } from "@/shared/ui";
+import { AddButton, Icon, TONES, useToast } from "@/shared/ui";
 import { nextBlockTime, resolveEnds, sortBlocks, swapBlockTimes, type Block } from "../../domain/settings";
 import { blockLook } from "../block-look";
 import { BlockSheet } from "./BlockSheet";
@@ -49,9 +49,9 @@ export function BlockList({ blocks, onChange }: { blocks: Block[]; onChange: (ne
           ))}
         </SortableContext>
       </DndContext>
-      <DashedButton tone="accent" onClick={() => setEditing({ id: newId(), time: nextBlockTime(sorted), title: "", kind: "generic" })}>
+      <AddButton tone="accent" onClick={() => setEditing({ id: newId(), time: nextBlockTime(sorted), title: "", kind: "generic" })}>
         {t("Add a block")}
-      </DashedButton>
+      </AddButton>
       <BlockSheet
         block={editing}
         isNew={isNew}

@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { t } from "@/shared/i18n";
 import { whenSaved } from "@/shared/query/when-saved";
-import { Icon, useToast } from "@/shared/ui";
+import { AddButton, Icon, useToast } from "@/shared/ui";
 import { useAddDoneIdea, useLearning, useLearningActions, useSeenItems, useStudyDay, useToggleIdea, useToggleStudy } from "../application/use-learning";
 import type { StudyBlockRef } from "../data/learning.repository";
 import { searchStudy, type LearningNote, type StudyMatch } from "../domain/learning";
@@ -114,14 +114,9 @@ export function StudyToday({ date, block }: { date: string; block?: StudyBlockRe
               <Result key={matchId(match)} match={match} picker={picker} />
             ))}
           </ul>
-          <button
-            type="button"
-            onClick={addNote}
-            className="flex min-h-13 cursor-pointer items-center gap-3 rounded-2xl border-2 border-dashed border-learn px-3 text-left text-[15px] font-semibold text-learn transition-transform active:scale-[0.98]"
-          >
-            <Icon name="plus" size={20} strokeWidth={2.5} className="flex-none" />
-            <span className="min-w-0 break-words">{t("Add “{text}”", { text })}</span>
-          </button>
+          <AddButton tone="learn" start onClick={addNote}>
+            {t("Add “{text}”", { text })}
+          </AddButton>
         </div>
       ) : (
         <StudyBrowser data={data} picker={picker} />

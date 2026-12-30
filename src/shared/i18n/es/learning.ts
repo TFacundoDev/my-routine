@@ -4,8 +4,6 @@ export const learning = {
   Concept: "Concepto",
   Project: "Proyecto",
   Idea: "Idea",
-  idea: "idea",
-  ideas: "ideas",
   done: "hecha",
   pending: "pendiente",
   "To learn": "Por aprender",
@@ -32,7 +30,6 @@ export const learning = {
   "Progress in {name}": "Avance de {name}",
   Rename: "Cambiar el nombre",
   Search: "Buscar",
-  "Show all": "Ver todas",
 
   "What do you want to learn?": "¿Qué querés aprender?",
   "Add a topic": "Agregar un tema",

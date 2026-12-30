@@ -39,7 +39,7 @@ export function Stepper({ label, name, value, step, min = 0, max = Infinity, onC
   };
   const button = "flex h-full w-10 flex-none cursor-pointer items-center justify-center transition-transform active:scale-75 disabled:cursor-default disabled:opacity-30";
   return (
-    <div className={cn("flex h-18 items-center rounded-2xl", className)}>
+    <div className={cn("flex h-18 items-center rounded-2xl has-[input:focus-visible]:ring-2 has-[input:focus-visible]:ring-current", className)}>
       <button type="button" aria-label={t("Less {unit}", { unit: label })} disabled={value !== null && value <= min} onClick={() => move(-1)} className={button}>
         <Icon name="minus" size={20} strokeWidth={3} />
       </button>

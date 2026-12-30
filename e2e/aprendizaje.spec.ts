@@ -107,9 +107,12 @@ test("las ideas hechas otros días están en Completed y se pueden volver a abri
   await start({ projects: [entity({ name: "CVA", position: 0, tasks: [done("a", "Catálogo", "2026-12-01"), done("b", "Logo"), { id: "c", text: "Admin", done: false }] })] });
   await page.goto("/aprendizaje/proyectos");
   await page.getByRole("button", { name: "Completed 2" }).click();
-  await expect(page.getByRole("heading", { name: "Tue, Dec 1" })).toBeVisible();
+  const window = page.getByRole("dialog", { name: "Completed" });
+  await expect(window.getByRole("button", { name: "CVA 2" })).toHaveAttribute("aria-expanded", "true");
+  await expect(window.getByText("Tue, Dec 1")).toBeVisible();
   await page.getByRole("checkbox", { name: "Logo: done", exact: true }).click();
   await expect(page.getByText("Back in CVA")).toBeVisible();
+  await page.keyboard.press("Escape");
   await expect(page.getByRole("button", { name: "Completed 1" })).toBeVisible();
   await page.getByRole("button", { name: "CVA 2 ideas to do" }).click();
   await expect(page.getByRole("checkbox", { name: "Logo: pending" })).toBeVisible();

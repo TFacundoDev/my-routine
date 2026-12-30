@@ -142,23 +142,19 @@ export function moveIdea(tasks: ProjectTask[], fromId: string, toId: string): Pr
   return next;
 }
 
-export interface CompletedDay {
-  /** null: se hicieron antes de que la app anotara el día. */
-  date: string | null;
-  ideas: Array<{ project: Project; task: ProjectTask }>;
+export interface CompletedProject {
+  project: Project;
+  ideas: ProjectTask[];
 }
 
-/** Las ideas hechas de todos los proyectos por día, lo más nuevo primero. Las de hoy no: siguen en su proyecto hasta que termine el día. */
-export function completedIdeas(projects: Project[], today: string): CompletedDay[] {
-  const days = new Map<string | null, CompletedDay["ideas"]>();
-  for (const project of projects) {
-    for (const task of project.tasks) {
-      if (!task.done || task.doneOn === today) continue;
-      const date = task.doneOn ?? null;
-      days.set(date, [...(days.get(date) ?? []), { project, task }]);
-    }
-  }
-  return [...days].map(([date, ideas]) => ({ date, ideas })).sort((a, b) => (b.date ?? "").localeCompare(a.date ?? ""));
+/** Las ideas hechas de cada proyecto, lo más nuevo primero. Las de hoy no: siguen en su proyecto hasta que termine el día. */
+export function completedIdeas(projects: Project[], today: string): CompletedProject[] {
+  return projects
+    .map((project) => ({
+      project,
+      ideas: project.tasks.filter((task) => task.done && task.doneOn !== today).sort((a, b) => (b.doneOn ?? "").localeCompare(a.doneOn ?? "")),
+    }))
+    .filter(({ ideas }) => ideas.length > 0);
 }
 
 /** Las ideas hechas antes de guardar el día en cada una lo toman de lo anotado en Hoy, si está. */

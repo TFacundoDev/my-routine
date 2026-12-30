@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { t } from "@/shared/i18n";
 import { cn } from "@/shared/lib/cn";
-import { Icon, type IconName } from "@/shared/ui";
+import { AddField, Icon, type IconName } from "@/shared/ui";
 import type { LearningSnapshot } from "../data/learning.repository";
 import { sortItems, topicsIn, type Project, type Topic, type TopicItem } from "../domain/learning";
 import { IdeaList } from "./IdeaList";
@@ -89,7 +89,6 @@ export function StudyBrowser({ data, picker }: { data: LearningSnapshot; picker:
 }
 
 function ProjectIdeas({ project, picker }: { project: Project; picker: StudyPicker }) {
-  const [text, setText] = useState("");
   return (
     <>
       <IdeaList project={project} date={picker.date} className="gap-1.5">
@@ -98,31 +97,13 @@ function ProjectIdeas({ project, picker }: { project: Project; picker: StudyPick
       <ul>
         <PickRow title={t("I worked on it")} hint={t("Without choosing an idea")} picked={picker.isPicked(project.id)} onToggle={() => picker.toggleProject(project.id)} />
       </ul>
-      <form
-        className="flex items-center rounded-2xl border-2 border-dashed border-line pr-1 pl-3"
-        onSubmit={(e) => {
-          e.preventDefault();
-          if (!text.trim()) return;
-          picker.addDoneIdea(project.id, text.trim());
-          setText("");
-        }}
-      >
-        <input
-          aria-label={t("Something else you did in {name}", { name: project.name })}
-          placeholder={t("Something else you did")}
-          value={text}
-          onChange={(e) => setText(e.target.value)}
-          className="h-12 min-w-0 flex-1 bg-transparent text-[15px] placeholder:text-muted focus:outline-none"
-        />
-        <button
-          type="submit"
-          aria-label={t("Add to {name}", { name: project.name })}
-          disabled={!text.trim()}
-          className="flex size-11 flex-none cursor-pointer items-center justify-center text-learn disabled:cursor-default disabled:text-muted"
-        >
-          <Icon name="plus" size={20} strokeWidth={2.5} />
-        </button>
-      </form>
+      <AddField
+        tone="learn"
+        label={t("Something else you did in {name}", { name: project.name })}
+        addLabel={t("Add to {name}", { name: project.name })}
+        placeholder={t("Something else you did")}
+        onAdd={(text) => picker.addDoneIdea(project.id, text)}
+      />
     </>
   );
 }

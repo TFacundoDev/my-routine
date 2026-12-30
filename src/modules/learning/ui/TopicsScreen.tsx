@@ -68,7 +68,7 @@ export function TopicsScreen() {
       )}
 
       {empty && !editing ? (
-        <section className="flex min-h-48 flex-col items-center justify-center gap-4 rounded-3xl border-2 border-dashed border-line p-6 text-center">
+        <section className="flex min-h-48 flex-col items-center justify-center gap-4 rounded-3xl bg-surface p-6 text-center">
           <Icon name="learn" size={32} className="text-muted" />
           <p className="font-display text-xl font-bold">{t("What do you want to learn?")}</p>
           <Button variant="primary" size="lg" onClick={() => setCapture(true)}>

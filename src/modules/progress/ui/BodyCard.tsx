@@ -78,7 +78,7 @@ export function BodyCard({ weekStart, isCurrent }: BodyCardProps) {
         <button
           type="button"
           onClick={() => setSheet("profile")}
-          className="flex min-h-15 cursor-pointer items-center gap-3 rounded-2xl border-2 border-dashed border-food p-3 text-left text-[15px] font-semibold text-food transition-transform active:scale-[0.98]"
+          className="flex min-h-15 cursor-pointer items-center gap-3 rounded-2xl bg-food-soft p-3 text-left text-[15px] font-semibold text-food-ink transition-transform active:scale-[0.98]"
         >
           <Icon name="food" size={22} className="flex-none" />
           {t("Find out how much to eat each day")}

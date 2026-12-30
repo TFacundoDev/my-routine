@@ -1,4 +1,3 @@
-import type { ReactNode } from "react";
 import { t } from "@/shared/i18n";
 import { cn } from "../lib/cn";
 import { Button } from "./Button";
@@ -77,23 +76,5 @@ export function SheetActions({ saveLabel = t("Save"), disabled, onDelete, delete
         {saveLabel}
       </Button>
     </div>
-  );
-}
-
-/** El botón de borde punteado que suma algo al final de una lista. */
-export function DashedButton({ tone, onClick, children }: { tone: Tone; onClick: () => void; children: ReactNode }) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className={cn(
-        "flex min-h-13 w-full cursor-pointer items-center justify-center gap-2 rounded-2xl border-2 border-dashed text-[15px] font-semibold transition-transform active:scale-[0.98]",
-        TONES[tone].border,
-        TONES[tone].text,
-      )}
-    >
-      <Icon name="plus" size={20} strokeWidth={2.5} />
-      {children}
-    </button>
   );
 }
