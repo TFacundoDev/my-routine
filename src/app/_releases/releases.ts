@@ -28,6 +28,11 @@ import type { Release } from "./release";
  */
 export const RELEASES: readonly [Release, ...Release[]] = [
   {
+    version: "1.6.1",
+    date: "2026-12-30",
+    changes: [{ kind: "better", en: "On a computer, the date categories fit on one line.", es: "En la compu, las categorías de las fechas entran en una sola fila." }],
+  },
+  {
     version: "1.6.0",
     date: "2026-12-30",
     changes: [
