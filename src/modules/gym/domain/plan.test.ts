@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { nextPlanAfter, trainingDay } from "./plan";
+import { changeExerciseName, exerciseOptions, newExercise, nextPlanAfter, shortFocus, trainingDay } from "./plan";
 
 describe("próximo día de la rutina", () => {
   const days = [trainingDay(0), trainingDay(2), trainingDay(4)];
@@ -8,5 +8,30 @@ describe("próximo día de la rutina", () => {
     expect(nextPlanAfter(4, days)?.weekday).toBe(0);
     expect(nextPlanAfter(5, days)?.weekday).toBe(0);
     expect(nextPlanAfter(0, [])).toBeUndefined();
+  });
+});
+
+describe("cambiar un ejercicio", () => {
+  const bench = { ...newExercise("Press banca"), alternatives: ["Mancuernas", "Flexiones"] };
+
+  it("ofrece los parecidos y el de la rutina, menos el que se hace ahora", () => {
+    expect(exerciseOptions(bench, "Press banca")).toEqual(["Mancuernas", "Flexiones"]);
+    expect(exerciseOptions(bench, "Mancuernas")).toEqual(["Press banca", "Flexiones"]);
+  });
+
+  it("elegir un parecido lo reemplaza sin perder el de la rutina; volver o escribir otro saca el reemplazo", () => {
+    expect(changeExerciseName(bench, "Mancuernas", "Press banca")).toEqual({ exercise: bench, replacement: "Mancuernas" });
+    expect(changeExerciseName(bench, "Press banca", "Mancuernas")).toEqual({ exercise: bench, replacement: null });
+    expect(changeExerciseName(bench, "Press de Facu", "Mancuernas")).toMatchObject({ exercise: { key: bench.key, name: "Press de Facu", alternatives: [] }, replacement: null });
+    // Un reemplazo viejo que ya no está entre los parecidos no se pierde al cambiar solo las series.
+    expect(changeExerciseName(bench, "Otro viejo", "Otro viejo")).toEqual({ exercise: bench, replacement: "Otro viejo" });
+  });
+});
+
+describe("qué se entrena", () => {
+  it("en corto, y nada si el día no tiene nombre propio", () => {
+    expect(shortFocus({ focus: "Empuje: pecho y tríceps" })).toBe("Pecho y tríceps");
+    expect(shortFocus({ focus: "Espalda y bíceps" })).toBe("Espalda y bíceps");
+    expect(shortFocus(trainingDay(0))).toBeNull();
   });
 });

@@ -37,6 +37,10 @@ test("una fecha se agrega, se edita y se borra", async ({ page, start }) => {
   await page.goto("/ajustes#calendar");
   await page.getByRole("button", { name: "Add a date" }).click();
   await page.getByLabel("What is it").fill("Final");
+  // La categoría se sugiere por el nombre, y se puede cambiar.
+  await expect(page.getByRole("button", { name: "Exam", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("button", { name: "Birthday" }).click();
+  await expect(page.getByRole("button", { name: "Exam", exact: true })).toHaveAttribute("aria-pressed", "false");
   await page.getByLabel("Day").fill("2026-12-28");
   await page.getByRole("button", { name: "Add", exact: true }).click();
   const upcoming = page.getByRole("list", { name: "Upcoming dates" });
@@ -89,4 +93,31 @@ test("lo completado sin pasar por Hoy se ve enseguida en Progreso", async ({ pag
   await expect(week.getByText("1 block done")).toBeVisible();
   await week.getByRole("button", { name: /^Today: 1 of/ }).click();
   await expect(page.getByRole("dialog", { name: "Today" }).getByRole("heading", { name: "Food" })).toBeVisible();
+});
+
+test("entrenando se ven otras opciones, y un ejercicio se reemplaza desde la edición", async ({ page, start }) => {
+  await start({ routines: [] });
+  await page.goto("/gym");
+  await page.getByRole("button", { name: "Use an example" }).click();
+  const hero = page.getByRole("region", { name: "Barbell bench press" });
+  await hero.getByRole("button", { name: "See other options" }).click();
+  const options = page.getByRole("dialog", { name: "Other options" });
+  await expect(options.getByRole("listitem")).toHaveText(["Dumbbell bench press", "Machine chest press", "Push-ups"]);
+  await expect(options.getByRole("button", { name: "Push-ups" })).toHaveCount(0);
+  await page.keyboard.press("Escape");
+
+  await page.getByRole("button", { name: "Edit exercises" }).click();
+  await page.getByRole("button", { name: /Barbell bench press.*3 sets/ }).click();
+  await page.getByRole("button", { name: "Push-ups" }).click();
+  await expect(page.getByLabel("Exercise name")).toHaveValue("Push-ups");
+  await page.getByRole("button", { name: "Save" }).click();
+  await page.getByRole("button", { name: "Done", exact: true }).click();
+  await expect(page.getByRole("region", { name: "Push-ups" })).toBeVisible();
+
+  // El de la rutina se recuerda, para poder volver.
+  await page.getByRole("button", { name: "Edit exercises" }).click();
+  await page.getByRole("button", { name: /Push-ups.*3 sets/ }).click();
+  await page.getByRole("button", { name: /The one in your routine/ }).click();
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByRole("region", { name: "Barbell bench press" })).toBeVisible();
 });

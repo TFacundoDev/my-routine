@@ -61,7 +61,7 @@ export function ScheduleSection() {
           aria-label={t("New stage")}
           title={t("New stage")}
           onClick={addStage}
-          className="flex size-11 cursor-pointer items-center justify-center rounded-full border-2 border-dashed border-line text-muted"
+          className="flex size-11 cursor-pointer items-center justify-center rounded-full bg-surface text-muted"
         >
           <Icon name="plus" size={18} strokeWidth={2.5} />
         </button>

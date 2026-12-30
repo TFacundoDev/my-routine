@@ -52,7 +52,7 @@ export function RoutineSetup({ initialWeekday }: { initialWeekday?: number }) {
               }}
               className={cn(
                 "flex min-h-14 cursor-pointer flex-col items-center justify-center rounded-2xl text-sm font-bold transition-[background-color,transform] active:scale-95",
-                active ? "bg-gym text-bg" : trains ? "bg-gym-soft text-gym-ink" : "border-2 border-dashed border-line text-muted",
+                active ? "bg-gym text-bg" : trains ? "bg-gym-soft text-gym-ink" : "bg-surface text-muted",
               )}
             >
               {d.label}

@@ -4,7 +4,7 @@
  * - Archivos estáticos de Next (con hash en el nombre): caché primero.
  * Los datos no pasan por acá: viven en IndexedDB.
  */
-const CACHE = "my-routine-v4";
+const CACHE = "my-routine-v5";
 const SHELL = ["/hoy", "/gym", "/comida", "/idiomas", "/aprendizaje/temas", "/aprendizaje/proyectos", "/progreso", "/ajustes"];
 
 /** Guarda una copia para usar sin conexión. Solo respuestas buenas: si no, un error del servidor quedaría guardado como si fuera la app. */

@@ -5,10 +5,11 @@ import { useSettings } from "@/modules/settings";
 import { useCountdown } from "@/shared/hooks/use-countdown";
 import { LOCALE, t } from "@/shared/i18n";
 import { cn } from "@/shared/lib/cn";
-import { Cells, CheckButton, Confetti, Icon } from "@/shared/ui";
-import { useDaySets, useLastSessions, useSaveSet, useSetSwap, useSwaps } from "../application/use-workout";
+import { Button, Cells, CheckButton, Confetti, Icon } from "@/shared/ui";
+import { useDaySets, useLastSessions, useRoutine, useSaveRoutine, useSaveSet, useSwaps } from "../application/use-workout";
 import type { DayPlan, ExerciseDef } from "../domain/plan";
 import { doneSets, isExerciseComplete, trainingVolume } from "../domain/workout";
+import { DayEditor } from "./DayEditor";
 import { ExerciseHero } from "./ExerciseHero";
 
 /**
@@ -21,7 +22,9 @@ export function WorkoutPlayer({ date, plan, inset = false }: { date: string; pla
   const { data: lastSessions = {} } = useLastSessions(date, plan, swaps ?? {});
   const { data: settings } = useSettings();
   const saveSet = useSaveSet();
-  const setSwap = useSetSwap();
+  const routine = useRoutine();
+  const saveRoutine = useSaveRoutine();
+  const [editing, setEditing] = useState(false);
   const rest = useCountdown();
   // Ejercicio elegido a mano; null = el primero que falta.
   const [picked, setPicked] = useState<string | null>(null);
@@ -66,12 +69,10 @@ export function WorkoutPlayer({ date, plan, inset = false }: { date: string; pla
           key={current.key}
           exercise={current}
           name={nameOf(current)}
-          replaced={swaps?.[current.key] !== undefined}
           sets={setsOf(current)}
           lastSession={lastSessions[current.key] ?? []}
           rest={rest}
           onSaveSet={(setIndex, patch) => save(current, setIndex, patch)}
-          onSwap={(replacement) => setSwap.mutate({ exerciseKey: current.key, replacement })}
         />
       ) : (
         <section aria-label={t("Workout done")} className="relative flex min-h-64 flex-col items-center justify-center gap-3 rounded-3xl bg-gym p-6 text-center text-bg">
@@ -93,33 +94,41 @@ export function WorkoutPlayer({ date, plan, inset = false }: { date: string; pla
             label={t("Exercises done")}
           />
         </div>
-        <ul className={cn("flex flex-col gap-1 rounded-3xl p-2", inset ? "bg-bg" : "bg-surface")}>
-          {plan.exercises.map((exercise) => {
-            const isDone = complete(exercise);
-            const active = exercise.key === current?.key;
-            return (
-              <li key={exercise.key} className={cn("flex items-center gap-3 rounded-2xl p-1.5 transition-colors", active && "bg-gym-soft text-gym-ink")}>
-                <CheckButton
-                  checked={isDone}
-                  tone="gym"
-                  label={isDone ? t("Unmark {name}", { name: nameOf(exercise) }) : t("Mark {name}", { name: nameOf(exercise) })}
-                  onToggle={() => toggleAll(exercise, !isDone)}
-                />
-                <button
-                  type="button"
-                  aria-current={active ? "true" : undefined}
-                  onClick={() => setPicked(exercise.key)}
-                  className="flex min-h-11 min-w-0 flex-1 cursor-pointer items-center justify-between gap-3 pr-2 text-left"
-                >
-                  <span className={cn("min-w-0 text-[15px] font-semibold", isDone && !active && "text-muted")}>{nameOf(exercise)}</span>
-                  <span className={cn("flex-none text-[13px] tabular-nums", !active && "text-muted")}>
-                    {doneSets(exercise, setsOf(exercise))}/{exercise.sets}
-                  </span>
-                </button>
-              </li>
-            );
-          })}
-        </ul>
+        {editing && routine ? (
+          <DayEditor day={plan} inset={inset} onChange={(next) => saveRoutine.mutate(routine.map((d) => (d.weekday === next.weekday ? next : d)))} />
+        ) : (
+          <ul className={cn("flex flex-col gap-1 rounded-3xl p-2", inset ? "bg-bg" : "bg-surface")}>
+            {plan.exercises.map((exercise) => {
+              const isDone = complete(exercise);
+              const active = exercise.key === current?.key;
+              return (
+                <li key={exercise.key} className={cn("flex items-center gap-3 rounded-2xl p-1.5 transition-colors", active && "bg-gym-soft text-gym-ink")}>
+                  <CheckButton
+                    checked={isDone}
+                    tone="gym"
+                    label={isDone ? t("Unmark {name}", { name: nameOf(exercise) }) : t("Mark {name}", { name: nameOf(exercise) })}
+                    onToggle={() => toggleAll(exercise, !isDone)}
+                  />
+                  <button
+                    type="button"
+                    aria-current={active ? "true" : undefined}
+                    onClick={() => setPicked(exercise.key)}
+                    className="flex min-h-11 min-w-0 flex-1 cursor-pointer items-center justify-between gap-3 pr-2 text-left"
+                  >
+                    <span className={cn("min-w-0 text-[15px] font-semibold", isDone && !active && "text-muted")}>{nameOf(exercise)}</span>
+                    <span className={cn("flex-none text-[13px] tabular-nums", !active && "text-muted")}>
+                      {doneSets(exercise, setsOf(exercise))}/{exercise.sets}
+                    </span>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+        <Button variant={editing ? "gym" : "link"} className={cn("self-start", !editing && "text-muted")} onClick={() => setEditing((e) => !e)}>
+          {!editing && <Icon name="edit" size={16} />}
+          {editing ? t("Done") : t("Edit exercises")}
+        </Button>
       </div>
     </div>
   );

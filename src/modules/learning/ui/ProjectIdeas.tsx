@@ -5,7 +5,7 @@ import { useToday } from "@/shared/hooks/use-today";
 import { plural, t } from "@/shared/i18n";
 import { newId } from "@/shared/lib/id";
 import { cn } from "@/shared/lib/cn";
-import { Icon, useToast } from "@/shared/ui";
+import { AddField, Icon, useToast } from "@/shared/ui";
 import type { DragProps } from "@/shared/ui/SortableList";
 import { useLearningActions, useToggleIdea } from "../application/use-learning";
 import type { Project, ProjectTask } from "../domain/learning";
@@ -18,7 +18,6 @@ import { ListTools, pastedList } from "./ListTools";
 export function ProjectIdeas({ project }: { project: Project }) {
   const actions = useLearningActions();
   const toast = useToast();
-  const [text, setText] = useState("");
   const [pasting, setPasting] = useState<string | null>(null);
   const today = useToday();
   const toggleIdea = useToggleIdea(today);
@@ -66,33 +65,14 @@ export function ProjectIdeas({ project }: { project: Project }) {
       <IdeaList project={project} date={today} className="gap-1.5">
         {row}
       </IdeaList>
-      <form
-        className="flex min-h-13 items-center rounded-2xl border-2 border-dashed border-line pr-1 pl-3.5 focus-within:border-learn"
-        onSubmit={(e) => {
-          e.preventDefault();
-          const value = text.trim();
-          if (!value) return;
-          change((tasks) => [...tasks, { id: newId(), text: value, done: false }]);
-          setText("");
-        }}
-      >
-        <input
-          aria-label={t("New idea for {name}", { name: project.name })}
-          placeholder={t("New idea")}
-          value={text}
-          onChange={(e) => setText(e.target.value)}
-          onPaste={(e) => setPasting(pastedList(e))}
-          className="h-12 min-w-0 flex-1 bg-transparent text-[15px] placeholder:text-muted focus:outline-none"
-        />
-        <button
-          type="submit"
-          aria-label={t("Add idea to {name}", { name: project.name })}
-          disabled={!text.trim()}
-          className="flex size-11 flex-none cursor-pointer items-center justify-center text-learn disabled:cursor-default disabled:text-muted"
-        >
-          <Icon name="plus" size={20} strokeWidth={2.5} />
-        </button>
-      </form>
+      <AddField
+        tone="learn"
+        label={t("New idea for {name}", { name: project.name })}
+        addLabel={t("Add idea to {name}", { name: project.name })}
+        placeholder={t("New idea")}
+        onAdd={(text) => change((tasks) => [...tasks, { id: newId(), text, done: false }])}
+        onPaste={(e) => setPasting(pastedList(e))}
+      />
       <ListTools
         name={project.name}
         text={ideasAsText(project.tasks)}

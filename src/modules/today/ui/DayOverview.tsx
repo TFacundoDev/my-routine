@@ -37,7 +37,7 @@ export function DayOverview({ date, plan }: { date: string; plan: DayPlan }) {
         />
         {plan.current && !plan.isDone(plan.current) && (
           <p className="hidden text-sm lg:block">
-            <span className={cn("font-bold", TONES[blockStyle(plan.current).tone].text)}>{t("Now")}</span> {plan.current.title}
+            <span className={cn("font-bold", TONES[blockStyle(plan.current).tone].text)}>{t("Now")}</span> {plan.titleOf(plan.current)}
           </p>
         )}
 

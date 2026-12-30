@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { t } from "@/shared/i18n";
 import { cn } from "@/shared/lib/cn";
-import { Button, ChipGroup, DashedButton, HeroInput, Icon, Sheet, SheetActions, Stepper, useToast } from "@/shared/ui";
+import { Button, ChipGroup, AddButton, HeroInput, Icon, Sheet, SheetActions, Stepper, useToast } from "@/shared/ui";
 import { useActivities, useActivityMutations } from "../application/use-english";
 import { CATEGORIES, type Activity, type ActivityCategory } from "../domain/activities";
 import { CATEGORY_ICONS } from "./category-icons";
@@ -61,9 +61,9 @@ export function EnglishSettings() {
           {t("Add suggested activities")}
         </Button>
       )}
-      <DashedButton tone="accent" onClick={() => setEditing("new")}>
+      <AddButton tone="accent" onClick={() => setEditing("new")}>
         {t("Add an activity")}
-      </DashedButton>
+      </AddButton>
 
       <Sheet open={editing !== null} onClose={() => setEditing(null)} title={editing === "new" ? t("New activity") : t("Edit activity")} focusField={editing === "new"}>
         {editing && (

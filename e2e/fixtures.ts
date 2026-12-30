@@ -132,3 +132,26 @@ export function overflowOf(page: Page) {
 
 /** Pantalla grande: listas a la izquierda y detalle al costado (mismo corte que useIsDesktop). */
 export const isDesktop = (page: Page) => (page.viewportSize()?.width ?? 0) >= 1024;
+
+/** Lo mismo con el dedo: mantener apretado, llevarla y soltar. */
+export async function holdAndDrag(page: Page, from: Locator, to: Locator): Promise<void> {
+  const box = await from.boundingBox();
+  if (!box) throw new Error("La fila no está a la vista");
+  const client = await page.context().newCDPSession(page);
+  const touch = (type: "touchStart" | "touchMove" | "touchEnd", x = 0, y = 0) =>
+    client.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : [{ x, y }] });
+  const [x, y] = [box.x + 60, box.y + 30];
+  await touch("touchStart", x, y);
+  await page.clock.runFor(300);
+  await touch("touchMove", x, y + 3);
+  await page.waitForTimeout(200);
+  // Al levantarla el resto puede moverse: el destino se mide recién ahora.
+  const target = await to.boundingBox();
+  if (!target) throw new Error("El destino no está a la vista");
+  const [endX, endY] = [target.x + 60, target.y + target.height / 2];
+  for (let i = 1; i <= 10; i++) {
+    await touch("touchMove", x + ((endX - x) * i) / 10, y + ((endY - y) * i) / 10);
+    await page.waitForTimeout(20);
+  }
+  await touch("touchEnd");
+}

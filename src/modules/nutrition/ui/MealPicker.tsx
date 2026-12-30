@@ -114,7 +114,7 @@ export function MealOptions({ date, meal, onDone }: { date: string; meal: Meal; 
           <button
             type="button"
             onClick={() => setWriting(true)}
-            className="flex size-full min-h-34 cursor-pointer flex-col items-center justify-center gap-1.5 rounded-2xl border-2 border-dashed border-line p-3 text-[15px] font-semibold text-food transition-transform active:scale-[0.97]"
+            className="flex size-full min-h-34 cursor-pointer flex-col items-center justify-center gap-1.5 rounded-2xl bg-food-soft p-3 text-[15px] font-semibold text-food-ink transition-transform active:scale-[0.97]"
           >
             <Icon name="plus" size={24} strokeWidth={2.5} />
             {t("Something else")}

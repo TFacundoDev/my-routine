@@ -205,11 +205,14 @@ test("las próximas fechas se ven en Hoy, de la más cercana a la más lejana", 
   });
   const dates = page.getByRole("region", { name: "Upcoming dates" });
   await expect(dates.getByText("in 2 days")).toBeVisible();
-  // Cerrado es un renglón con la más cercana; al tocarlo se ven todas.
+  // Cerrado es un renglón con la importante más cercana; al tocarlo se ven todas, por categoría.
   await expect(dates.getByText("Final de Métodos")).toHaveCount(0);
   await dates.getByRole("button", { name: /^Entrega/ }).click();
   await expect(dates.getByText("Final de Métodos")).toBeVisible();
   await expect(dates.getByText("Ya pasó")).toHaveCount(0);
+  await dates.getByRole("button", { name: "Exams" }).click();
+  await expect(dates.getByText("Final de Métodos")).toBeVisible();
+  await expect(dates.getByText("Entrega")).toHaveCount(0);
   await dates.getByRole("link", { name: "Edit dates" }).click();
   await expect(page.getByRole("list", { name: "Upcoming dates" }).getByRole("button", { name: /Entrega/ })).toBeVisible();
 });

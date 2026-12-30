@@ -14,10 +14,10 @@ export const metadata: Metadata = {
   appleWebApp: { capable: true, title: "My Routine", statusBarStyle: "default" },
   icons: {
     icon: [
-      { url: "/icons/icon.svg", type: "image/svg+xml" },
-      { url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
+      { url: "/icons/logo.svg", type: "image/svg+xml" },
+      { url: "/icons/logo-192.png", sizes: "192x192", type: "image/png" },
     ],
-    apple: [{ url: "/icons/apple-touch-icon.png", sizes: "180x180" }],
+    apple: [{ url: "/icons/logo-apple.png", sizes: "180x180" }],
   },
 };
 

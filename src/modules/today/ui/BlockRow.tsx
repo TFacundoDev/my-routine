@@ -6,6 +6,7 @@ import { blockStyle } from "./block-style";
 
 interface BlockRowProps {
   block: PlannedBlock;
+  title: string;
   done: boolean;
   skipped: boolean;
   /** Es la hora de este bloque: se resalta y muestra cuánto le queda. */
@@ -21,7 +22,7 @@ interface BlockRowProps {
 }
 
 /** Tarjeta del bloque: su casilla (con el ícono de la sección, y llena de su color al marcarla), nombre y horario. */
-export function BlockRow({ block, done, skipped, current, past = false, minutesLeft = null, onToggle, onOpen, onOptions }: BlockRowProps) {
+export function BlockRow({ block, title, done, skipped, current, past = false, minutesLeft = null, onToggle, onOpen, onOptions }: BlockRowProps) {
   const highlighted = current && !done && !skipped;
   const faded = past && !done && !skipped && !current;
   const { tone, icon } = blockStyle(block);
@@ -53,7 +54,7 @@ export function BlockRow({ block, done, skipped, current, past = false, minutesL
           />
         )}
         <button type="button" aria-haspopup="dialog" onClick={onOpen} className="flex min-w-0 flex-1 cursor-pointer flex-col gap-0.5 text-left">
-          <span className={cn("text-base font-semibold", done && "text-muted line-through", (skipped || faded) && "text-muted")}>{block.title}</span>
+          <span className={cn("text-base font-semibold", done && "text-muted line-through", (skipped || faded) && "text-muted")}>{title}</span>
           <span className="flex items-center gap-1.5 whitespace-nowrap text-[13px] text-muted">
             {block.time} – {block.end}
             {skipped && ` · ${t("not today")}`}

@@ -97,7 +97,7 @@ export function LoginScreen() {
         </div>
         <div className="flex flex-col items-center gap-3 text-center">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/icons/icon-192.png" alt="" className="size-16 rounded-2xl" />
+          <img src="/icons/logo-192.png" alt="" className="size-16 rounded-2xl" />
           <div className="flex flex-col gap-1">
             <h1 className="font-display text-3xl font-bold">My Routine</h1>
             <p className="text-sm text-muted">{t("Your day, your workouts, your food and what you learn, on all your devices.")}</p>

@@ -82,17 +82,17 @@ describe("ideas completadas", () => {
   const project = (id: string, tasks: Project["tasks"]): Project => ({ ...base, id, name: id, position: 0, tasks });
   const projects = [project("CVA", [idea("hoy", "2026-12-26"), idea("ayer", "2026-12-25"), { id: "falta", text: "falta", done: false }]), project("Juntada", [idea("vieja"), idea("ayer-2", "2026-12-25")])];
 
-  it("las de hoy siguen en su proyecto, en su lugar, y las demás se agrupan por día", () => {
+  it("las de hoy siguen en su proyecto, en su lugar, y las demás se agrupan por proyecto, lo más nuevo primero", () => {
     expect(openIdeas(projects[0]!, "2026-12-26").map((t) => t.id)).toEqual(["hoy", "falta"]);
-    expect(completedIdeas(projects, "2026-12-26").map((d) => [d.date, d.ideas.map((i) => i.task.id)])).toEqual([
-      ["2026-12-25", ["ayer", "ayer-2"]],
-      [null, ["vieja"]],
+    expect(completedIdeas(projects, "2026-12-26").map((c) => [c.project.name, c.ideas.map((i) => i.id)])).toEqual([
+      ["CVA", ["ayer"]],
+      ["Juntada", ["ayer-2", "vieja"]],
     ]);
   });
 
   it("al otro día pasan a completadas", () => {
     expect(openIdeas(projects[0]!, "2026-12-27").map((t) => t.id)).toEqual(["falta"]);
-    expect(completedIdeas(projects, "2026-12-27")[0]).toMatchObject({ date: "2026-12-26" });
+    expect(completedIdeas(projects, "2026-12-27")[0]?.ideas.map((i) => i.id)).toEqual(["hoy", "ayer"]);
   });
 
   it("arrastrar una idea la pone en el lugar de la otra, con las ya hechas en el medio", () => {

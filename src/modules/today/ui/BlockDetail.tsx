@@ -13,6 +13,7 @@ import { blockStyle } from "./block-style";
 
 interface BlockDetailProps {
   block: PlannedBlock | null;
+  title: string;
   date: string;
   done: boolean;
   skipped: boolean;
@@ -32,10 +33,10 @@ interface BlockDetailProps {
 }
 
 /** Todo lo de un bloque de Hoy, para completarlo ahí mismo: elegir la comida, marcar inglés, anotar el gym o lo que estudiaste. */
-export function BlockDetail({ block, date, done, skipped, current, progress, km, canMark, firstStudyId, onClose, onToggle, onEdit }: BlockDetailProps) {
+export function BlockDetail({ block, title, date, done, skipped, current, progress, km, canMark, firstStudyId, onClose, onToggle, onEdit }: BlockDetailProps) {
   const { tone, link } = block ? blockStyle(block) : { tone: "neutral" as const, link: undefined };
   return (
-    <Sheet open={block !== null} onClose={onClose} title={block?.title ?? ""} focusField={false}>
+    <Sheet open={block !== null} onClose={onClose} title={title} focusField={false}>
       {block && (
         <div className="flex flex-col gap-4">
           <div className="flex flex-wrap items-center gap-2 text-[13px]">

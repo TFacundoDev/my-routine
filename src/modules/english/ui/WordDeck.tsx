@@ -26,7 +26,7 @@ export function WordDeck({ onPlay, onChoose, onAdd, onComplete }: WordDeckProps)
 
   if (!next) {
     return (
-      <section aria-label={t("Word deck")} className="flex min-h-48 flex-col items-center justify-center gap-4 rounded-3xl border-2 border-dashed border-line p-6 text-center">
+      <section aria-label={t("Word deck")} className="flex min-h-48 flex-col items-center justify-center gap-4 rounded-3xl bg-surface p-6 text-center">
         <Icon name="cards" size={32} className="text-muted" />
         <p className="font-display text-xl font-bold">{pending > 0 ? plural(pending, "{count} incomplete word", "{count} incomplete words") : t("Your deck is empty")}</p>
         <Button variant="primary" size="lg" onClick={pending > 0 ? onComplete : onAdd}>

@@ -152,3 +152,25 @@ export function editExercise(exercise: ExerciseDef, patch: Partial<Pick<Exercise
   }
   return next;
 }
+
+/** Por cuáles se puede cambiar un ejercicio, sin el que se hace ahora: el de la rutina y sus parecidos. */
+export function exerciseOptions(exercise: ExerciseDef, current: string): string[] {
+  return [exercise.name, ...exercise.alternatives].filter((name) => name !== current);
+}
+
+/**
+ * Lo que pasa al guardar otro nombre en un ejercicio. Si es uno de sus parecidos queda como reemplazo: el de la rutina
+ * se recuerda para poder volver y cada uno conserva sus propios kilos. Si es otro, se renombra. `current` es el que se
+ * hacía: sin cambiarlo, todo queda como estaba.
+ */
+export function changeExerciseName(exercise: ExerciseDef, name: string, current: string): { exercise: ExerciseDef; replacement: string | null } {
+  if (name !== exercise.name && (name === current || exercise.alternatives.includes(name))) return { exercise, replacement: name };
+  return { exercise: editExercise(exercise, { name }), replacement: null };
+}
+
+/** Qué se entrena ese día, en corto: "Empuje: pecho y tríceps" es "Pecho y tríceps". null si no tiene un nombre propio. */
+export function shortFocus({ focus }: Pick<DayPlan, "focus">): string | null {
+  if (focus === routineName("Workout")) return null;
+  const text = focus.slice(focus.indexOf(":") + 1).trim() || focus;
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}

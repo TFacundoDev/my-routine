@@ -2,13 +2,18 @@
 
 import { useState } from "react";
 import { midSentence, plural, t } from "@/shared/i18n";
-import { HeroInput, Icon, useConfirm } from "@/shared/ui";
+import { cn } from "@/shared/lib/cn";
+import { AddButton, HeroInput, Icon, useConfirm } from "@/shared/ui";
+import { useSetSwap, useSwaps } from "../application/use-workout";
 import { newExercise, type DayPlan, type ExerciseDef } from "../domain/plan";
 import { ExerciseEditSheet } from "./ExerciseEditSheet";
 
 /** Un día de la rutina para editar: su nombre arriba y los ejercicios como lista. Tocar uno abre su ventana. */
-export function DayEditor({ day, onChange }: { day: DayPlan; onChange: (day: DayPlan) => void }) {
+export function DayEditor({ day, inset = false, onChange }: { day: DayPlan; inset?: boolean; onChange: (day: DayPlan) => void }) {
   const confirm = useConfirm();
+  const { data: swaps = {} } = useSwaps();
+  const setSwap = useSetSwap();
+  const nameOf = (exercise: ExerciseDef) => swaps[exercise.key] ?? exercise.name;
   const [focus, setFocus] = useState(day.focus);
   // Si el nombre cambia desde afuera (por ejemplo, al cargar el ejemplo), el campo lo sigue.
   const [saved, setSaved] = useState(day.focus);
@@ -19,14 +24,15 @@ export function DayEditor({ day, onChange }: { day: DayPlan; onChange: (day: Day
   const [editing, setEditing] = useState<ExerciseDef | null>(null);
   const isNew = editing !== null && !day.exercises.some((e) => e.key === editing.key);
 
-  const save = (exercise: ExerciseDef) => {
+  const save = (exercise: ExerciseDef, replacement: string | null) => {
+    if (replacement !== (swaps[exercise.key] ?? null)) setSwap.mutate({ exerciseKey: exercise.key, replacement });
     onChange({ ...day, exercises: isNew ? [...day.exercises, exercise] : day.exercises.map((e) => (e.key === exercise.key ? exercise : e)) });
     setEditing(null);
   };
   const remove = async (exercise: ExerciseDef) => {
     if (
       !(await confirm({
-        title: t("Remove “{name}” from your routine?", { name: exercise.name }),
+        title: t("Remove “{name}” from your routine?", { name: nameOf(exercise) }),
         message: t("What you've already logged won't be deleted."),
         confirmLabel: t("Remove"),
       }))
@@ -37,7 +43,7 @@ export function DayEditor({ day, onChange }: { day: DayPlan; onChange: (day: Day
   };
 
   return (
-    <section aria-label={day.name} className="overflow-hidden rounded-3xl bg-surface">
+    <section aria-label={day.name} className={cn("overflow-hidden rounded-3xl", inset ? "bg-bg" : "bg-surface")}>
       <HeroInput
         label={t("Name for {day}", { day: midSentence(day.name) })}
         tone="gym"
@@ -58,7 +64,7 @@ export function DayEditor({ day, onChange }: { day: DayPlan; onChange: (day: Day
                 {i + 1}
               </span>
               <span className="flex min-w-0 flex-1 flex-col">
-                <span className="text-[15px] font-semibold break-words">{exercise.name}</span>
+                <span className="text-[15px] font-semibold break-words">{nameOf(exercise)}</span>
                 <span className="text-sm text-muted">{describeSets(exercise)}</span>
               </span>
               <Icon name="edit" size={18} className="flex-none text-muted" />
@@ -67,16 +73,11 @@ export function DayEditor({ day, onChange }: { day: DayPlan; onChange: (day: Day
         ))}
       </ol>
       <div className="p-3">
-        <button
-          type="button"
-          onClick={() => setEditing(newExercise())}
-          className="flex min-h-13 w-full cursor-pointer items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-gym text-[15px] font-semibold text-gym transition-transform active:scale-[0.98]"
-        >
-          <Icon name="plus" size={20} strokeWidth={2.5} />
+        <AddButton tone="gym" onClick={() => setEditing(newExercise())}>
           {t("Add exercise")}
-        </button>
+        </AddButton>
       </div>
-      <ExerciseEditSheet exercise={editing} isNew={isNew} onClose={() => setEditing(null)} onSave={save} onRemove={(e) => void remove(e)} />
+      <ExerciseEditSheet exercise={editing} name={editing ? nameOf(editing) : ""} isNew={isNew} onClose={() => setEditing(null)} onSave={save} onRemove={(e) => void remove(e)} />
     </section>
   );
 }

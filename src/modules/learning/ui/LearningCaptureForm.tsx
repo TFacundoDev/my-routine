@@ -6,14 +6,23 @@ import { newId } from "@/shared/lib/id";
 import { whenSaved } from "@/shared/query/when-saved";
 import { Button, ChipGroup, Icon, TextField, useToast } from "@/shared/ui";
 import { useLearning, useLearningActions } from "../application/use-learning";
+import { CategoryPicker, type CategoryChoice } from "./CategoryPicker";
 
 type LearningTarget = "topic" | "concept" | "idea";
+
+interface LearningCaptureFormProps {
+  onBack?: () => void;
+  onDone: () => void;
+  defaultTarget?: LearningTarget;
+  /** La categoría que estabas viendo: un tema nuevo va ahí, salvo que elijas otra. */
+  defaultCategoryId?: string | null;
+}
 
 /**
  * Anotar algo rápido: un tema nuevo, un concepto dentro de un tema o una idea para un proyecto.
  * Lo usan el "+" de Hoy y el de Aprender.
  */
-export function LearningCaptureForm({ onBack, onDone, defaultTarget = "topic" }: { onBack?: () => void; onDone: () => void; defaultTarget?: LearningTarget }) {
+export function LearningCaptureForm({ onBack, onDone, defaultTarget = "topic", defaultCategoryId = null }: LearningCaptureFormProps) {
   const { data } = useLearning();
   const actions = useLearningActions();
   const toast = useToast();
@@ -24,6 +33,7 @@ export function LearningCaptureForm({ onBack, onDone, defaultTarget = "topic" }:
   const projects = data?.projects ?? [];
   const [projectId, setProjectId] = useState("");
   const [projectName, setProjectName] = useState("");
+  const [category, setCategory] = useState<CategoryChoice>({ id: defaultCategoryId });
   const value = text.trim();
   // Sin temas todavía, solo se puede crear uno nuevo.
   const asConcept = target === "concept" && topics.length > 0;
@@ -37,6 +47,12 @@ export function LearningCaptureForm({ onBack, onDone, defaultTarget = "topic" }:
     const id = newId();
     await actions.updateProjectTasks.mutateAsync({ id: project.id, updater: (tasks) => [...tasks, { id, text: value, done: false }] });
     return { project, id };
+  };
+
+  const addTopic = async () => {
+    const name = "name" in category ? category.name.trim() : "";
+    const categoryId = "id" in category ? category.id : name ? (await actions.addCategory.mutateAsync(name)).id : null;
+    return actions.addTopic.mutateAsync({ name: value, categoryId });
   };
 
   return (
@@ -56,7 +72,7 @@ export function LearningCaptureForm({ onBack, onDone, defaultTarget = "topic" }:
             toast.showUndo(t("“{value}” added to {name}", { value, name: chosenTopic.name }), () => actions.deleteItem.mutate(created.id)),
           );
         } else {
-          whenSaved(actions.addTopic.mutateAsync({ name: value }), (created) => toast.showUndo(t("New topic: {value}", { value }), () => actions.deleteTopic.mutate(created.id)));
+          whenSaved(addTopic(), (created) => toast.showUndo(t("New topic: {value}", { value }), () => actions.deleteTopic.mutate(created.id)));
         }
         onDone();
       }}
@@ -116,6 +132,7 @@ export function LearningCaptureForm({ onBack, onDone, defaultTarget = "topic" }:
           </select>
         </label>
       )}
+      {!asIdea && !asConcept && <CategoryPicker categories={data?.categories ?? []} value={category} onChange={setCategory} />}
       <Button type="submit" variant="primary" size="lg" disabled={!valid}>
         {t("Add")}
       </Button>
