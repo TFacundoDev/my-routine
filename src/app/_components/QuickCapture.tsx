@@ -31,7 +31,7 @@ export function QuickCapture() {
         {step === "word" && (
           <div className="flex flex-col gap-3">
             <BackButton onClick={() => setStep("choose")} />
-            <AddWord onDone={close} />
+            <AddWord />
           </div>
         )}
         {step === "learning" && <LearningCaptureForm onBack={() => setStep("choose")} onDone={close} />}

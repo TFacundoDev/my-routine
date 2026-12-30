@@ -99,9 +99,9 @@ test("anotar una palabra desde el botón + la muestra aunque estés mirando otra
   await page.getByRole("button", { name: "Learned 1" }).click();
   await page.getByRole("button", { name: "Add a word" }).last().click();
   await page.getByLabel("English word or phrase").fill("throughput");
+  await page.getByLabel("Meaning (optional)").fill("rendimiento");
   await page.getByRole("button", { name: "Add", exact: true }).click();
-  await page.getByLabel("Meaning", { exact: true }).fill("rendimiento");
-  await page.getByRole("button", { name: "Done", exact: true }).click();
+  await page.keyboard.press("Escape");
   await expect(page.getByRole("button", { name: /^throughput/ })).toBeVisible();
 });
 
@@ -110,23 +110,20 @@ test("se agregan varias palabras seguidas sin salir del campo", async ({ page, s
   await page.goto("/idiomas");
   await page.getByRole("button", { name: "Add a word" }).last().click();
   const field = page.getByLabel("English word or phrase");
-  for (const text of ["hang out", "sick of", "threat"]) {
+  for (const text of ["hang out", "sick of", "oops"]) {
     await page.keyboard.type(text);
+    if (text === "sick of") await page.getByLabel("Meaning (optional)").fill("harto de");
     await page.keyboard.press("Enter");
-    await expect(page.getByRole("region", { name: text })).toBeVisible();
+    await expect(page.getByText(`“${text}” saved`)).toBeVisible();
+    // La ventana sigue abierta, vacía y lista para la próxima.
     await expect(field).toHaveValue("");
     await expect(field).toBeFocused();
+    await expect(page.getByLabel("Meaning (optional)")).toHaveValue("");
   }
-  const added = page.getByRole("list", { name: "Words you just added" });
-  await expect(added.getByRole("listitem")).toHaveCount(3);
-  // Las anteriores quedan en un renglón: se vuelven a abrir para completarlas.
-  await added.getByRole("button", { name: /^sick of/ }).click();
-  await page.getByLabel("Meaning", { exact: true }).fill("harto de");
-  await page.getByRole("button", { name: "Done", exact: true }).click();
-  await expect.poll(async () => (await savedRows(page, "words")).map((w) => [w.word, w.translation]).sort()).toEqual([
+  await page.getByRole("button", { name: "Undo" }).click();
+  await expect.poll(async () => (await savedRows(page, "words")).filter((w) => !w.deletedAt).map((w) => [w.word, w.translation]).sort()).toEqual([
     ["hang out", ""],
     ["sick of", "harto de"],
-    ["threat", ""],
   ]);
 });
 
