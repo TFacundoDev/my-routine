@@ -1,4 +1,4 @@
-import { dragRow, entity, expect, isDesktop, openBlock, savedRows, test, type Seed } from "./fixtures";
+import { dragRow, entity, expect, holdAndDrag, isDesktop, openBlock, savedRows, test, type Seed } from "./fixtures";
 
 function learning(): Seed {
   const backend = entity({ name: "Backend", position: 0 });
@@ -214,4 +214,66 @@ test("los proyectos se renombran y se borran desde Edit projects", async ({ page
   await page.getByRole("button", { name: "Delete My Routine" }).click();
   await page.getByRole("alertdialog").getByRole("button", { name: "Delete" }).click();
   await expect(page.getByText("What are you working on?")).toBeVisible();
+});
+
+test("un tema se lleva a otra categoría, y las categorías se ordenan, manteniendo apretado", async ({ page, start }) => {
+  const [backend, frontend, redes] = ["Backend", "Frontend", "Redes"].map((name, position) => entity({ name, position }));
+  const topic = (name: string, position: number) => entity({ name, notes: "", position, categoryId: backend!.id });
+  await start({ topicCategories: [backend!, frontend!, redes!], topics: [topic("Docker", 0), topic("SQL", 1)] });
+  await page.goto("/aprendizaje/temas");
+  const move = isDesktop(page) ? dragRow : holdAndDrag;
+  const folder = (name: string) => page.getByRole("button", { name: new RegExp(`^${name}`) });
+  await folder("Backend").click();
+  await move(page, folder("Docker"), folder("Frontend"));
+  await expect(page.getByText("“Docker” moved to Frontend")).toBeVisible();
+  // Soltarlo no cuenta como tocarlo: no se abre.
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Backend 1 topic" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Frontend 1 topic" })).toBeVisible();
+
+  await page.getByRole("button", { name: "Undo" }).click();
+  await expect(page.getByRole("button", { name: "Backend 2 topics" })).toBeVisible();
+
+  const order = page.getByRole("list", { name: "Categories" }).getByRole("button", { name: /^(Backend|Frontend|Redes)/ });
+  await move(page, folder("Redes"), folder("Backend"));
+  await expect(order).toHaveText([/Redes/, /Backend/, /Frontend/]);
+  await expect.poll(async () => (await savedRows(page, "topicCategories")).find((c) => c.name === "Redes")?.position).toBe(0);
+  await page.reload();
+  await expect(order).toHaveText([/Redes/, /Backend/, /Frontend/]);
+  await order.nth(0).press("Alt+ArrowDown");
+  await expect(order).toHaveText([/Backend/, /Redes/, /Frontend/]);
+});
+
+test("al agregar un tema se elige su categoría o se crea una", async ({ page, start }) => {
+  await start(learning());
+  await page.goto("/aprendizaje/temas");
+  await page.getByRole("button", { name: /^Backend/ }).click();
+  const add = page.getByRole("button", { name: "Add a topic or concept" });
+  const save = page.getByRole("button", { name: "Add", exact: true });
+  await add.click();
+  await page.getByRole("button", { name: "Topic", exact: true }).click();
+  // Sugiere la que estabas viendo.
+  await expect(page.getByRole("dialog").getByRole("button", { name: "Backend" })).toHaveAttribute("aria-pressed", "true");
+  await page.getByLabel("Topic", { exact: true }).last().fill("SQL");
+  await save.click();
+  await expect(page.getByRole("button", { name: "Backend 2 topics" })).toBeVisible();
+
+  await add.click();
+  await page.getByRole("button", { name: "Topic", exact: true }).click();
+  await page.getByLabel("Topic", { exact: true }).last().fill("React");
+  await page.getByRole("button", { name: "New category" }).click();
+  await page.getByLabel("Category name").fill("Frontend");
+  await save.click();
+  await expect(page.getByRole("button", { name: "Frontend 1 topic" })).toBeVisible();
+});
+
+test("los proyectos se ordenan manteniéndolos apretados", async ({ page, start }) => {
+  await start({ projects: ["CVA", "Juntada", "Mi Rutina"].map((name, position) => entity({ name, position, tasks: [{ id: name, text: `Idea de ${name}`, done: false }] })) });
+  await page.goto("/aprendizaje/proyectos");
+  const projects = page.getByRole("list", { name: "Projects" }).getByRole("button", { name: /idea to do$/ });
+  // Abierto en el celular se cierra al levantarlo, para que entre en la pantalla.
+  await projects.nth(0).click();
+  await (isDesktop(page) ? dragRow : holdAndDrag)(page, projects.nth(2), projects.nth(0));
+  await expect(projects).toHaveText([/Mi Rutina/, /CVA/, /Juntada/]);
+  await expect.poll(async () => (await savedRows(page, "projects")).find((p) => p.name === "Mi Rutina")).toMatchObject({ position: 0, tasks: [{ text: "Idea de Mi Rutina" }] });
 });

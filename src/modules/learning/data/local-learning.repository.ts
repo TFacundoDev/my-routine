@@ -147,6 +147,17 @@ export class LocalLearningRepository implements LearningRepository {
     return this.projects.put(touch(project, {}));
   }
 
+  async saveProjectOrder(projects: Array<Pick<Project, "id" | "position">>): Promise<void> {
+    const db = getDb();
+    // Sobre lo guardado: una idea anotada recién no se pierde al ordenar.
+    await db.transaction("rw", db.projects, async () => {
+      for (const { id, position } of projects) {
+        const project = await this.projects.get(id);
+        if (project) await this.projects.put(touch(project, { position }));
+      }
+    });
+  }
+
   async updateProjectTasks(id: string, updater: (tasks: ProjectTask[]) => ProjectTask[]): Promise<Project | null> {
     const db = getDb();
     // En una transacción: leer y escribir juntos, para que dos cambios seguidos se apliquen uno después del otro.

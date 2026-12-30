@@ -170,6 +170,19 @@ export function useLearningActions() {
     deleteInbox: useMutation({ mutationFn: (id: string) => repo().deleteInbox(id), ...opts }),
     addProject: useMutation({ mutationFn: (name: string) => repo().addProject(name), ...opts }),
     saveProject: useMutation({ mutationFn: (project: Project) => repo().saveProject(project), ...opts }),
+    saveProjectOrder: useMutation({
+      mutationFn: (projects: Array<Pick<Project, "id" | "position">>) => repo().saveProjectOrder(projects),
+      onMutate: (changed) =>
+        client.setQueryData<LearningSnapshot>(learningKeys.all, (old) =>
+          old
+            ? {
+                ...old,
+                projects: old.projects.map((p) => ({ ...p, position: changed.find((c) => c.id === p.id)?.position ?? p.position })).sort((a, b) => a.position - b.position),
+              }
+            : old,
+        ),
+      ...opts,
+    }),
     updateProjectTasks: useMutation({
       mutationFn: ({ id, updater }: { id: string; updater: (tasks: ProjectTask[]) => ProjectTask[] }) => repo().updateProjectTasks(id, updater),
       // Se ve al instante; se guarda sobre la versión más reciente.

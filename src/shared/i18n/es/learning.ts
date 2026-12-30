@@ -83,6 +83,7 @@ export const learning = {
 
   Categories: "Categorías",
   "No category": "Sin categoría",
+  "“{topic}” moved to {name}": "“{topic}” pasó a {name}",
   "New category": "Categoría nueva",
   "Category name": "Nombre de la categoría",
   "Category options": "Opciones de la categoría",

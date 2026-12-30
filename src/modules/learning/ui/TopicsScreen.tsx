@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useIsDesktop } from "@/shared/hooks/use-media-query";
 import { t } from "@/shared/i18n";
 import { matches } from "@/shared/lib/text";
 import { Button, Fab, Icon, Sheet } from "@/shared/ui";
@@ -22,6 +23,8 @@ export function TopicsScreen() {
   const [editing, setEditing] = useState(false);
   const [topicId, setTopicId] = useState<string | null>(null);
   const [query, setQuery] = useState("");
+  const [category, setCategory] = useState<string | null>(null);
+  const isDesktop = useIsDesktop();
 
   if (!data) return <p className="pt-10 text-sm text-muted">{t("Loading…")}</p>;
   const { topics, items, inbox, categories } = data;
@@ -33,6 +36,8 @@ export function TopicsScreen() {
       return { topic, items: matches(topic.name, q) ? own : own.filter((i) => matches(i.title, q)) };
     })
     .filter((g) => g.items.length > 0 || matches(g.topic.name, q));
+  // En la compu, sin elegir ninguna se ve la primera.
+  const viewing = categories.find((c) => c.id === category) ?? (isDesktop && category === null ? categories[0] : undefined);
   const empty = topics.length === 0 && categories.length === 0;
 
   return (
@@ -86,7 +91,7 @@ export function TopicsScreen() {
           <TopicsFolder topics={topics} items={items} categories={categories} />
         </div>
       ) : !q ? (
-        <TopicsMap topics={topics} items={items} categories={categories} onOpen={(topic) => setTopicId(topic.id)} />
+        <TopicsMap topics={topics} items={items} categories={categories} open={category} onOpenCategory={setCategory} onOpen={(topic) => setTopicId(topic.id)} />
       ) : found.length === 0 ? (
         <p className="px-1 py-3 text-sm text-muted">{t("Nothing matches “{text}”.", { text: q })}</p>
       ) : (
@@ -110,7 +115,7 @@ export function TopicsScreen() {
 
       {!editing && <Fab tone="learn" label={t("Add a topic or concept")} onClick={() => setCapture(true)} />}
       <Sheet open={capture} onClose={() => setCapture(false)} title={t("Add something to learn")}>
-        {capture && <LearningCaptureForm defaultTarget={topics.length > 0 ? "concept" : "topic"} onDone={() => setCapture(false)} />}
+        {capture && <LearningCaptureForm defaultTarget={topics.length > 0 ? "concept" : "topic"} defaultCategoryId={viewing?.id ?? null} onDone={() => setCapture(false)} />}
       </Sheet>
       <TopicSheet topic={topics.find((t) => t.id === topicId) ?? null} items={items} onClose={() => setTopicId(null)} />
     </div>

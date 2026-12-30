@@ -46,6 +46,8 @@ export interface LearningRepository {
   deleteInbox(id: string): Promise<void>;
   addProject(name: string): Promise<Project>;
   saveProject(project: Project): Promise<Project>;
+  /** Cambia el orden de varios proyectos juntos, sin tocar sus ideas. */
+  saveProjectOrder(projects: Array<Pick<Project, "id" | "position">>): Promise<void>;
   /** Cambia las ideas de un proyecto sobre su versión guardada (así dos cambios seguidos no se pisan). */
   updateProjectTasks(id: string, updater: (tasks: ProjectTask[]) => ProjectTask[]): Promise<Project | null>;
   deleteProject(id: string): Promise<void>;

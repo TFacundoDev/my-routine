@@ -5,7 +5,7 @@ import { useToday } from "@/shared/hooks/use-today";
 import { plural, t } from "@/shared/i18n";
 import { Button, Icon, Sheet, TextField, type IconName } from "@/shared/ui";
 import { useLearningActions } from "../application/use-learning";
-import { completedIdeas, type Project } from "../domain/learning";
+import { completedIdeas, reorder, type Project } from "../domain/learning";
 import { CompletedIdeas } from "./CompletedIdeas";
 import { IdeaBar } from "./ConceptBar";
 import { ProjectIdeas } from "./ProjectIdeas";
@@ -58,6 +58,7 @@ export function ProjectsPanel({ projects, adding, onAdding }: ProjectsPanelProps
           label={t("Projects")}
           open={open}
           onOpen={setOpen}
+          onMove={(from, to) => actions.saveProjectOrder.mutate(reorder(projects, from, to))}
           items={projects.map(projectItem)}
           footer={
             <div className="flex flex-wrap items-center justify-between">
