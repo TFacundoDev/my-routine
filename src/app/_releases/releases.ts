@@ -31,6 +31,7 @@ export const RELEASES: readonly [Release, ...Release[]] = [
     version: "1.6.0",
     date: "2026-12-30",
     changes: [
+      { kind: "new", en: "Each account has a rank: Basic, Plus or Admin.", es: "Cada cuenta tiene un rango: Básico, Plus o Admin." },
       { kind: "better", en: "Add words one after another, without opening the window again.", es: "Agregá palabras una atrás de otra, sin volver a abrir la ventana." },
       { kind: "better", en: "In Today, Progress and Settings are under the three dots.", es: "En Hoy, Progreso y Ajustes están en los tres puntitos." },
     ],

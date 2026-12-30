@@ -1,13 +1,14 @@
 import { z } from "zod";
+import { getRank, includesAi } from "@/shared/access";
 import { getApiClient } from "@/shared/api";
 import { meaningSchema, sentenceSchema, type Meaning, type Sentence } from "../domain/dictionary";
 
 const meaningsSchema = z.object({ meanings: z.array(meaningSchema) });
 const sentencesSchema = z.object({ sentences: z.array(sentenceSchema) });
 
-/** Hay cuenta, así que se le puede preguntar a la API. */
+/** Hay cuenta y su rango incluye lo que usa IA. */
 export function isDictionaryAvailable(): boolean {
-  return getApiClient() !== null;
+  return getApiClient() !== null && includesAi(getRank());
 }
 
 async function ask<T>(path: string, params: Record<string, string>, schema: z.ZodType<T>): Promise<T> {

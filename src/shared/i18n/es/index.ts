@@ -1,4 +1,5 @@
 import { account } from "./account";
+import { admin } from "./admin";
 import { common } from "./common";
 import { english } from "./english";
 import { food } from "./food";
@@ -10,4 +11,4 @@ import { today } from "./today";
 import { welcome } from "./welcome";
 
 /** El español de toda la app: la clave es el texto en inglés. Un archivo por sección. */
-export const es = { ...common, ...account, ...today, ...gym, ...food, ...english, ...learning, ...progress, ...settings, ...welcome } as const;
+export const es = { ...common, ...account, ...today, ...gym, ...food, ...english, ...learning, ...progress, ...settings, ...welcome, ...admin } as const;

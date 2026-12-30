@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { SyncBadge } from "@/modules/account";
+import { MyRankBadge, SyncBadge } from "@/modules/account";
 import { t } from "@/shared/i18n";
 import { usePathname } from "next/navigation";
 import { cn } from "@/shared/lib/cn";
@@ -34,7 +34,10 @@ export function SideNav() {
           );
         })}
       </ul>
-      <SyncBadge className="mt-auto px-3 pb-2" />
+      <div className="mt-auto flex min-h-7 items-center justify-between gap-2 pl-3">
+        <SyncBadge />
+        <MyRankBadge />
+      </div>
     </nav>
   );
 }
