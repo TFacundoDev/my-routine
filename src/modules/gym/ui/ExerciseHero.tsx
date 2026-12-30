@@ -5,9 +5,9 @@ import type { useCountdown } from "@/shared/hooks/use-countdown";
 import { t } from "@/shared/i18n";
 import { cn } from "@/shared/lib/cn";
 import { Icon, Stepper, type IconName } from "@/shared/ui";
-import type { ExerciseDef } from "../domain/plan";
+import { exerciseOptions, type ExerciseDef } from "../domain/plan";
 import { formatKg, lastSessionKg, suggestWeight, type SetLog } from "../domain/workout";
-import { ExerciseSwap, ExerciseTips } from "./ExerciseSheets";
+import { ExerciseTips, OtherOptions } from "./ExerciseSheets";
 
 type SetPatch = { kg?: number | null; reps?: number | null; done?: boolean };
 
@@ -15,17 +15,15 @@ interface ExerciseHeroProps {
   exercise: ExerciseDef;
   /** Nombre del que se hace: el original o su reemplazo. */
   name: string;
-  replaced: boolean;
   sets: SetLog[];
   lastSession: SetLog[];
   rest: ReturnType<typeof useCountdown>;
   onSaveSet: (setIndex: number, patch: SetPatch) => void;
-  onSwap: (replacement: string | null) => void;
 }
 
 /** El ejercicio que toca: sus series como círculos, kilos y repeticiones con − y +, y un solo botón para anotar. */
-export function ExerciseHero({ exercise, name, replaced, sets, lastSession, rest, onSaveSet, onSwap }: ExerciseHeroProps) {
-  const [panel, setPanel] = useState<"tips" | "swap" | null>(null);
+export function ExerciseHero({ exercise, name, sets, lastSession, rest, onSaveSet }: ExerciseHeroProps) {
+  const [panel, setPanel] = useState<"tips" | "options" | null>(null);
   // Serie elegida a mano (para corregirla); null = la primera que falta.
   const [picked, setPicked] = useState<number | null>(null);
   const logOf = (index: number) => sets.find((s) => s.setIndex === index);
@@ -35,7 +33,7 @@ export function ExerciseHero({ exercise, name, replaced, sets, lastSession, rest
   const last = lastSessionKg(lastSession);
   // Arranca con lo anotado, si no con lo de la serie anterior y si no con lo sugerido.
   const previousKg = sets.filter((s) => s.done && s.kg !== null && s.setIndex < current).at(-1)?.kg;
-  const options = replaced ? [exercise.name, ...exercise.alternatives.filter((a) => a !== name)] : exercise.alternatives;
+  const options = exerciseOptions(exercise, name);
 
   const startKg = previousKg ?? suggestion?.kg ?? null;
 
@@ -50,7 +48,7 @@ export function ExerciseHero({ exercise, name, replaced, sets, lastSession, rest
           <div className="flex flex-none gap-2">
             <RoundButton icon="tip" label={t("How to do it")} onClick={() => setPanel("tips")} />
             {/* Un ejercicio agregado o renombrado a mano no tiene alternativas sugeridas. */}
-            {options.length > 0 && <RoundButton icon="swap" label={t("Change exercise")} onClick={() => setPanel("swap")} />}
+            {options.length > 0 && <RoundButton icon="eye" label={t("See other options")} onClick={() => setPanel("options")} />}
           </div>
         </div>
       </div>
@@ -112,17 +110,7 @@ export function ExerciseHero({ exercise, name, replaced, sets, lastSession, rest
       )}
 
       <ExerciseTips open={panel === "tips"} name={name} onClose={() => setPanel(null)} />
-      <ExerciseSwap
-        open={panel === "swap"}
-        current={name}
-        original={exercise.name}
-        options={options}
-        onClose={() => setPanel(null)}
-        onPick={(option) => {
-          onSwap(option === exercise.name ? null : option);
-          setPanel(null);
-        }}
-      />
+      <OtherOptions open={panel === "options"} name={name} options={options} onClose={() => setPanel(null)} />
     </section>
   );
 }

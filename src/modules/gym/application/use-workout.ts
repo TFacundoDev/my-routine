@@ -4,7 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createEntity, touch } from "@/shared/domain/entity";
 import { addDays, isWeekend, weekdayIndex } from "@/shared/lib/dates";
 import { getRoutineRepository, getWorkoutRepository } from "../data";
-import { planForWeekday, type DayPlan, type ExerciseDef } from "../domain/plan";
+import { planForWeekday, shortFocus, type DayPlan, type ExerciseDef } from "../domain/plan";
 import { isExerciseComplete, type SetLog } from "../domain/workout";
 import { strengthSeries, type StrengthSeries } from "../domain/strength";
 
@@ -113,15 +113,15 @@ export function resolvePlanForDate(date: string, sets: SetLog[], days: DayPlan[]
   return planForWeekday(weekdayIndex(date), days) ?? null;
 }
 
-/** Avance del entrenamiento del día, para mostrar en Hoy. */
-export function useWorkoutProgress(date: string): { done: number; total: number } | null {
+/** Avance del entrenamiento del día y qué se entrena, para mostrar en Hoy. */
+export function useWorkoutProgress(date: string): { done: number; total: number; focus: string | null } | null {
   const { data: sets } = useDaySets(date);
   const days = useRoutine();
   if (!sets || !days) return null;
   const plan = resolvePlanForDate(date, sets, days);
   if (!plan) return null;
   const done = plan.exercises.filter((e) => isExerciseComplete(e, sets)).length;
-  return { done, total: plan.exercises.length };
+  return { done, total: plan.exercises.length, focus: shortFocus(plan) };
 }
 
 export interface WorkoutSummary {

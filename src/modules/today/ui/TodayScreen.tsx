@@ -6,7 +6,7 @@ import { useNow } from "@/shared/hooks/use-now";
 import { t } from "@/shared/i18n";
 import { cn } from "@/shared/lib/cn";
 import { formatClock, formatDayShort, minutesOfDay, timeToMinutes, todayKey } from "@/shared/lib/dates";
-import { Confetti, Icon, PageHeader, useConfirm, useToast, type IconName } from "@/shared/ui";
+import { AddButton, Confetti, Icon, PageHeader, useConfirm, useToast, type IconName } from "@/shared/ui";
 import { useUpdateDay } from "../application/use-day";
 import { useDayPlan } from "../application/use-day-plan";
 import { formatKm, type PlannedBlock } from "../domain/day";
@@ -132,6 +132,7 @@ export function TodayScreen() {
                 <BlockRow
                   key={block.id}
                   block={block}
+                  title={plan.titleOf(block)}
                   done={plan.isDone(block)}
                   skipped={plan.isSkipped(block)}
                   current={current}
@@ -144,14 +145,9 @@ export function TodayScreen() {
               );
             })}
 
-          <button
-            type="button"
-            onClick={() => setOpen({ panel: "extra", blockId: null })}
-            className="flex min-h-13 cursor-pointer items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-line text-[15px] font-semibold text-muted"
-          >
-            <Icon name="plus" size={18} />
+          <AddButton tone="neutral" onClick={() => setOpen({ panel: "extra", blockId: null })}>
             {t("Add something to today")}
-          </button>
+          </AddButton>
 
           {complete && (
             <section aria-live="polite" className="mt-1 flex animate-[bounce-in_420ms_ease-out] items-center gap-3 rounded-3xl bg-ok p-5 text-white">
@@ -169,6 +165,7 @@ export function TodayScreen() {
       )}
       <BlockDetail
         block={detail}
+        title={detail ? plan.titleOf(detail) : ""}
         date={date}
         done={detail ? plan.isDone(detail) : false}
         skipped={detail ? plan.isSkipped(detail) : false}
