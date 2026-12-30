@@ -36,6 +36,7 @@ export const RELEASES: readonly [Release, ...Release[]] = [
       { kind: "new", en: "See other options for an exercise without changing it.", es: "Mirá otras opciones de un ejercicio sin cambiarlo." },
       { kind: "new", en: "Press and hold a topic to move it to another category.", es: "Mantené apretado un tema para llevarlo a otra categoría." },
       { kind: "new", en: "Press and hold to sort your categories and projects.", es: "Mantené apretado para ordenar tus categorías y proyectos." },
+      { kind: "new", en: "The app has a new logo.", es: "La app tiene un logo nuevo." },
       { kind: "better", en: "Choose the category when you add a topic.", es: "Elegí la categoría al agregar un tema." },
       { kind: "better", en: "Today tells you what you train: back & biceps, legs…", es: "Hoy te dice qué entrenás: espalda y bíceps, piernas…" },
       { kind: "better", en: "Completed ideas are tucked away, grouped by project.", es: "Las ideas completadas están más escondidas, por proyecto." },
