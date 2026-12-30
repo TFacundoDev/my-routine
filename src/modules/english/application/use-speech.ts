@@ -43,7 +43,9 @@ function stop() {
   turn++;
   current = null;
   stopAudio();
-  synth()?.cancel();
+  // Cancelar sin nada sonando hace que algunos navegadores se coman el comienzo de lo próximo.
+  const engine = synth();
+  if (engine?.speaking || engine?.pending) engine.cancel();
   setPlaying(null);
 }
 
@@ -82,7 +84,7 @@ async function speakWithAi(id: string, text: string, slow: boolean, onProblem: (
   const mine = turn;
   try {
     const audio = await Promise.race([fetchAiSpeech(text), new Promise<never>((_, reject) => setTimeout(() => reject(new Error("Too slow")), AI_WAIT_MS))]);
-    if (turn === mine) await playAudio(audio, slow ? SLOW : 1, stop);
+    if (turn === mine) await playAudio(audio, slow ? SLOW : 1, stop, () => turn === mine);
   } catch {
     if (turn === mine) speak(id, text, slow, onProblem);
   }

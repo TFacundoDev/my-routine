@@ -1,3 +1,5 @@
+import { withLeadIn } from "../domain/wav";
+
 /** Un WAV vacío. */
 const SILENCE = "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA=";
 
@@ -13,9 +15,10 @@ export function preparePlayer(): void {
   player.play().catch(() => undefined);
 }
 
-export async function playAudio(audio: Blob, rate: number, onEnd: () => void): Promise<void> {
-  if (!player) return;
-  const url = URL.createObjectURL(audio);
+export async function playAudio(audio: Blob, rate: number, onEnd: () => void, isWanted: () => boolean): Promise<void> {
+  const url = URL.createObjectURL(new Blob([withLeadIn(await audio.arrayBuffer())], { type: "audio/wav" }));
+  // Mientras se preparaba pudieron cortarlo o tocar otra cosa.
+  if (!player || !isWanted()) return URL.revokeObjectURL(url);
   player.onended = onEnd;
   player.src = url;
   // Después de src, que la vuelve a 1. El navegador mantiene el tono: más lento no suena más grave.
