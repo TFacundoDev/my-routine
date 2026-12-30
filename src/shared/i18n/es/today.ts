@@ -71,4 +71,5 @@ export const today = {
   "You haven't saved a backup of your data yet.": "Todavía no guardaste una copia de tus datos.",
   "Your last backup was {count} days ago.": "Tu última copia fue hace {count} días.",
   "Save a backup": "Guardar una copia",
+  "Progress and settings": "Progreso y ajustes",
 } as const;
