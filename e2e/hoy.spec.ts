@@ -216,3 +216,15 @@ test("las próximas fechas se ven en Hoy, de la más cercana a la más lejana", 
   await dates.getByRole("link", { name: "Edit dates" }).click();
   await expect(page.getByRole("list", { name: "Upcoming dates" }).getByRole("button", { name: /Entrega/ })).toBeVisible();
 });
+
+test("en la lista el gym va solo con su nombre, y al abrirlo dice qué se entrena", async ({ page, start }) => {
+  await start({ routines: [] });
+  await page.goto("/gym");
+  await page.getByRole("button", { name: "Use an example" }).click();
+  await expect(page.getByRole("button", { name: "Edit exercises" })).toBeVisible();
+  await page.goto("/hoy");
+  await expect(page.getByText("Entrenar", { exact: true })).toBeVisible();
+  await expect(page.getByText(/Entrenar:/)).toHaveCount(0);
+  await page.getByText("Entrenar", { exact: true }).click();
+  await expect(page.getByRole("dialog", { name: "Entrenar: Chest, shoulders & triceps" })).toBeVisible();
+});

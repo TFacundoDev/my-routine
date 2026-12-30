@@ -35,8 +35,8 @@ export interface DayPlan {
   /** Se marca solo al completar lo de adentro: comidas, aprendizaje, e inglés o gym mientras les falte algo. */
   completesItself: (block: PlannedBlock) => boolean;
   progressFor: (kind: BlockKind) => BlockProgress | null;
-  /** El nombre del bloque; en el de gym, también qué se entrena ("Gym: Espalda y bíceps"). */
-  titleOf: (block: PlannedBlock) => string;
+  /** El título al abrir un bloque; en el de gym dice también qué se entrena ("Gym: Espalda y bíceps"). En la lista va solo el nombre. */
+  detailTitle: (block: PlannedBlock) => string;
 }
 
 /** El plan de hoy ya resuelto: qué bloques hay, cuáles están hechos y cuánto falta. undefined mientras carga. */
@@ -103,6 +103,6 @@ export function useDayPlan(now: Date): DayPlan | undefined {
       return progress !== null && progress.max > 0 && !progress.complete;
     },
     progressFor,
-    titleOf: (block) => (block.kind === "gym" && workout?.focus ? `${block.title}: ${workout.focus}` : block.title),
+    detailTitle: (block) => (block.kind === "gym" && workout?.focus ? `${block.title}: ${workout.focus}` : block.title),
   };
 }

@@ -132,7 +132,6 @@ export function TodayScreen() {
                 <BlockRow
                   key={block.id}
                   block={block}
-                  title={plan.titleOf(block)}
                   done={plan.isDone(block)}
                   skipped={plan.isSkipped(block)}
                   current={current}
@@ -165,7 +164,7 @@ export function TodayScreen() {
       )}
       <BlockDetail
         block={detail}
-        title={detail ? plan.titleOf(detail) : ""}
+        title={detail ? plan.detailTitle(detail) : ""}
         date={date}
         done={detail ? plan.isDone(detail) : false}
         skipped={detail ? plan.isSkipped(detail) : false}
