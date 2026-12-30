@@ -101,7 +101,30 @@ test("anotar una palabra desde el botón + la muestra aunque estés mirando otra
   await page.getByLabel("English word or phrase").fill("throughput");
   await page.getByLabel("Meaning (optional)").fill("rendimiento");
   await page.getByRole("button", { name: "Add", exact: true }).click();
+  await page.keyboard.press("Escape");
   await expect(page.getByRole("button", { name: /^throughput/ })).toBeVisible();
+});
+
+test("se agregan varias palabras seguidas sin salir del campo", async ({ page, start }) => {
+  await start();
+  await page.goto("/idiomas");
+  await page.getByRole("button", { name: "Add a word" }).last().click();
+  const field = page.getByLabel("English word or phrase");
+  for (const text of ["hang out", "sick of", "oops"]) {
+    await page.keyboard.type(text);
+    if (text === "sick of") await page.getByLabel("Meaning (optional)").fill("harto de");
+    await page.keyboard.press("Enter");
+    await expect(page.getByText(`“${text}” saved`)).toBeVisible();
+    // La ventana sigue abierta, vacía y lista para la próxima.
+    await expect(field).toHaveValue("");
+    await expect(field).toBeFocused();
+    await expect(page.getByLabel("Meaning (optional)")).toHaveValue("");
+  }
+  await page.getByRole("button", { name: "Undo" }).click();
+  await expect.poll(async () => (await savedRows(page, "words")).filter((w) => !w.deletedAt).map((w) => [w.word, w.translation]).sort()).toEqual([
+    ["hang out", ""],
+    ["sick of", "harto de"],
+  ]);
 });
 
 test("con el teclado abierto, la ventana queda arriba de él", async ({ page, start }) => {

@@ -2,12 +2,15 @@
 
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
+import { useRank } from "@/shared/access";
 import { env } from "@/shared/config/env";
 import { LOCALE, t } from "@/shared/i18n";
 import { Button, useConfirm, useToast } from "@/shared/ui";
 import { useSyncStatus } from "@/shared/sync";
 import { countPending, signOut, syncNow } from "../application/sync-session";
 import { useSession } from "../application/use-session";
+import { RankBadge } from "./RankBadge";
+import { RANK_LOOK } from "./rank-look";
 import { SyncBadge } from "./SyncBadge";
 
 const formatTime = (iso: string) => new Date(iso).toLocaleString(LOCALE, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit", hour12: false });
@@ -21,6 +24,7 @@ export function AccountSection() {
 function Account() {
   const session = useSession();
   const status = useSyncStatus();
+  const rank = useRank();
   const confirm = useConfirm();
   const toast = useToast();
   const queryClient = useQueryClient();
@@ -45,6 +49,15 @@ function Account() {
           {status.lastSyncedAt && <span className="text-[13px] text-muted">{t("Last synced: {time}", { time: formatTime(status.lastSyncedAt) })}</span>}
         </div>
       </div>
+      {rank && (
+        <div className="flex items-center justify-between gap-4 rounded-3xl bg-surface p-5">
+          <span className="flex min-w-0 flex-col gap-0.5">
+            <span className="text-base font-semibold">{t("Your rank")}</span>
+            <span className="text-sm text-muted">{RANK_LOOK[rank].includes}</span>
+          </span>
+          <RankBadge rank={rank} />
+        </div>
+      )}
       {status.error && <p className="rounded-2xl bg-warn-soft p-3.5 text-sm text-warn-ink">{status.error}</p>}
       <div className="grid grid-cols-2 gap-2">
         <Button

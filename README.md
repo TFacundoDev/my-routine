@@ -34,14 +34,14 @@ Módulos por funcionalidad, con capas adentro de cada módulo:
 src/
   app/                   Rutas y composición. Sin lógica de negocio.
   modules/
-    today/ gym/ nutrition/ english/ learning/ progress/ settings/
+    today/ gym/ nutrition/ english/ learning/ progress/ settings/ account/ admin/
       domain/            Tipos, esquemas y reglas puras (sin React ni almacenamiento).
       data/              Interfaz del repositorio + implementación local.
       application/       Hooks con TanStack Query.
       ui/                Componentes.
       index.ts           API pública: lo único que otros módulos pueden importar.
   shared/
-    ui/  lib/  hooks/  domain/  infrastructure/  config/  query/
+    ui/  lib/  hooks/  domain/  infrastructure/  config/  query/  access/
 ```
 
 Reglas (las verifica ESLint):

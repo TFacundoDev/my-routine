@@ -1,83 +1,91 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { t } from "@/shared/i18n";
 import { whenSaved } from "@/shared/query/when-saved";
-import { Button, TextField, useToast } from "@/shared/ui";
+import { Button, Icon, TextField } from "@/shared/ui";
 import { isDictionaryAvailable } from "../application/use-dictionary";
 import { useWordMutations } from "../application/use-english";
-import { isSentence } from "../domain/dictionary";
 import type { Word } from "../domain/english";
 import { MeaningPicker } from "./MeaningPicker";
-import { SentenceField } from "./SentenceField";
-import { SpeakButton } from "./SpeakButton";
 
 /**
- * Anotar una palabra, con su significado si ya lo sabés. Se guarda en el momento, haya internet o no;
- * si no pusiste el significado, después se elige de los del diccionario. Lo usan el "+" de English y el de Hoy.
+ * Anotar palabras, una atrás de la otra: al agregar una, la ventana queda abierta y lista para la próxima. Se guardan en
+ * el momento, haya internet o no. El significado es opcional: se escribe o se busca, y si no, se completa después.
+ * Lo usan el "+" de English y el de Hoy.
  */
-export function AddWord({ onDone, onAdded }: { onDone: () => void; onAdded?: (word: Word) => void }) {
+export function AddWord({ onAdded }: { onAdded?: (word: Word) => void }) {
   const { add, remove } = useWordMutations();
-  const toast = useToast();
+  const field = useRef<HTMLInputElement>(null);
   const [text, setText] = useState("");
   const [translation, setTranslation] = useState("");
-  const [added, setAdded] = useState<Word | null>(null);
+  /** La palabra de la que se están viendo los significados. */
+  const [lookingUp, setLookingUp] = useState<string | null>(null);
+  const [last, setLast] = useState<Word | null>(null);
   const word = text.trim();
-  if (added) return <CompleteWord word={added} onDone={onDone} />;
+
   return (
     <form
       className="flex flex-col gap-3"
       onSubmit={(e) => {
         e.preventDefault();
-        if (!word || add.isPending) return;
-        const complete = !translation.trim() && isDictionaryAvailable();
+        // Antes de guardar: así el teclado del celular no se cierra entre una y otra.
+        field.current?.focus();
+        if (!word) return;
+        setText("");
+        setTranslation("");
+        setLookingUp(null);
         whenSaved(add.mutateAsync({ word, translation }), (created) => {
-          if (complete) setAdded(created);
-          else toast.showUndo(t("“{word}” saved", { word: created.word }), () => remove.mutate(created.id));
+          setLast(created);
           onAdded?.(created);
         });
-        if (!complete) onDone();
       }}
     >
-      <TextField label={t("English word or phrase")} placeholder={t("e.g. bottleneck")} autoCapitalize="none" autoFocus value={text} onChange={(e) => setText(e.target.value)} />
-      <TextField label={t("Meaning (optional)")} placeholder={t("In Spanish")} value={translation} onChange={(e) => setTranslation(e.target.value)} />
+      <label className="flex flex-col gap-1 text-[13px] font-medium text-muted">
+        {t("English word or phrase")}
+        <input
+          ref={field}
+          placeholder={t("e.g. bottleneck")}
+          autoCapitalize="none"
+          autoFocus
+          value={text}
+          onChange={(e) => {
+            setText(e.target.value);
+            // Los significados a la vista son de la palabra de antes.
+            setLookingUp(null);
+          }}
+          className="h-12 w-full rounded-xl border border-line bg-surface px-3 text-base text-ink placeholder:text-muted"
+        />
+      </label>
+      <div className="flex flex-col gap-1">
+        <TextField label={t("Meaning (optional)")} placeholder={t("In Spanish")} value={translation} onChange={(e) => setTranslation(e.target.value)} />
+        {isDictionaryAvailable() && word && lookingUp !== word && (
+          <button type="button" onClick={() => setLookingUp(word)} className="flex min-h-10 cursor-pointer items-center gap-1.5 self-start text-sm font-semibold text-accent">
+            <Icon name="search" size={16} />
+            {t("Look up the meaning")}
+          </button>
+        )}
+      </div>
+      {lookingUp === word && word && <MeaningPicker word={word} translation={translation} onChange={setTranslation} />}
       <Button type="submit" variant="primary" size="lg" disabled={!word}>
         {t("Add")}
       </Button>
-    </form>
-  );
-}
-
-/** Segundo paso, con la palabra ya guardada: elegir qué significa y, si querés, una oración. Cada cambio se guarda solo. */
-function CompleteWord({ word: added, onDone }: { word: Word; onDone: () => void }) {
-  const { save } = useWordMutations();
-  const [word, setWord] = useState(added);
-  const change = (next: Word) => {
-    setWord(next);
-    save.mutate(next);
-  };
-  return (
-    <div className="flex flex-col gap-4">
-      <div className="flex items-center justify-between gap-3 rounded-3xl bg-accent py-4 pr-4 pl-5 text-bg">
-        <p className="min-w-0 font-display text-[28px] leading-tight font-bold break-words">{word.word}</p>
-        <SpeakButton text={word.word} className="bg-current/15" />
-      </div>
-      <div className="flex flex-col gap-1.5">
-        <h3 className="text-[15px] font-bold">{t("What does it mean here?")}</h3>
-        <MeaningPicker word={word.word} translation={word.translation} onChange={(translation) => change({ ...word, translation })} />
-      </div>
-      {word.translation && !isSentence(word.word) && (
-        <SentenceField
-          word={word.word}
-          translation={word.translation}
-          value={word.sentence}
-          onChange={(sentence) => change({ ...word, sentence })}
-          className="w-full resize-none rounded-xl border-2 border-line bg-surface px-3.5 py-3 text-base text-ink placeholder:text-muted focus:border-accent focus:outline-none"
-        />
+      {last && (
+        <p role="status" className="flex min-h-10 items-center gap-2 text-sm text-muted">
+          <Icon name="check" size={16} strokeWidth={3} className="flex-none text-ok" />
+          <span className="min-w-0 flex-1 truncate">{t("“{word}” saved", { word: last.word })}</span>
+          <button
+            type="button"
+            onClick={() => {
+              remove.mutate(last.id);
+              setLast(null);
+            }}
+            className="min-h-10 flex-none cursor-pointer px-1 font-semibold text-accent"
+          >
+            {t("Undo")}
+          </button>
+        </p>
       )}
-      <Button variant="primary" size="lg" onClick={onDone}>
-        {word.translation ? t("Done") : t("Later")}
-      </Button>
-    </div>
+    </form>
   );
 }

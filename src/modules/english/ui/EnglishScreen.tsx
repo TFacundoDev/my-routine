@@ -40,7 +40,7 @@ export function EnglishScreen() {
       <Fab tone="accent" label={t("Add a word")} onClick={() => setSheet("add")} />
       <Sheet open={sheet === "add"} onClose={close} title={t("New word")}>
         {/* La lista pasa a mostrar la recién anotada, aunque estuvieras mirando otras. */}
-        <AddWord onDone={close} onAdded={(word) => setFilter(wordStatus(word))} />
+        <AddWord onAdded={(word) => setFilter(wordStatus(word))} />
       </Sheet>
       <Sheet open={sheet === "choose"} onClose={close} title={t("Choose words")} focusField={false}>
         <ChooseWords

@@ -6,7 +6,7 @@ import { useNow } from "@/shared/hooks/use-now";
 import { t } from "@/shared/i18n";
 import { cn } from "@/shared/lib/cn";
 import { formatClock, formatDayShort, minutesOfDay, timeToMinutes, todayKey } from "@/shared/lib/dates";
-import { AddButton, Confetti, Icon, PageHeader, useConfirm, useToast, type IconName } from "@/shared/ui";
+import { AddButton, Confetti, Icon, PageHeader, useConfirm, useToast } from "@/shared/ui";
 import { useUpdateDay } from "../application/use-day";
 import { useDayPlan } from "../application/use-day-plan";
 import { formatKm, type PlannedBlock } from "../domain/day";
@@ -18,6 +18,7 @@ import { BlockOptionsSheet } from "./BlockOptionsSheet";
 import { BlockRow } from "./BlockRow";
 import { DayOverview } from "./DayOverview";
 import { ExtraBlockSheet } from "./ExtraBlockSheet";
+import { MoreMenu } from "./MoreMenu";
 import { RunSheet } from "./RunSheet";
 
 /** Qué ventana está abierta y sobre qué bloque (hay una sola a la vez). */
@@ -101,8 +102,7 @@ export function TodayScreen() {
               {complete && <Icon name="check" size={20} strokeWidth={3} />}
               {plan.done}/{plan.total}
             </span>
-            <HeaderButton href="/progreso" icon="progress" label={t("Progress")} />
-            <HeaderButton href="/ajustes" icon="settings" label={t("Settings")} />
+            <MoreMenu />
           </div>
         }
       />
@@ -211,15 +211,3 @@ export function TodayScreen() {
 }
 
 /** Acceso con solo un ícono a las pantallas que no están en el menú. */
-function HeaderButton({ href, icon, label }: { href: string; icon: IconName; label: string }) {
-  return (
-    <Link
-      href={href}
-      aria-label={label}
-      title={label}
-      className="flex size-11 items-center justify-center rounded-xl bg-surface text-muted transition-transform hover:text-ink active:scale-90"
-    >
-      <Icon name={icon} size={20} />
-    </Link>
-  );
-}

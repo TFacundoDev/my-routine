@@ -14,12 +14,29 @@ test("las direcciones viejas llevan a las secciones nuevas", async ({ page }) =>
 test("Progreso y Ajustes se abren desde Hoy y se puede volver", async ({ page, start }) => {
   await start();
   for (const name of ["Progress", "Settings"]) {
-    // Un solo acceso: ya no están en el menú.
+    // Un solo acceso: ya no están en el menú, sino en los tres puntitos.
+    await expect(page.getByRole("link", { name, exact: true })).toHaveCount(0);
+    await page.getByRole("button", { name: "Progress and settings" }).click();
     await page.getByRole("link", { name, exact: true }).click();
     await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
     await page.getByRole("main").getByRole("link", { name: "Today", exact: true }).click();
     await expect(page.getByRole("heading", { level: 1, name: "Today" })).toBeVisible();
   }
+});
+
+test("los tres puntitos de Hoy se cierran con Escape o tocando afuera", async ({ page, start }) => {
+  await start();
+  await page.goto("/hoy");
+  const more = page.getByRole("button", { name: "Progress and settings" });
+  const settings = page.getByRole("link", { name: "Settings", exact: true });
+  await more.click();
+  await expect(settings).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(settings).toHaveCount(0);
+  await expect(more).toBeFocused();
+  await more.click();
+  await page.getByRole("heading", { level: 1, name: "Today" }).click();
+  await expect(settings).toHaveCount(0);
 });
 
 test("ninguna sección se sale del ancho de la pantalla", async ({ page, start }) => {
