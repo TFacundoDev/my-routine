@@ -1,6 +1,6 @@
-import { currentStage, resolveEnds, stageBlocks, type Block, type BlockKind, type MealSlot, type Milestone, type Settings } from "@/modules/settings";
+import { currentStage, resolveEnds, stageBlocks, type Block, type BlockKind, type MealSlot, type Settings } from "@/modules/settings";
 import { LOCALE, t } from "@/shared/i18n";
-import { daysBetween, isWeekend, timeToMinutes, weekdayIndex, weekdayLong, type DateKey } from "@/shared/lib/dates";
+import { isWeekend, timeToMinutes, weekdayIndex, weekdayLong, type DateKey } from "@/shared/lib/dates";
 import type { DaySummary, ExtraBlock } from "./day-log";
 
 export interface DaySchedule {
@@ -28,26 +28,6 @@ export function scheduleForDate(date: DateKey, settings: Pick<Settings, "schedul
     title: t("Weekend"),
     blocks: settings.schedules.weekend,
   };
-}
-
-export interface UpcomingMilestone {
-  date: DateKey;
-  time: string | null;
-  label: string;
-  days: number;
-}
-
-/** Fechas importantes desde hoy en adelante, de la más cercana a la más lejana. */
-export function upcomingMilestones(date: DateKey, milestones: Milestone[]): UpcomingMilestone[] {
-  return milestones
-    .filter((m) => m.date >= date)
-    .sort((a, b) => a.date.localeCompare(b.date) || (timeToMinutes(a.time ?? "") ?? 24 * 60) - (timeToMinutes(b.time ?? "") ?? 24 * 60))
-    .map((m) => ({
-      date: m.date,
-      time: m.time ?? null,
-      label: m.label,
-      days: daysBetween(date, m.date),
-    }));
 }
 
 export interface PlannedBlock {

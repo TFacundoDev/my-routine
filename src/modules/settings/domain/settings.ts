@@ -107,11 +107,16 @@ const stageSchema = z.object({
 });
 export type Stage = z.infer<typeof stageSchema>;
 
+const milestoneKindSchema = z.enum(["exam", "project", "birthday", "other"]);
+export type MilestoneKind = z.infer<typeof milestoneKindSchema>;
+
 const milestoneSchema = z.object({
   date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
   /** Hora opcional (ej. el horario de un final). */
   time: timeSchema.optional(),
   label: z.string().min(1),
+  /** Categoría. Las anotadas antes de que existieran no la tienen: se deduce del nombre. */
+  kind: milestoneKindSchema.optional(),
 });
 export type Milestone = z.infer<typeof milestoneSchema>;
 

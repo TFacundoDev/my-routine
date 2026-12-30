@@ -28,6 +28,18 @@ import type { Release } from "./release";
  */
 export const RELEASES: readonly [Release, ...Release[]] = [
   {
+    version: "1.5.0",
+    date: "2026-12-30",
+    changes: [
+      { kind: "new", en: "Dates have a category, and exams and projects come first.", es: "Las fechas tienen categoría, y los exámenes y proyectos van primero." },
+      { kind: "new", en: "Edit your exercises right where you train.", es: "Editá tus ejercicios ahí mismo, donde entrenás." },
+      { kind: "new", en: "See other options for an exercise without changing it.", es: "Mirá otras opciones de un ejercicio sin cambiarlo." },
+      { kind: "better", en: "Today tells you what you train: back & biceps, legs…", es: "Hoy te dice qué entrenás: espalda y bíceps, piernas…" },
+      { kind: "better", en: "Completed ideas are tucked away, grouped by project.", es: "Las ideas completadas están más escondidas, por proyecto." },
+      { kind: "fix", en: "The AI voice no longer skips the start of a word.", es: "La voz de IA ya no se come el comienzo de las palabras." },
+    ],
+  },
+  {
     version: "1.4.0",
     date: "2026-12-27",
     changes: [

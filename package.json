@@ -1,6 +1,6 @@
 {
   "name": "my-routine",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "private": true,
   "description": "App personal de rutina diaria: hábitos, gym, comida, aprendizaje y progreso semanal.",
   "packageManager": "pnpm@10.28.0",

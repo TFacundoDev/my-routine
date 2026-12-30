@@ -2,19 +2,25 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { MilestoneRow, type Milestone } from "@/modules/settings";
+import { MILESTONE_LOOK, MilestoneRow, featuredMilestones, upcomingMilestones, type Milestone, type MilestoneKind } from "@/modules/settings";
 import { t } from "@/shared/i18n";
 import { cn } from "@/shared/lib/cn";
 import { describeDaysLeft, isSoon } from "@/shared/lib/dates";
-import { Icon } from "@/shared/ui";
-import { upcomingMilestones } from "../domain/day";
+import { Icon, TONES } from "@/shared/ui";
 
-/** Próximas fechas: un renglón chico con la más cercana; al tocarlo se despliegan todas. */
+type Filter = MilestoneKind | "all";
+
+/** Próximas fechas: a la vista, la importante más cercana; al tocarla se despliegan todas, por categoría. */
 export function UpcomingDates({ date, milestones }: { date: string; milestones: Milestone[] }) {
   const [open, setOpen] = useState(false);
-  const upcoming = upcomingMilestones(date, milestones);
-  const next = upcoming[0];
-  if (!next) return null;
+  const [filter, setFilter] = useState<Filter>("all");
+  const upcoming = upcomingMilestones(milestones, date);
+  if (upcoming.length === 0) return null;
+
+  const kinds = (Object.keys(MILESTONE_LOOK) as MilestoneKind[]).filter((kind) => upcoming.some((m) => m.kind === kind));
+  // Si la categoría elegida se quedó sin fechas, se ven todas.
+  const chosen = filter !== "all" && kinds.includes(filter) ? filter : "all";
+  const groups = kinds.filter((kind) => chosen === "all" || chosen === kind);
 
   return (
     <section aria-label={t("Upcoming dates")} className="flex flex-col">
@@ -24,27 +30,59 @@ export function UpcomingDates({ date, milestones }: { date: string; milestones: 
         onClick={() => setOpen((o) => !o)}
         className="flex min-h-9 max-w-full cursor-pointer items-center gap-1.5 self-start text-left text-sm"
       >
-        <Icon name="calendar" size={16} className="flex-none text-accent" />
         {open ? (
-          <span className="font-semibold">{t("Upcoming dates")}</span>
+          <span className="flex items-center gap-1.5 font-semibold">
+            <Icon name="calendar" size={16} className="flex-none text-accent" />
+            {t("Upcoming dates")}
+          </span>
         ) : (
-          <>
-            <span className="min-w-0 truncate">{next.label}</span>
-            <span className={cn("flex-none", isSoon(next.days) ? "font-semibold text-gym" : "text-muted")}>{describeDaysLeft(next.days)}</span>
-          </>
+          <span className="flex min-w-0 flex-col gap-1 py-1">
+            {featuredMilestones(upcoming).map((m) => (
+              <span key={m.index} className="flex min-w-0 items-center gap-1.5">
+                <Icon name={MILESTONE_LOOK[m.kind].icon} size={16} className={cn("flex-none", TONES[MILESTONE_LOOK[m.kind].tone].text)} />
+                <span className="min-w-0 truncate">{m.milestone.label}</span>
+                <span className={cn("flex-none", isSoon(m.days) ? "font-semibold text-gym" : "text-muted")}>{describeDaysLeft(m.days)}</span>
+              </span>
+            ))}
+          </span>
         )}
-        <Icon name={open ? "chevronUp" : "chevronDown"} size={16} className="flex-none text-muted" />
+        <Icon name={open ? "chevronUp" : "chevronDown"} size={16} className={cn("flex-none text-muted", !open && "mt-1.5 self-start")} />
       </button>
       {open && (
-        <div className="mt-1 flex animate-[fade-in_160ms_ease-out] flex-col rounded-2xl bg-surface p-2 lg:bg-bg">
-          <ul>
-            {upcoming.map((m) => (
-              <li key={`${m.date}-${m.time}-${m.label}`} className="flex p-1.5">
-                <MilestoneRow milestone={m} today={date} />
-              </li>
-            ))}
-          </ul>
-          <Link href="/ajustes#calendar" className="flex min-h-11 items-center gap-2 self-start px-2 text-sm font-semibold text-accent">
+        <div className="mt-1 flex animate-[fade-in_160ms_ease-out] flex-col gap-2 rounded-2xl bg-surface p-3 lg:bg-bg">
+          {kinds.length > 1 && (
+            <div role="group" aria-label={t("Category")} className="flex flex-wrap gap-1.5">
+              {(["all", ...kinds] as Filter[]).map((option) => (
+                <button
+                  key={option}
+                  type="button"
+                  aria-pressed={option === chosen}
+                  onClick={() => setFilter(option)}
+                  className={cn(
+                    "min-h-10 cursor-pointer rounded-full px-3.5 text-[13px] font-semibold transition-colors",
+                    option === chosen ? "bg-inverse text-inverse-ink" : "bg-line-soft text-ink",
+                  )}
+                >
+                  {option === "all" ? t("All|dates") : MILESTONE_LOOK[option].plural}
+                </button>
+              ))}
+            </div>
+          )}
+          {groups.map((kind) => (
+            <div key={kind} className="flex flex-col">
+              {chosen === "all" && kinds.length > 1 && <h3 className="text-[13px] font-semibold text-muted">{MILESTONE_LOOK[kind].plural}</h3>}
+              <ul>
+                {upcoming
+                  .filter((m) => m.kind === kind)
+                  .map((m) => (
+                    <li key={m.index} className="flex py-1.5">
+                      <MilestoneRow item={m} />
+                    </li>
+                  ))}
+              </ul>
+            </div>
+          ))}
+          <Link href="/ajustes#calendar" className="flex min-h-11 items-center gap-2 self-start text-sm font-semibold text-accent">
             <Icon name="edit" size={16} />
             {t("Edit dates")}
           </Link>
