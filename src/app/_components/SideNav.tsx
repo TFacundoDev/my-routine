@@ -6,11 +6,12 @@ import { t } from "@/shared/i18n";
 import { usePathname } from "next/navigation";
 import { cn } from "@/shared/lib/cn";
 import { Icon } from "@/shared/ui";
-import { NAV_ITEMS } from "./nav-items";
+import { useNavItems } from "./last-section";
 
 /** Menú fijo a la izquierda, solo en pantallas grandes (compu). */
 export function SideNav() {
   const pathname = usePathname();
+  const items = useNavItems();
   const linkClass = (active: boolean, activeColor: string) =>
     cn("flex min-h-11 items-center gap-3 rounded-xl px-3 text-[15px]", active ? cn("bg-bg font-semibold", activeColor) : "font-medium text-muted hover:bg-bg hover:text-ink");
 
@@ -22,10 +23,10 @@ export function SideNav() {
         <span className="font-display text-lg font-bold">My Routine</span>
       </Link>
       <ul className="flex flex-col gap-1">
-        {NAV_ITEMS.map((item) => {
+        {items.map((item) => {
           const active = pathname.startsWith(item.match);
           return (
-            <li key={item.href}>
+            <li key={item.match}>
               <Link href={item.href} aria-current={active ? "page" : undefined} className={linkClass(active, item.active)}>
                 <Icon name={item.icon} size={20} />
                 {item.label}

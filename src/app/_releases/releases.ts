@@ -28,9 +28,13 @@ import type { Release } from "./release";
  */
 export const RELEASES: readonly [Release, ...Release[]] = [
   {
-    version: "1.6.1",
+    version: "1.7.0",
     date: "2026-12-30",
-    changes: [{ kind: "better", en: "On a computer, the date categories fit on one line.", es: "En la compu, las categorías de las fechas entran en una sola fila." }],
+    changes: [
+      { kind: "better", en: "Learning opens where you left it: Topics or Projects.", es: "Aprender se abre donde lo dejaste: Temas o Proyectos." },
+      { kind: "better", en: "Plus includes 6 words, 6 sentences and 3 AI audios a day.", es: "Plus incluye 6 palabras, 6 oraciones y 3 audios de IA por día." },
+      { kind: "better", en: "On a computer, the date categories fit on one line.", es: "En la compu, las categorías de las fechas entran en una sola fila." },
+    ],
   },
   {
     version: "1.6.0",

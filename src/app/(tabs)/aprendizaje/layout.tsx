@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
+import { useRememberSection } from "@/app/_components/last-section";
 import { t } from "@/shared/i18n";
 import { cn } from "@/shared/lib/cn";
 
@@ -13,6 +14,7 @@ const SECTIONS = [
 
 export default function LearningLayout({ children }: { children: ReactNode }) {
   const pathname = usePathname();
+  useRememberSection(pathname);
   return (
     <>
       {/* Un solo encabezado para la sección: título y selector Temas / Proyectos (al costado en la compu). */}

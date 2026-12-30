@@ -4,7 +4,7 @@ import { useId, useState } from "react";
 import { t } from "@/shared/i18n";
 import { cn } from "@/shared/lib/cn";
 import { Icon } from "@/shared/ui";
-import { isDictionaryAvailable, useSentences } from "../application/use-dictionary";
+import { isDailyLimit, isDictionaryAvailable, useSentences } from "../application/use-dictionary";
 import { mainMeaning } from "../domain/dictionary";
 import { SpeakButton } from "./SpeakButton";
 
@@ -83,7 +83,11 @@ export function SentenceField({ word, translation, value, onChange, className }:
           </button>
         )
       )}
-      {fresh && sentences.isError && <p className="text-sm text-muted">{t("No suggestion right now. Try again in a moment.")}</p>}
+      {fresh && sentences.isError && (
+        <p className="text-sm text-muted">
+          {isDailyLimit(sentences.error) ? t("That's all the AI sentences for today. Write yours, or try tomorrow.") : t("No suggestion right now. Try again in a moment.")}
+        </p>
+      )}
     </div>
   );
 }

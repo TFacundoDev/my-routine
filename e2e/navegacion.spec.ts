@@ -24,6 +24,20 @@ test("Progreso y Ajustes se abren desde Hoy y se puede volver", async ({ page, s
   }
 });
 
+test("Aprender vuelve a la última pantalla que se abrió, también después de recargar", async ({ page, start }) => {
+  await start();
+  const learning = page.getByRole("navigation", { name: "Sections" }).getByRole("link", { name: "Learning" });
+  await learning.click();
+  await expect(page).toHaveURL("/aprendizaje/temas");
+  await page.getByRole("navigation", { name: "Learning sections" }).getByRole("link", { name: "Projects" }).click();
+  await expect(page).toHaveURL("/aprendizaje/proyectos");
+  await page.getByRole("navigation", { name: "Sections" }).getByRole("link", { name: "Gym" }).click();
+  await expect(page).toHaveURL("/gym");
+  await page.reload();
+  await learning.click();
+  await expect(page).toHaveURL("/aprendizaje/proyectos");
+});
+
 test("los tres puntitos de Hoy se cierran con Escape o tocando afuera", async ({ page, start }) => {
   await start();
   await page.goto("/hoy");

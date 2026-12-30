@@ -4,6 +4,9 @@ export class OfflineError extends Error {}
 /** La sesión venció o no es válida. */
 export class UnauthorizedError extends Error {}
 
+/** Ya se usó lo que el rango de la cuenta incluye por día. Reintentar no sirve hasta mañana. */
+export class DailyLimitError extends Error {}
+
 /** Tiempo máximo por pedido. El servidor gratis se duerme y tarda hasta un minuto en despertar. */
 const TIMEOUT_MS = 90_000;
 
@@ -38,10 +41,17 @@ export class ApiClient {
       throw new OfflineError("Offline");
     }
     if (response.status === 401) throw new UnauthorizedError("Session expired");
+    if (response.status === 429 && (await isDailyLimit(response))) throw new DailyLimitError("Daily limit reached");
     if (response.status >= 500 || response.status === 429) throw new OfflineError(`The server answered ${response.status}`);
     if (!response.ok) throw new Error(`Request failed (${response.status})`);
     return response;
   }
+}
+
+/** "Demasiados pedidos por minuto" también es 429: se distinguen por el `type` que manda la API. */
+async function isDailyLimit(response: Response): Promise<boolean> {
+  const problem = (await response.json().catch(() => null)) as { type?: unknown } | null;
+  return problem?.type === "daily-limit";
 }
 
 let current: ApiClient | null = null;

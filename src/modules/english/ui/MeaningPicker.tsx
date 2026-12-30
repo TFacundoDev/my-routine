@@ -3,7 +3,7 @@
 import { t } from "@/shared/i18n";
 import { cn } from "@/shared/lib/cn";
 import { Icon } from "@/shared/ui";
-import { useMeanings } from "../application/use-dictionary";
+import { isDailyLimit, useMeanings } from "../application/use-dictionary";
 import { PART_OF_SPEECH_LABELS, MAX_LOOK_UP, hasMeaning, isSentence, toggleMeaning, toggleTranslation } from "../domain/dictionary";
 
 interface MeaningPickerProps {
@@ -20,7 +20,7 @@ export function MeaningPicker(props: MeaningPickerProps) {
 }
 
 function MeaningList({ word, translation, onChange }: MeaningPickerProps) {
-  const { data: meanings, isPending, isError, refetch, isFetching } = useMeanings(word);
+  const { data: meanings, isPending, isError, error, refetch, isFetching } = useMeanings(word);
 
   if (isPending || (isError && isFetching))
     return (
@@ -30,6 +30,7 @@ function MeaningList({ word, translation, onChange }: MeaningPickerProps) {
         ))}
       </div>
     );
+  if (isError && isDailyLimit(error)) return <p className="text-sm text-muted">{t("That's all the AI translations for today. Write the meaning yourself, or try tomorrow.")}</p>;
   if (isError)
     return (
       <p className="flex flex-wrap items-center gap-x-2 text-sm text-muted">
