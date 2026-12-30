@@ -99,9 +99,35 @@ test("anotar una palabra desde el botón + la muestra aunque estés mirando otra
   await page.getByRole("button", { name: "Learned 1" }).click();
   await page.getByRole("button", { name: "Add a word" }).last().click();
   await page.getByLabel("English word or phrase").fill("throughput");
-  await page.getByLabel("Meaning (optional)").fill("rendimiento");
   await page.getByRole("button", { name: "Add", exact: true }).click();
+  await page.getByLabel("Meaning", { exact: true }).fill("rendimiento");
+  await page.getByRole("button", { name: "Done", exact: true }).click();
   await expect(page.getByRole("button", { name: /^throughput/ })).toBeVisible();
+});
+
+test("se agregan varias palabras seguidas sin salir del campo", async ({ page, start }) => {
+  await start();
+  await page.goto("/idiomas");
+  await page.getByRole("button", { name: "Add a word" }).last().click();
+  const field = page.getByLabel("English word or phrase");
+  for (const text of ["hang out", "sick of", "threat"]) {
+    await page.keyboard.type(text);
+    await page.keyboard.press("Enter");
+    await expect(page.getByRole("region", { name: text })).toBeVisible();
+    await expect(field).toHaveValue("");
+    await expect(field).toBeFocused();
+  }
+  const added = page.getByRole("list", { name: "Words you just added" });
+  await expect(added.getByRole("listitem")).toHaveCount(3);
+  // Las anteriores quedan en un renglón: se vuelven a abrir para completarlas.
+  await added.getByRole("button", { name: /^sick of/ }).click();
+  await page.getByLabel("Meaning", { exact: true }).fill("harto de");
+  await page.getByRole("button", { name: "Done", exact: true }).click();
+  await expect.poll(async () => (await savedRows(page, "words")).map((w) => [w.word, w.translation]).sort()).toEqual([
+    ["hang out", ""],
+    ["sick of", "harto de"],
+    ["threat", ""],
+  ]);
 });
 
 test("con el teclado abierto, la ventana queda arriba de él", async ({ page, start }) => {

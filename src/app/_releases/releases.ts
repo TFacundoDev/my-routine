@@ -28,6 +28,11 @@ import type { Release } from "./release";
  */
 export const RELEASES: readonly [Release, ...Release[]] = [
   {
+    version: "1.6.0",
+    date: "2026-12-30",
+    changes: [{ kind: "better", en: "Add words one after another, without opening the window again.", es: "Agregá palabras una atrás de otra, sin volver a abrir la ventana." }],
+  },
+  {
     version: "1.5.1",
     date: "2026-12-30",
     changes: [{ kind: "better", en: "Today just says Gym. Open it to see what you train.", es: "En Hoy dice solo Gym. Al abrirlo ves qué entrenás." }],

@@ -18,7 +18,7 @@ describe("textos en dos idiomas", () => {
   });
 
   it("completa los datos sin tocar lo que escribió la persona", () => {
-    expect(t("“{word}” saved", { word: "a {word} b" })).toBe("“a {word} b” saved");
+    expect(t("“{name}” deleted", { name: "a {name} b" })).toBe("“a {name} b” deleted");
   });
 
   it("elige singular o plural", () => {
