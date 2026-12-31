@@ -3,13 +3,14 @@
 import { rectSortingStrategy, SortableContext } from "@dnd-kit/sortable";
 import { plural, t } from "@/shared/i18n";
 import { cn } from "@/shared/lib/cn";
-import { useToast } from "@/shared/ui";
+import { AddField, useToast } from "@/shared/ui";
 import { HOLDABLE, useHoldToMove } from "@/shared/ui/SortableList";
 import { useLearningActions } from "../application/use-learning";
 import { moveTopic, reorder, topicsIn, type Topic, type TopicCategory, type TopicItem } from "../domain/learning";
 import { ConceptBar } from "./ConceptBar";
 import { CARD, HoldBoard } from "./hold-board";
 import { Shelf, type ShelfItem } from "./Shelf";
+import { useRemovals } from "./use-removals";
 
 /** La carpeta de los temas que no tienen categoría. */
 const NONE = "none";
@@ -31,6 +32,7 @@ interface TopicsMapProps {
 export function TopicsMap({ topics, items, categories, open, onOpenCategory, onOpen }: TopicsMapProps) {
   const actions = useLearningActions();
   const toast = useToast();
+  const { removeCategory } = useRemovals();
   const itemsOf = (topic: Topic) => items.filter((i) => i.topicId === topic.id);
 
   const moveCard = (id: string, overId: string) => {
@@ -82,10 +84,24 @@ export function TopicsMap({ topics, items, categories, open, onOpenCategory, onO
   };
 
   const loose = topicsIn(topics, null);
+  const newCategory = (
+    <AddField
+      tone="learn"
+      label={t("New category")}
+      addLabel={t("Add the category")}
+      placeholder={t("New category")}
+      onAdd={(name) => actions.addCategory.mutate(name)}
+      keep="category"
+      className="bg-surface"
+    />
+  );
   if (categories.length === 0)
     return (
       <HoldBoard onMoveCard={moveCard} renderCard={renderCard}>
-        {grid(loose, false)}
+        <div className="flex flex-col gap-2 lg:max-w-3xl">
+          {loose.length > 0 && grid(loose, false)}
+          {newCategory}
+        </div>
       </HoldBoard>
     );
 
@@ -96,7 +112,12 @@ export function TopicsMap({ topics, items, categories, open, onOpenCategory, onO
     badge: own.length,
     hint: plural(own.length, "{count} topic", "{count} topics"),
     bar: <ConceptBar items={own.flatMap(itemsOf)} />,
-    content: own.length > 0 ? grid(own, true) : <p className="px-1 text-sm text-muted">{t("No topics yet.")}</p>,
+    content: (
+      <div className="flex flex-col gap-2">
+        {own.length > 0 && grid(own, true)}
+        <NewTopic key={id} categoryId={id === NONE ? null : id} />
+      </div>
+    ),
     fixed: id === NONE,
   });
   const noCategory = folder(NONE, t("No category"), loose);
@@ -105,12 +126,36 @@ export function TopicsMap({ topics, items, categories, open, onOpenCategory, onO
       label={t("Categories")}
       open={open}
       onOpen={onOpenCategory}
-      items={[...categories.map((c) => folder(c.id, c.name, topicsIn(topics, c.id))), ...(loose.length > 0 ? [noCategory] : [])]}
+      items={[
+        ...categories.map((c) => ({
+          ...folder(c.id, c.name, topicsIn(topics, c.id)),
+          nameLabel: t("Category name"),
+          onRename: (name: string) => actions.saveCategory.mutate({ ...c, name }),
+          onDelete: () => removeCategory(c, topics),
+        })),
+        ...(loose.length > 0 ? [noCategory] : []),
+      ]}
       whileLifted={loose.length > 0 ? undefined : noCategory}
       onMove={(from, to) => actions.saveCategories.mutate(reorder(categories, from, to))}
       onMoveCard={moveCard}
       onDropCard={dropCard}
       renderCard={renderCard}
+      footer={newCategory}
+    />
+  );
+}
+
+/** Sumar temas a la categoría abierta, uno atrás del otro. */
+function NewTopic({ categoryId }: { categoryId: string | null }) {
+  const { addTopic } = useLearningActions();
+  return (
+    <AddField
+      tone="learn"
+      label={t("New topic")}
+      addLabel={t("Add topic")}
+      placeholder={t("New topic")}
+      onAdd={(name) => addTopic.mutate({ name, categoryId })}
+      keep={`topic:${categoryId ?? NONE}`}
     />
   );
 }

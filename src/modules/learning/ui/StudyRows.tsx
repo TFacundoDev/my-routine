@@ -84,13 +84,26 @@ export function ConceptPickRow({ item, hint, seen, picked, onToggle, onLearned }
   );
 }
 
-/** Un proyecto o un tema, que se despliega con lo de adentro. Dice cuántas cosas marcaste hoy. */
-export function FolderRow({ title, picked, open, onToggle, children }: { title: string; picked: number; open: boolean; onToggle: () => void; children: ReactNode }) {
+interface FolderRowProps {
+  title: string;
+  hint?: string;
+  picked: number;
+  open: boolean;
+  onToggle: () => void;
+  children: ReactNode;
+}
+
+/** Un proyecto, una categoría o un tema, que se despliega con lo de adentro. Dice cuántas cosas marcaste hoy. */
+export function FolderRow({ title, hint, picked, open, onToggle, children }: FolderRowProps) {
   return (
     <li className="flex flex-col">
       <button type="button" aria-expanded={open} onClick={onToggle} className="flex min-h-12 w-full cursor-pointer items-center gap-2 px-1 text-left">
         <span className="min-w-0 flex-1 truncate text-base font-semibold">{title}</span>
-        {picked > 0 && <span className="flex-none rounded-full bg-learn-soft px-2.5 py-0.5 text-[13px] font-bold text-learn-ink">{t("{count} today", { count: picked })}</span>}
+        {picked > 0 ? (
+          <span className="flex-none rounded-full bg-learn-soft px-2.5 py-0.5 text-[13px] font-bold text-learn-ink">{t("{count} today", { count: picked })}</span>
+        ) : (
+          hint && <span className="flex-none text-[13px] text-muted">{hint}</span>
+        )}
         <Icon name={open ? "chevronUp" : "chevronDown"} size={18} className="flex-none text-muted" />
       </button>
       {open && <div className="flex animate-[fade-in_160ms_ease-out] flex-col gap-1.5 pb-3">{children}</div>}

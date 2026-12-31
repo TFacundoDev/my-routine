@@ -1,26 +1,25 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { cn } from "@/shared/lib/cn";
 import { SortableList, type DragProps } from "@/shared/ui/SortableList";
 import { useLearningActions } from "../application/use-learning";
-import { moveIdea, openIdeas, type Project, type ProjectTask } from "../domain/learning";
+import { moveIdea, type ProjectTask } from "../domain/learning";
 
 interface IdeaListProps {
-  project: Project;
-  date: string;
-  className?: string;
+  projectId: string;
+  /** Las que están a la vista: las demás del proyecto no pierden su lugar al ordenar. */
+  ideas: ProjectTask[];
   children: (task: ProjectTask, drag: DragProps) => ReactNode;
 }
 
-/** Las ideas de un proyecto a la vista, que se ordenan arrastrándolas. */
-export function IdeaList({ project, date, className, children }: IdeaListProps) {
+/** Las ideas de un proyecto, que se ordenan arrastrándolas. */
+export function IdeaList({ projectId, ideas, children }: IdeaListProps) {
   const { updateProjectTasks } = useLearningActions();
   return (
     <SortableList
-      items={openIdeas(project, date)}
-      onMove={(fromId, toId) => updateProjectTasks.mutate({ id: project.id, updater: (tasks) => moveIdea(tasks, fromId, toId) })}
-      className={cn("[&>li]:ring-learn", className)}
+      items={ideas}
+      onMove={(fromId, toId) => updateProjectTasks.mutate({ id: projectId, updater: (tasks) => moveIdea(tasks, fromId, toId) })}
+      className="gap-1.5 [&>li]:ring-learn"
     >
       {children}
     </SortableList>

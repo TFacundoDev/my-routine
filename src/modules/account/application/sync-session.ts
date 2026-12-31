@@ -3,6 +3,7 @@ import { z } from "zod";
 import { clearRank, rankSchema, restoreRank, setRank } from "@/shared/access";
 import { ApiClient, getApiClient, setApiClient } from "@/shared/api";
 import { env } from "@/shared/config/env";
+import { clearKeptText } from "@/shared/hooks/use-kept-text";
 import { getDb } from "@/shared/infrastructure/db";
 import { clearLocalData, HttpSyncApi, SyncEngine } from "@/shared/sync";
 import { getSupabase } from "../infrastructure/supabase-client";
@@ -86,6 +87,7 @@ export async function signOut(queryClient: QueryClient): Promise<void> {
   const { error } = await getSupabase().auth.signOut({ scope: "local" });
   if (error) console.warn("[cuenta] la sesión se cerró acá, pero el servidor no lo confirmó", error);
   clearRank();
+  clearKeptText();
   await clearLocalData(getDb());
   // También lo que quedó en memoria: si entra otra persona, no tiene que ver estos datos.
   await queryClient.resetQueries();

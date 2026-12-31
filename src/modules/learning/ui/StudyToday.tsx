@@ -4,9 +4,9 @@ import { useState } from "react";
 import { t } from "@/shared/i18n";
 import { whenSaved } from "@/shared/query/when-saved";
 import { AddButton, Icon, useToast } from "@/shared/ui";
-import { useAddDoneIdea, useLearning, useLearningActions, useSeenItems, useStudyDay, useToggleIdea, useToggleStudy } from "../application/use-learning";
+import { useAddDoneIdea, useLearning, useLearningActions, useStudyDay, useStudyLogs, useToggleIdea, useToggleStudy } from "../application/use-learning";
 import type { StudyBlockRef } from "../data/learning.repository";
-import { searchStudy, type LearningNote, type StudyMatch } from "../domain/learning";
+import { lastSeen, searchStudy, type LearningNote, type StudyMatch } from "../domain/learning";
 import { OptionsSheet } from "./OptionsSheet";
 import { StudyBrowser } from "./StudyBrowser";
 import { ConceptPickRow, PickRow, type StudyPicker } from "./StudyRows";
@@ -16,12 +16,12 @@ const MAX_RESULTS = 20;
 
 /**
  * Lo que hiciste hoy en el bloque de aprendizaje. Un solo campo sirve para buscar (ideas, proyectos y conceptos)
- * y para anotar algo libre; abajo se puede buscar mirando los proyectos o los temas. Se marcan todas las que quieras.
+ * y para anotar algo libre; abajo se sigue con lo último o se busca mirando los proyectos y los temas. Se marcan todas las que quieras.
  */
 export function StudyToday({ date, block }: { date: string; block?: StudyBlockRef }) {
   const { data } = useLearning();
   const day = useStudyDay(date, block);
-  const seen = useSeenItems(date);
+  const logs = useStudyLogs();
   const toggle = useToggleStudy(date, block);
   const toggleIdea = useToggleIdea(date, block);
   const addDoneIdea = useAddDoneIdea(date, block);
@@ -29,10 +29,10 @@ export function StudyToday({ date, block }: { date: string; block?: StudyBlockRe
   const toast = useToast();
   const [query, setQuery] = useState("");
   const [saving, setSaving] = useState<LearningNote | null>(null);
-  if (!data || !day) return null;
+  if (!data || !day || !logs) return null;
 
-  const logs = day.entries.map((e) => e.log);
-  const whole = new Set(logs.filter((l) => !l.taskId).map((l) => l.refId));
+  const seen = lastSeen(logs, date);
+  const whole = new Set(day.entries.filter(({ log }) => !log.taskId).map(({ log }) => log.refId));
   const picker: StudyPicker = {
     date,
     isPicked: (id) => whole.has(id),
@@ -41,7 +41,7 @@ export function StudyToday({ date, block }: { date: string; block?: StudyBlockRe
     addDoneIdea: (projectId, text) => addDoneIdea.mutate({ projectId, text }),
     concept: (item) => ({
       picked: whole.has(item.id),
-      seen: seen?.get(item.id),
+      seen: seen.get(item.id),
       onToggle: () => toggle.mutate({ target: "item", refId: item.id }),
       onLearned: (learned) => actions.saveItem.mutate({ ...item, status: learned ? 2 : 1 }),
     }),
@@ -119,7 +119,7 @@ export function StudyToday({ date, block }: { date: string; block?: StudyBlockRe
           </AddButton>
         </div>
       ) : (
-        <StudyBrowser data={data} picker={picker} />
+        <StudyBrowser data={data} logs={logs} picker={picker} />
       )}
 
       <OptionsSheet

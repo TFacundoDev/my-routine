@@ -5,7 +5,7 @@ const topic = entity({ name: "Docker", notes: "", position: 0, categoryId: null 
 
 test.use({ permissions: ["clipboard-read", "clipboard-write"] });
 
-test("las ideas de un proyecto se copian y se pegan todas juntas", async ({ page, start }) => {
+test("las ideas se pegan todas juntas, y se copian solo las que faltan", async ({ page, start }) => {
   await start({ projects: [project] });
   await page.goto("/aprendizaje/proyectos");
   await page
@@ -21,7 +21,7 @@ test("las ideas de un proyecto se copian y se pegan todas juntas", async ({ page
 
   await page.getByRole("button", { name: "Copy list" }).click();
   await expect(page.getByText("List copied")).toBeVisible();
-  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe("- Modo oscuro\n- Salas privadas\n- Ranking\n- [x] Login");
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe("- Modo oscuro\n- Salas privadas\n- Ranking");
 });
 
 test("pegar varios renglones donde se agrega un concepto los separa, y se puede deshacer", async ({ page, start }) => {

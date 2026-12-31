@@ -5,16 +5,17 @@ import { useToday } from "@/shared/hooks/use-today";
 import { plural, t } from "@/shared/i18n";
 import { newId } from "@/shared/lib/id";
 import { cn } from "@/shared/lib/cn";
-import { AddField, Icon, useToast } from "@/shared/ui";
+import { AddField, useToast } from "@/shared/ui";
 import type { DragProps } from "@/shared/ui/SortableList";
 import { useLearningActions, useToggleIdea } from "../application/use-learning";
-import type { Project, ProjectTask } from "../domain/learning";
+import { completedIdeas, type Project, type ProjectTask } from "../domain/learning";
 import { ideasAsText, type ListLine } from "../domain/text-list";
+import { CompletedIdeas } from "./CompletedIdeas";
 import { IdeaList } from "./IdeaList";
 import { InlineText } from "./InlineText";
 import { ListTools, pastedList } from "./ListTools";
 
-/** Las ideas de un proyecto, con un renglón para anotar otra. Las que hacés quedan tildadas hasta que termina el día. */
+/** Lo que falta de un proyecto, con un renglón para anotar otra idea. Las que se tildan pasan a Completadas, abajo. */
 export function ProjectIdeas({ project }: { project: Project }) {
   const actions = useLearningActions();
   const toast = useToast();
@@ -31,6 +32,14 @@ export function ProjectIdeas({ project }: { project: Project }) {
     toast.showUndo(t("“{text}” deleted", { text: task.text }), () => change((tasks) => [...tasks.slice(0, index), task, ...tasks.slice(index)]));
   };
 
+  const setDone = (task: ProjectTask, done: boolean) => toggleIdea.mutate({ projectId: project.id, taskId: task.id, done });
+  const complete = (task: ProjectTask) => {
+    setDone(task, true);
+    toast.showUndo(t("“{text}” completed", { text: task.text }), () => setDone(task, false));
+  };
+  const pending = project.tasks.filter((task) => !task.done);
+  const completed = completedIdeas(project);
+
   const addLines = (lines: ListLine[]) => {
     const added = lines.map((line) => ({ id: newId(), ...line }));
     change((tasks) => [...tasks, ...added]);
@@ -42,27 +51,19 @@ export function ProjectIdeas({ project }: { project: Project }) {
       <button
         type="button"
         role="checkbox"
-        aria-checked={task.done}
-        aria-label={`${task.text}: ${task.done ? t("done") : t("pending")}`}
-        onClick={() => toggleIdea.mutate({ projectId: project.id, taskId: task.id, done: !task.done })}
+        aria-checked="false"
+        aria-label={`${task.text}: ${t("pending")}`}
+        onClick={() => complete(task)}
         className="flex size-11 flex-none cursor-pointer items-center justify-center"
       >
-        <span className={cn("flex size-6 items-center justify-center rounded-md border-2", task.done ? "border-ok bg-ok text-white" : "border-line")}>
-          {task.done && <Icon name="check" size={14} strokeWidth={3} />}
-        </span>
+        <span className="size-6 rounded-md border-2 border-line" />
       </button>
-      <InlineText
-        value={task.text}
-        label={t("Idea")}
-        onSave={(next) => rename(task.id, next)}
-        onDelete={() => removeTask(task)}
-        className={cn("text-[15px] leading-snug", task.done && "text-muted line-through")}
-      />
+      <InlineText value={task.text} label={t("Idea")} onSave={(next) => rename(task.id, next)} onDelete={() => removeTask(task)} className="text-[15px] leading-snug" />
     </li>
   );
   return (
     <div className="flex flex-col gap-1.5">
-      <IdeaList project={project} date={today} className="gap-1.5">
+      <IdeaList projectId={project.id} ideas={pending}>
         {row}
       </IdeaList>
       <AddField
@@ -72,6 +73,7 @@ export function ProjectIdeas({ project }: { project: Project }) {
         placeholder={t("New idea")}
         onAdd={(text) => change((tasks) => [...tasks, { id: newId(), text, done: false }])}
         onPaste={(e) => setPasting(pastedList(e))}
+        keep={`idea:${project.id}`}
       />
       <ListTools
         name={project.name}
@@ -82,6 +84,7 @@ export function ProjectIdeas({ project }: { project: Project }) {
         pasting={pasting}
         onPasting={setPasting}
       />
+      {completed.length > 0 && <CompletedIdeas ideas={completed} onReopen={(task) => setDone(task, false)} onRename={rename} onDelete={removeTask} />}
     </div>
   );
 }

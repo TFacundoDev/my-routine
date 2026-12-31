@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useKeptText } from "@/shared/hooks/use-kept-text";
 import { t } from "@/shared/i18n";
 import { newId } from "@/shared/lib/id";
 import { whenSaved } from "@/shared/query/when-saved";
@@ -8,7 +9,7 @@ import { Button, ChipGroup, Icon, TextField, useToast } from "@/shared/ui";
 import { useLearning, useLearningActions } from "../application/use-learning";
 import { CategoryPicker, type CategoryChoice } from "./CategoryPicker";
 
-type LearningTarget = "topic" | "concept" | "idea";
+type LearningTarget = "category" | "topic" | "concept" | "idea";
 
 interface LearningCaptureFormProps {
   onBack?: () => void;
@@ -19,7 +20,7 @@ interface LearningCaptureFormProps {
 }
 
 /**
- * Anotar algo rápido: un tema nuevo, un concepto dentro de un tema o una idea para un proyecto.
+ * Anotar algo rápido: una categoría, un tema nuevo, un concepto dentro de un tema o una idea para un proyecto.
  * Lo usan el "+" de Hoy y el de Aprender.
  */
 export function LearningCaptureForm({ onBack, onDone, defaultTarget = "topic", defaultCategoryId = null }: LearningCaptureFormProps) {
@@ -27,8 +28,10 @@ export function LearningCaptureForm({ onBack, onDone, defaultTarget = "topic", d
   const actions = useLearningActions();
   const toast = useToast();
   const topics = data?.topics ?? [];
-  const [text, setText] = useState("");
+  const categories = data?.categories ?? [];
   const [target, setTarget] = useState<LearningTarget>(defaultTarget);
+  const asIdea = target === "idea";
+  const [text, setText] = useKeptText(asIdea ? "new-idea" : "new-learning");
   const [topicId, setTopicId] = useState("");
   const projects = data?.projects ?? [];
   const [projectId, setProjectId] = useState("");
@@ -38,7 +41,7 @@ export function LearningCaptureForm({ onBack, onDone, defaultTarget = "topic", d
   // Sin temas todavía, solo se puede crear uno nuevo.
   const asConcept = target === "concept" && topics.length > 0;
   const chosenTopic = topics.find((t) => t.id === topicId) ?? topics[0];
-  const asIdea = target === "idea";
+  const asCategory = target === "category";
   const chosenProject = projects.find((p) => p.id === projectId) ?? projects[0];
   const valid = value.length > 0 && (!asConcept || chosenTopic !== undefined) && (!asIdea || chosenProject !== undefined || projectName.trim().length > 0);
 
@@ -67,6 +70,8 @@ export function LearningCaptureForm({ onBack, onDone, defaultTarget = "topic", d
               actions.updateProjectTasks.mutate({ id: project.id, updater: (tasks) => tasks.filter((t) => t.id !== id) }),
             ),
           );
+        } else if (asCategory) {
+          whenSaved(actions.addCategory.mutateAsync(value), (created) => toast.showUndo(t("New category: {value}", { value }), () => actions.deleteCategory.mutate(created.id)));
         } else if (asConcept && chosenTopic) {
           whenSaved(actions.addItem.mutateAsync({ topicId: chosenTopic.id, title: value }), (created) =>
             toast.showUndo(t("“{value}” added to {name}", { value, name: chosenTopic.name }), () => actions.deleteItem.mutate(created.id)),
@@ -74,6 +79,7 @@ export function LearningCaptureForm({ onBack, onDone, defaultTarget = "topic", d
         } else {
           whenSaved(addTopic(), (created) => toast.showUndo(t("New topic: {value}", { value }), () => actions.deleteTopic.mutate(created.id)));
         }
+        setText("");
         onDone();
       }}
     >
@@ -83,14 +89,15 @@ export function LearningCaptureForm({ onBack, onDone, defaultTarget = "topic", d
           {t("Back")}
         </button>
       )}
-      {!asIdea && topics.length > 0 && (
+      {!asIdea && topics.length + categories.length > 0 && (
         <ChipGroup
           label={t("What it is")}
-          value={asConcept ? "concept" : "topic"}
+          value={asCategory ? "category" : asConcept ? "concept" : "topic"}
           onChange={setTarget}
           options={[
+            { value: "category" as const, label: t("Category") },
             { value: "topic" as const, label: t("Topic") },
-            { value: "concept" as const, label: t("Concept") },
+            ...(topics.length > 0 ? [{ value: "concept" as const, label: t("Concept") }] : []),
           ]}
         />
       )}
@@ -114,8 +121,10 @@ export function LearningCaptureForm({ onBack, onDone, defaultTarget = "topic", d
           </label>
         ))}
       <TextField
-        label={asIdea ? t("Idea") : asConcept ? t("Concept") : t("Topic")}
-        placeholder={asIdea ? t("e.g. add dark mode") : asConcept ? t("e.g. volumes, hooks, indexes…") : t("e.g. Docker, React, SQL…")}
+        label={asIdea ? t("Idea") : asCategory ? t("Category name") : asConcept ? t("Concept") : t("Topic")}
+        placeholder={
+          asIdea ? t("e.g. add dark mode") : asCategory ? t("e.g. Backend, Frontend, Databases") : asConcept ? t("e.g. volumes, hooks, indexes…") : t("e.g. Docker, React, SQL…")
+        }
         autoFocus
         value={text}
         onChange={(e) => setText(e.target.value)}
@@ -132,7 +141,7 @@ export function LearningCaptureForm({ onBack, onDone, defaultTarget = "topic", d
           </select>
         </label>
       )}
-      {!asIdea && !asConcept && <CategoryPicker categories={data?.categories ?? []} value={category} onChange={setCategory} />}
+      {!asIdea && !asCategory && !asConcept && <CategoryPicker categories={categories} value={category} onChange={setCategory} />}
       <Button type="submit" variant="primary" size="lg" disabled={!valid}>
         {t("Add")}
       </Button>

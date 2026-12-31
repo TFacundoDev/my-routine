@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createEntity } from "@/shared/domain/entity";
-import { belongsToBlock, describeStudyLog, moveTopic, nextStatus, reorder, searchStudy, sortItems, topicProgress, topicsIn, type Project, type Topic, type TopicItem, lastSeen, completedIdeas, markIdea, moveIdea, openIdeas, withIdeaDays } from "./learning";
+import { belongsToBlock, describeStudyLog, moveTopic, nextStatus, reorder, searchStudy, sortItems, topicProgress, topicsIn, type Project, type StudyLog, type Topic, type TopicItem, lastSeen, completedIdeas, markIdea, moveIdea, openIdeas, recentPlaces, withIdeaDays } from "./learning";
 
 describe("aprendizaje", () => {
   it("el estado rota: por aprender → aprendiendo → aprendido → por aprender", () => {
@@ -82,17 +82,14 @@ describe("ideas completadas", () => {
   const project = (id: string, tasks: Project["tasks"]): Project => ({ ...base, id, name: id, position: 0, tasks });
   const projects = [project("CVA", [idea("hoy", "2026-12-26"), idea("ayer", "2026-12-25"), { id: "falta", text: "falta", done: false }]), project("Juntada", [idea("vieja"), idea("ayer-2", "2026-12-25")])];
 
-  it("las de hoy siguen en su proyecto, en su lugar, y las demás se agrupan por proyecto, lo más nuevo primero", () => {
-    expect(openIdeas(projects[0]!, "2026-12-26").map((t) => t.id)).toEqual(["hoy", "falta"]);
-    expect(completedIdeas(projects, "2026-12-26").map((c) => [c.project.name, c.ideas.map((i) => i.id)])).toEqual([
-      ["CVA", ["ayer"]],
-      ["Juntada", ["ayer-2", "vieja"]],
-    ]);
+  it("van aparte de lo que falta, lo más nuevo primero", () => {
+    expect(completedIdeas(projects[0]!).map((t) => t.id)).toEqual(["hoy", "ayer"]);
+    expect(completedIdeas(projects[1]!).map((t) => t.id)).toEqual(["ayer-2", "vieja"]);
   });
 
-  it("al otro día pasan a completadas", () => {
+  it("en Hoy se ven las que faltan y las de ese día", () => {
+    expect(openIdeas(projects[0]!, "2026-12-26").map((t) => t.id)).toEqual(["hoy", "falta"]);
     expect(openIdeas(projects[0]!, "2026-12-27").map((t) => t.id)).toEqual(["falta"]);
-    expect(completedIdeas(projects, "2026-12-27")[0]?.ideas.map((i) => i.id)).toEqual(["hoy", "ayer"]);
   });
 
   it("arrastrar una idea la pone en el lugar de la otra, con las ya hechas en el medio", () => {
@@ -153,5 +150,21 @@ describe("conceptos ya vistos", () => {
       "2026-12-25",
     );
     expect([...seen]).toEqual([["a", "2026-12-10"]]);
+  });
+});
+
+describe("seguir donde quedaste", () => {
+  const project = (id: string): Project => ({ ...base, id, name: id, position: 0, tasks: [] });
+  const data = { projects: [project("CVA"), project("Juntada")], topics: [topic("docker", 0), topic("sql", 1)], items: [item("redes", "docker", 0), item("índices", "sql", 0)] };
+  const log = (target: StudyLog["target"], refId: string, day: string): StudyLog => ({ ...base, id: refId + day, target, refId, date: day, createdAt: `${day}T10:00:00.000Z` });
+  const logs = [log("project", "CVA", "2026-12-20"), log("item", "redes", "2026-12-22"), log("project", "CVA", "2026-12-23"), log("project", "borrado", "2026-12-24"), log("item", "índices", "2026-12-19")];
+
+  it("lo último primero, sin repetir ni mostrar lo que se borró", () => {
+    expect(recentPlaces(logs, data, "")).toEqual(["CVA", "docker", "sql"]);
+    expect(recentPlaces(logs, data, "borrado")).toEqual(["CVA", "docker", "sql"]);
+  });
+
+  it("lo que abriste recién va antes, aunque no hayas marcado nada", () => {
+    expect(recentPlaces(logs, data, "Juntada")).toEqual(["Juntada", "CVA", "docker"]);
   });
 });

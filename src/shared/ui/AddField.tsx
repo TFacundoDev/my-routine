@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, type ClipboardEvent } from "react";
+import type { ClipboardEvent } from "react";
+import { useKeptText } from "../hooks/use-kept-text";
 import { cn } from "../lib/cn";
 import { Icon } from "./Icon";
 import { TONES, type Tone } from "./tones";
@@ -39,15 +40,19 @@ interface AddFieldProps {
   placeholder: string;
   onAdd: (text: string) => void;
   onPaste?: (event: ClipboardEvent<HTMLInputElement>) => void;
+  /** Con un nombre propio, lo que quedó a medio escribir sigue ahí al volver. */
+  keep?: string;
+  /** El fondo, si no va adentro de una tarjeta. */
+  className?: string;
 }
 
 /** Un renglón más de la lista donde se escribe algo nuevo. Enter o el botón (que aparece al escribir) lo suman. */
-export function AddField({ tone, label, addLabel, placeholder, onAdd, onPaste }: AddFieldProps) {
-  const [text, setText] = useState("");
+export function AddField({ tone, label, addLabel, placeholder, onAdd, onPaste, keep, className = "bg-bg" }: AddFieldProps) {
+  const [text, setText] = useKeptText(keep);
   const empty = !text.trim();
   return (
     <form
-      className="flex min-h-13 items-center rounded-2xl bg-bg pr-1"
+      className={cn("flex min-h-13 items-center rounded-2xl pr-1", className)}
       onSubmit={(e) => {
         e.preventDefault();
         if (empty) return;
