@@ -28,6 +28,20 @@ import type { Release } from "./release";
  */
 export const RELEASES: readonly [Release, ...Release[]] = [
   {
+    version: "1.7.0",
+    date: "2026-12-31",
+    changes: [
+      { kind: "new", en: "In Today, pick up your last projects and topics with one tap.", es: "En Hoy, seguí con tus últimos proyectos y temas de un toque." },
+      { kind: "new", en: "Rename and delete right where you are, with no edit mode.", es: "Renombrá y borrá ahí mismo, sin modo edición." },
+      { kind: "better", en: "Each project keeps its completed ideas apart.", es: "Cada proyecto guarda aparte sus ideas completadas." },
+      { kind: "better", en: "Copying a list only takes what's left to do.", es: "Copiar una lista solo lleva lo que falta." },
+      { kind: "better", en: "What you were writing in Learning is still there when you come back.", es: "Lo que estabas escribiendo en Aprender sigue ahí al volver." },
+      { kind: "better", en: "Learning opens where you left it: Topics or Projects.", es: "Aprender se abre donde lo dejaste: Temas o Proyectos." },
+      { kind: "better", en: "Plus includes 6 words, 6 sentences and 3 AI audios a day.", es: "Plus incluye 6 palabras, 6 oraciones y 3 audios de IA por día." },
+      { kind: "better", en: "On a computer, the date categories fit on one line.", es: "En la compu, las categorías de las fechas entran en una sola fila." },
+    ],
+  },
+  {
     version: "1.6.0",
     date: "2026-12-30",
     changes: [

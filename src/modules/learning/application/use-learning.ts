@@ -16,7 +16,6 @@ import {
   type Topic,
   type TopicCategory,
   type TopicItem,
-  lastSeen,
 } from "../domain/learning";
 import type { ListLine } from "../domain/text-list";
 import type { LearningSnapshot, RestorableKind, StudyBlockRef } from "../data/learning.repository";
@@ -67,10 +66,9 @@ export function useStudyDoneBlocks(date: string, blockIds: string[]): ReadonlySe
   return done;
 }
 
-/** Qué conceptos ya habías visto otros días, y cuándo fue la última vez. */
-export function useSeenItems(today: string): ReadonlyMap<string, string> | undefined {
-  const { data } = useQuery({ queryKey: [...learningKeys.all, "seen"], queryFn: () => getLearningRepository().studyBetween("0000-01-01", "9999-12-31") });
-  return data ? lastSeen(data, today) : undefined;
+/** Todo lo anotado en Hoy, de cualquier día: para saber qué ya se vio y en qué se estuvo. */
+export function useStudyLogs(): StudyLog[] | undefined {
+  return useQuery({ queryKey: [...learningKeys.all, "logs"], queryFn: () => getLearningRepository().studyBetween("0000-01-01", "9999-12-31") }).data;
 }
 
 /** Marcar o desmarcar un concepto o un proyecto como hecho ese día. */

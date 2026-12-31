@@ -1,11 +1,13 @@
 "use client";
 
 import { SortableContext, verticalListSortingStrategy } from "@dnd-kit/sortable";
-import type { ButtonHTMLAttributes, ReactNode, Ref } from "react";
+import { useState, type ButtonHTMLAttributes, type ReactNode, type Ref } from "react";
+import { t } from "@/shared/i18n";
 import { cn } from "@/shared/lib/cn";
 import { useIsDesktop } from "@/shared/hooks/use-media-query";
 import { Icon, TONES, type Tone } from "@/shared/ui";
 import { HOLDABLE, LIFTED, useHoldToMove } from "@/shared/ui/SortableList";
+import { InlineText } from "./InlineText";
 import { FOLDER, HoldBoard, useCardLifted, useFolderDrop } from "./hold-board";
 
 export interface ShelfItem {
@@ -22,6 +24,10 @@ export interface ShelfItem {
   content: ReactNode;
   /** No se ordena: queda siempre al final. */
   fixed?: boolean;
+  /** Cambiarle el nombre o borrarla. Los botones aparecen al abrirla. */
+  nameLabel?: string;
+  onRename?: (name: string) => void;
+  onDelete?: () => void;
 }
 
 interface ShelfProps {
@@ -92,12 +98,14 @@ function StackedShelf(props: InnerProps) {
               <Folder key={item.id} item={item} onStep={step(item)} className="bg-surface">
                 {(grip) => (
                   <>
-                    <h2>
-                      <button {...grip} type="button" aria-expanded={expanded} aria-label={nameOf(item)} onClick={() => onOpen(expanded ? null : item.id)}>
-                        <Label item={item} />
-                        <Icon name={expanded ? "chevronUp" : "chevronDown"} size={20} className="flex-none text-muted" />
-                      </button>
-                    </h2>
+                    <Editable item={item} active={expanded}>
+                      <h2 className="min-w-0 flex-1">
+                        <button {...grip} type="button" aria-expanded={expanded} aria-label={nameOf(item)} onClick={() => onOpen(expanded ? null : item.id)}>
+                          <Label item={item} whole={expanded} />
+                          <Icon name={expanded ? "chevronUp" : "chevronDown"} size={20} className="flex-none text-muted" />
+                        </button>
+                      </h2>
+                    </Editable>
                     {expanded && <div className="animate-[fade-in_160ms_ease-out] px-3 pb-3">{item.content}</div>}
                   </>
                 )}
@@ -138,12 +146,45 @@ function SideShelf(props: InnerProps) {
       </div>
       {selected && (
         <section key={selected.id} aria-labelledby="shelf-title" className="flex animate-[fade-in_160ms_ease-out] flex-col gap-4 rounded-3xl bg-surface p-5">
-          <h2 id="shelf-title" className="font-display text-2xl font-bold break-words">
-            {selected.title}
-          </h2>
+          <Editable item={selected} active>
+            <h2 id="shelf-title" className="min-w-0 flex-1 font-display text-2xl font-bold break-words">
+              {selected.title}
+            </h2>
+          </Editable>
           {selected.content}
         </section>
       )}
+    </div>
+  );
+}
+
+/** El nombre de una carpeta abierta, con los botones para cambiarlo y para borrarla al lado. */
+function Editable({ item, active, children }: { item: ShelfItem; active: boolean; children: ReactNode }) {
+  const [renaming, setRenaming] = useState(false);
+  const { title, nameLabel, onRename, onDelete } = item;
+  if (!active || !onRename || !onDelete) return children;
+  if (renaming)
+    return (
+      <div className="flex min-h-17 items-center px-3">
+        <InlineText value={title} label={nameLabel ?? title} startEditing onEditingChange={(editing) => !editing && setRenaming(false)} onSave={onRename} />
+      </div>
+    );
+  const button = "flex size-11 flex-none cursor-pointer items-center justify-center rounded-xl";
+  return (
+    <div className="flex items-center pr-1">
+      {children}
+      <button
+        type="button"
+        aria-label={t("Rename {name}", { name: title })}
+        title={t("Rename")}
+        onClick={() => setRenaming(true)}
+        className={cn(button, "text-muted hover:text-ink")}
+      >
+        <Icon name="edit" size={18} />
+      </button>
+      <button type="button" aria-label={t("Delete {name}", { name: title })} title={t("Delete")} onClick={onDelete} className={cn(button, "text-danger")}>
+        <Icon name="trash" size={18} />
+      </button>
     </div>
   );
 }
@@ -169,14 +210,14 @@ function Folder({ item, onStep, className, children }: FolderProps) {
 const ROW = "flex min-h-17 w-full cursor-pointer items-center gap-3 rounded-3xl p-3 text-left";
 const nameOf = (item: ShelfItem) => (item.hint ? `${item.title} ${item.hint}` : item.title);
 
-function Label({ item }: { item: ShelfItem }) {
+function Label({ item, whole = false }: { item: ShelfItem; whole?: boolean }) {
   return (
     <>
       <span aria-hidden="true" className={cn("flex size-11 flex-none items-center justify-center rounded-xl font-display text-xl font-bold tabular-nums", TONES[item.tone].soft)}>
         {item.badge}
       </span>
       <span className="flex min-w-0 flex-1 flex-col gap-2">
-        <span className="truncate text-base font-semibold">{item.title}</span>
+        <span className={cn("text-base font-semibold", whole ? "break-words" : "truncate")}>{item.title}</span>
         {item.bar}
       </span>
     </>

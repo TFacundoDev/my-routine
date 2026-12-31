@@ -34,7 +34,10 @@ test("en Hoy se distingue lo aprendido, lo que está en curso y lo ya visto", as
   await start(learning());
   const dialog = await openBlock(page, "Programar");
   await dialog.getByRole("button", { name: "Topics" }).click();
-  await dialog.getByRole("button", { name: "Docker" }).click();
+  await dialog
+    .getByRole("button", { name: /^Docker$/ })
+    .last()
+    .click();
   await expect(dialog.getByRole("button", { name: "Imágenes Learned" })).toBeVisible();
   await expect(dialog.getByRole("button", { name: "Volúmenes In progress" })).toBeVisible();
   await expect(dialog.getByRole("button", { name: /^Redes Seen .*Dec 18/ })).toBeVisible();
@@ -67,10 +70,11 @@ test("en Hoy se marcan varias ideas de un proyecto y quedan hechas también ahí
   await page.goto("/aprendizaje/proyectos");
   await page.getByRole("button", { name: "Mi Rutina 2 ideas to do" }).click();
   await expect(page.getByRole("checkbox", { name: "Modo oscuro: pending" })).toBeVisible();
-  // Lo hecho hoy sigue a la vista, tildado, hasta que termine el día.
+  // Lo hecho no se mezcla con lo que falta: está aparte, cerrado.
+  await expect(page.getByRole("checkbox")).toHaveCount(2);
+  await page.getByRole("button", { name: "Completed 2" }).click();
   await expect(page.getByRole("checkbox", { name: "Arreglar el login: done" })).toBeVisible();
   await expect(page.getByRole("checkbox", { name: "Publicar la app: done" })).toBeVisible();
-  await expect(page.getByRole("button", { name: /^Completed/ })).toHaveCount(0);
 });
 
 test("las ideas se ordenan arrastrando, en Hoy y en Proyectos, sin marcarlas", async ({ page, start }) => {
@@ -87,6 +91,8 @@ test("las ideas se ordenan arrastrando, en Hoy y en Proyectos, sin marcarlas", a
   for (const row of await rows.all()) await expect(row).toHaveAttribute("aria-pressed", "false");
   await rows.nth(0).click();
   await expect(rows.nth(0)).toHaveAttribute("aria-pressed", "true");
+  await rows.nth(0).click();
+  await expect(rows.nth(0)).toHaveAttribute("aria-pressed", "false");
 
   await page.goto("/aprendizaje/proyectos");
   await page.getByRole("button", { name: /^CVA/ }).click();
@@ -98,24 +104,29 @@ test("las ideas se ordenan arrastrando, en Hoy y en Proyectos, sin marcarlas", a
   await expect(ideas).toHaveText(["Dos", "Uno", "Tres"]);
   await expect.poll(async () => (await savedRows(page, "projects"))[0]?.tasks).toMatchObject([{ id: "Dos" }, { id: "Uno" }, { id: "Tres" }]);
   await page.reload();
-  await page.getByRole("button", { name: /^CVA/ }).click();
+  // El proyecto sigue abierto.
   await expect(ideas).toHaveText(["Dos", "Uno", "Tres"]);
+  if (!isDesktop(page)) {
+    await holdAndDrag(page, ideas.nth(0), ideas.nth(2));
+    await expect(ideas).toHaveText(["Uno", "Tres", "Dos"]);
+  }
 });
 
-test("las ideas hechas otros días están en Completed y se pueden volver a abrir", async ({ page, start }) => {
+test("cada proyecto tiene aparte sus ideas completadas, y se pueden volver a abrir", async ({ page, start }) => {
   const done = (id: string, text: string, doneOn?: string) => ({ id, text, done: true, ...(doneOn && { doneOn }) });
   await start({ projects: [entity({ name: "CVA", position: 0, tasks: [done("a", "Catálogo", "2026-12-01"), done("b", "Logo"), { id: "c", text: "Admin", done: false }] })] });
   await page.goto("/aprendizaje/proyectos");
+  await page.getByRole("button", { name: /^CVA/ }).click();
   await page.getByRole("button", { name: "Completed 2" }).click();
-  const window = page.getByRole("dialog", { name: "Completed" });
-  await expect(window.getByRole("button", { name: "CVA 2" })).toHaveAttribute("aria-expanded", "true");
-  await expect(window.getByText("Tue, Dec 1")).toBeVisible();
+  await expect(page.getByText("Tue, Dec 1")).toBeVisible();
   await page.getByRole("checkbox", { name: "Logo: done", exact: true }).click();
-  await expect(page.getByText("Back in CVA")).toBeVisible();
-  await page.keyboard.press("Escape");
-  await expect(page.getByRole("button", { name: "Completed 1" })).toBeVisible();
-  await page.getByRole("button", { name: "CVA 2 ideas to do" }).click();
   await expect(page.getByRole("checkbox", { name: "Logo: pending" })).toBeVisible();
+
+  // Al tildarla pasa a Completadas, y se puede deshacer.
+  await page.getByRole("checkbox", { name: "Admin: pending" }).click();
+  await expect(page.getByRole("list", { name: "Completed" }).getByRole("checkbox")).toHaveCount(2);
+  await page.getByRole("button", { name: "Undo" }).click();
+  await expect(page.getByRole("checkbox", { name: "Admin: pending" })).toBeVisible();
 });
 
 test("en Hoy un solo campo busca lo que hiciste o lo anota", async ({ page, start }) => {
@@ -143,7 +154,7 @@ test("anotar una idea desde Hoy aparece en el proyecto", async ({ page, start })
   await page.goto("/aprendizaje/proyectos");
   await page.getByRole("button", { name: /^Mi Rutina/ }).click();
   await page.getByRole("checkbox", { name: "Modo oscuro: pending" }).click();
-  await expect(page.getByRole("checkbox", { name: "Modo oscuro: done" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Completed 1" })).toBeVisible();
 });
 
 test("dentro de un tema se cambia el estado de un concepto y se agregan otros", async ({ page, start }) => {
@@ -161,16 +172,110 @@ test("dentro de un tema se cambia el estado de un concepto y se agregan otros", 
   await expect(page.getByRole("button", { name: /^Docker.*2 of 5 learned/ })).toBeVisible();
 });
 
-test("las manijas y los menús aparecen solo al editar", async ({ page, start }) => {
+test("una categoría abierta se renombra y se borra ahí mismo", async ({ page, start }) => {
   await start(learning());
   await page.goto("/aprendizaje/temas");
-  const handle = page.getByRole("button", { name: "Move category Backend" });
-  await expect(page.getByRole("button", { name: /^Backend/ })).toBeVisible();
-  await expect(handle).toHaveCount(0);
-  await page.getByRole("button", { name: "Edit topics" }).click();
-  await expect(handle).toBeVisible();
-  await page.getByRole("button", { name: "Done" }).click();
-  await expect(handle).toHaveCount(0);
+  await page.getByRole("button", { name: /^Backend/ }).click();
+  await page.getByRole("button", { name: "Rename Backend" }).click();
+  await page.getByLabel("Category name").fill("Servidores");
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("button", { name: "Servidores 1 topic" })).toBeVisible();
+  // Sus temas no se pierden, así que no pregunta.
+  await page.getByRole("button", { name: "Delete Servidores" }).click();
+  await expect(page.getByRole("button", { name: /^Docker/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Servidores/ })).toHaveCount(0);
+  await page.getByRole("button", { name: "Undo" }).click();
+  await expect(page.getByRole("button", { name: "Servidores 1 topic" })).toBeVisible();
+});
+
+test("un tema abierto se renombra, se mueve, ordena sus conceptos y se borra", async ({ page, start }) => {
+  await start(learning());
+  await page.goto("/aprendizaje/temas");
+  await page.getByRole("button", { name: /^Backend/ }).click();
+  await page.getByRole("button", { name: /^Docker/ }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Rename" }).click();
+  await page.getByLabel("Topic name").fill("Contenedores");
+  await page.keyboard.press("Enter");
+  const topic = page.getByRole("dialog", { name: "Contenedores" });
+  const concepts = topic.getByRole("button", { name: /^Concept: / });
+  await dragRow(page, concepts.nth(0), concepts.nth(2));
+  await expect(concepts).toHaveText(["Volúmenes", "Redes", "Imágenes", "Compose"]);
+
+  await topic.getByRole("button", { name: "Move" }).click();
+  await page.getByRole("dialog", { name: "Move “Contenedores” to…" }).getByRole("button", { name: "No category" }).click();
+  await expect.poll(async () => (await savedRows(page, "topics"))[0]?.categoryId).toBe(null);
+  await topic.getByRole("button", { name: "Delete", exact: true }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Delete" }).click();
+  await expect(topic).toHaveCount(0);
+  await page.getByRole("button", { name: "Undo" }).click();
+  await expect.poll(async () => (await savedRows(page, "topics"))[0]?.deletedAt).toBe(null);
+});
+
+test("lo que se estaba escribiendo sigue ahí al volver", async ({ page, start }) => {
+  await start(learning());
+  await page.goto("/aprendizaje/proyectos");
+  await page.getByRole("button", { name: /^Mi Rutina/ }).click();
+  const idea = page.getByLabel("New idea for Mi Rutina");
+  await idea.fill("Una idea a medio");
+  await page.getByRole("navigation", { name: "Sections" }).getByRole("link", { name: "Gym" }).click();
+  await expect(page).toHaveURL("/gym");
+  await page.getByRole("navigation", { name: "Sections" }).getByRole("link", { name: "Learning" }).click();
+  await expect(idea).toHaveValue("Una idea a medio");
+  await page.reload();
+  await expect(idea).toHaveValue("Una idea a medio");
+  await idea.press("Enter");
+  await expect(page.getByRole("checkbox", { name: "Una idea a medio: pending" })).toBeVisible();
+  await page.reload();
+  await expect(idea).toHaveValue("");
+});
+
+test("se suman categorías, temas y proyectos uno atrás del otro", async ({ page, start }) => {
+  await start(learning());
+  await page.goto("/aprendizaje/temas");
+  for (const name of ["Frontend", "Redes", "Bases"]) {
+    await page.getByLabel("New category").fill(name);
+    await page.keyboard.press("Enter");
+    await expect(page.getByRole("button", { name: `${name} 0 topics` })).toBeVisible();
+  }
+  await page.getByRole("button", { name: /^Frontend/ }).click();
+  for (const name of ["React", "CSS"]) {
+    await page.getByLabel("New topic").fill(name);
+    await page.keyboard.press("Enter");
+  }
+  await expect(page.getByRole("button", { name: "Frontend 2 topics" })).toBeVisible();
+
+  await page.goto("/aprendizaje/proyectos");
+  for (const name of ["CVA", "Juntada"]) {
+    await page.getByLabel("New project").fill(name);
+    await page.keyboard.press("Enter");
+    await expect(page.getByRole("list", { name: "Projects" }).getByRole("button", { name })).toBeVisible();
+  }
+});
+
+test("en Hoy los temas se abren por categoría, y lo último queda a mano", async ({ page, start }) => {
+  const seed = learning();
+  const frontend = entity({ name: "Frontend", position: 1 });
+  const react = entity({ name: "React", notes: "", position: 0, categoryId: frontend.id });
+  await start({
+    ...seed,
+    topicCategories: [...seed.topicCategories!, frontend],
+    topics: [...seed.topics!, react],
+    topicItems: [...seed.topicItems!, entity({ topicId: react.id, title: "Hooks", status: 0, position: 0 })],
+  });
+  let dialog = await openBlock(page, "Programar");
+  // Docker está porque se estudió otro día.
+  await expect(dialog.getByRole("button", { name: "React" })).toHaveCount(0);
+  await dialog.getByRole("button", { name: "Topics" }).click();
+  await expect(dialog.getByRole("button", { name: "React" })).toHaveCount(0);
+  await dialog.getByRole("button", { name: "Frontend 1 topic" }).click();
+  await dialog.getByRole("button", { name: "React" }).click();
+  await expect(dialog.getByRole("button", { name: "Hooks" })).toBeVisible();
+
+  await page.reload();
+  dialog = await openBlock(page, "Programar");
+  await dialog.getByRole("button", { name: "React" }).click();
+  await dialog.getByRole("button", { name: "Hooks" }).click();
+  await expect(dialog.getByRole("region", { name: "What you did today" }).getByText("Hooks")).toBeVisible();
 });
 
 test("los proyectos muestran sus ideas al tocarlos; en el celular arrancan cerrados", async ({ page, start }) => {
@@ -196,21 +301,20 @@ test("los proyectos muestran sus ideas al tocarlos; en el celular arrancan cerra
 
   // Uno nuevo queda abierto para anotarle ideas.
   await page.getByRole("button", { name: "Add a project" }).click();
-  await page.getByLabel("Name").fill("Juntada");
+  await page.getByLabel("Name", { exact: true }).fill("Juntada");
   await page.getByRole("button", { name: "Add", exact: true }).click();
   await expect(page.getByLabel("New idea for Juntada")).toBeVisible();
 });
 
-test("los proyectos se renombran y se borran desde Edit projects", async ({ page, start }) => {
-  await start(learning());
+test("un proyecto abierto se renombra y se borra ahí mismo", async ({ page, start }) => {
+  const seed = learning();
+  await start({ ...seed, projects: [entity({ name: "Mi Rutina", position: 0, tasks: [{ id: "a", text: "Logo", done: false }] })] });
   await page.goto("/aprendizaje/proyectos");
   await page.getByRole("button", { name: /^Mi Rutina/ }).click();
-  // Al abrir un proyecto no aparecen botones de más.
-  await expect(page.getByRole("button", { name: /^(Options for|Delete) / })).toHaveCount(0);
-  await page.getByRole("button", { name: "Edit projects" }).click();
-  await page.getByRole("button", { name: /^Project name: Mi Rutina/ }).click();
+  await page.getByRole("button", { name: "Rename Mi Rutina" }).click();
   await page.getByLabel("Project name").fill("My Routine");
   await page.keyboard.press("Enter");
+  // Con ideas adentro, pregunta antes.
   await page.getByRole("button", { name: "Delete My Routine" }).click();
   await page.getByRole("alertdialog").getByRole("button", { name: "Delete" }).click();
   await expect(page.getByText("What are you working on?")).toBeVisible();
@@ -248,7 +352,7 @@ test("al agregar un tema se elige su categoría o se crea una", async ({ page, s
   await start(learning());
   await page.goto("/aprendizaje/temas");
   await page.getByRole("button", { name: /^Backend/ }).click();
-  const add = page.getByRole("button", { name: "Add a topic or concept" });
+  const add = page.getByRole("button", { name: "Add a category, topic or concept" });
   const save = page.getByRole("button", { name: "Add", exact: true });
   await add.click();
   await page.getByRole("button", { name: "Topic", exact: true }).click();

@@ -53,7 +53,7 @@ const projectTaskSchema = z.object({
   id: z.string().min(1),
   text: z.string().min(1),
   done: z.boolean(),
-  /** Qué día se hizo: hasta que termina sigue a la vista, después pasa a las completadas. Las de antes no lo tienen. */
+  /** Qué día se hizo. Las de antes no lo tienen. */
   doneOn: z.string().optional(),
 });
 export type ProjectTask = z.infer<typeof projectTaskSchema>;
@@ -126,12 +126,12 @@ export function markIdea({ doneOn: _before, ...task }: ProjectTask, doneOn: stri
   return doneOn === null ? { ...task, done: false } : { ...task, done: true, doneOn };
 }
 
-/** Ideas de un proyecto a la vista ese día: las pendientes y las que se hicieron ese día, en su lugar. */
+/** Ideas para marcar en Hoy: las pendientes y las que se hicieron ese día, en su lugar. */
 export function openIdeas(project: Project, date: string): ProjectTask[] {
   return project.tasks.filter((t) => !t.done || t.doneOn === date);
 }
 
-/** Mueve una idea al lugar de otra, al arrastrarla. Las que no están a la vista (hechas otros días) quedan donde estaban respecto del resto. */
+/** Mueve una idea al lugar de otra, al arrastrarla. Las que no están a la vista (ya hechas) quedan donde estaban respecto del resto. */
 export function moveIdea(tasks: ProjectTask[], fromId: string, toId: string): ProjectTask[] {
   const from = tasks.findIndex((t) => t.id === fromId);
   const to = tasks.findIndex((t) => t.id === toId);
@@ -142,19 +142,9 @@ export function moveIdea(tasks: ProjectTask[], fromId: string, toId: string): Pr
   return next;
 }
 
-export interface CompletedProject {
-  project: Project;
-  ideas: ProjectTask[];
-}
-
-/** Las ideas hechas de cada proyecto, lo más nuevo primero. Las de hoy no: siguen en su proyecto hasta que termine el día. */
-export function completedIdeas(projects: Project[], today: string): CompletedProject[] {
-  return projects
-    .map((project) => ({
-      project,
-      ideas: project.tasks.filter((task) => task.done && task.doneOn !== today).sort((a, b) => (b.doneOn ?? "").localeCompare(a.doneOn ?? "")),
-    }))
-    .filter(({ ideas }) => ideas.length > 0);
+/** Las ideas ya hechas de un proyecto, lo más nuevo primero. */
+export function completedIdeas(project: Project): ProjectTask[] {
+  return project.tasks.filter((task) => task.done).sort((a, b) => (b.doneOn ?? "").localeCompare(a.doneOn ?? ""));
 }
 
 /** Las ideas hechas antes de guardar el día en cada una lo toman de lo anotado en Hoy, si está. */
@@ -179,6 +169,18 @@ export function lastSeen(logs: Array<Pick<StudyLog, "target" | "refId" | "date">
     if (log.date > (seen.get(log.refId) ?? "")) seen.set(log.refId, log.date);
   }
   return seen;
+}
+
+/**
+ * Los proyectos y temas en los que estuviste, lo último primero (ids): el que abriste recién y los de lo anotado en Hoy.
+ * Los que se borraron no van.
+ */
+export function recentPlaces(logs: StudyLog[], data: { topics: Topic[]; items: TopicItem[]; projects: Project[] }, lastOpened: string, max = 3): string[] {
+  const topicOf = new Map(data.items.map((item) => [item.id, item.topicId]));
+  const existing = new Set([...data.projects, ...data.topics].map((x) => x.id));
+  const worked = [...logs].sort((a, b) => b.createdAt.localeCompare(a.createdAt)).map((log) => (log.target === "project" ? log.refId : topicOf.get(log.refId)));
+  const places = [lastOpened, ...worked].filter((id): id is string => id !== undefined && existing.has(id));
+  return [...new Set(places)].slice(0, max);
 }
 
 export const STATUS_LABELS: Record<ItemStatus, string> = {

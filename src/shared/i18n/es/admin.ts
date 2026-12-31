@@ -4,7 +4,7 @@ export const admin = {
   Plus: "Plus",
   Basic: "Básico",
   "Everything, with no limits, and the admin panel.": "Todo, sin límites, y el panel de administración.",
-  "The whole app, with AI translations and the AI voice.": "Toda la app, con las traducciones y la voz de IA.",
+  "The whole app, with AI: 6 words, 6 sentences and 3 audios a day.": "Toda la app, con IA: 6 palabras, 6 oraciones y 3 audios por día.",
   "The whole app, except what uses AI.": "Toda la app, menos lo que usa IA.",
   "Your rank": "Tu rango",
   Rank: "Rango",

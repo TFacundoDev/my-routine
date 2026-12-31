@@ -51,7 +51,7 @@ export function UpcomingDates({ date, milestones }: { date: string; milestones: 
       {open && (
         <div className="mt-1 flex animate-[fade-in_160ms_ease-out] flex-col gap-2 rounded-2xl bg-surface p-3 lg:bg-bg">
           {kinds.length > 1 && (
-            <div role="group" aria-label={t("Category")} className="flex flex-wrap gap-1.5">
+            <div role="group" aria-label={t("Category")} className="flex flex-wrap gap-1.5 lg:gap-1">
               {(["all", ...kinds] as Filter[]).map((option) => (
                 <button
                   key={option}
@@ -59,7 +59,7 @@ export function UpcomingDates({ date, milestones }: { date: string; milestones: 
                   aria-pressed={option === chosen}
                   onClick={() => setFilter(option)}
                   className={cn(
-                    "min-h-10 cursor-pointer rounded-full px-3.5 text-[13px] font-semibold transition-colors",
+                    "min-h-10 cursor-pointer rounded-full px-3.5 text-[13px] font-semibold transition-colors lg:px-2.5",
                     option === chosen ? "bg-inverse text-inverse-ink" : "bg-line-soft text-ink",
                   )}
                 >

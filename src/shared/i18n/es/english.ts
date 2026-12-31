@@ -60,6 +60,8 @@ export const english = {
   "Writing one…": "Escribiendo una…",
   "Choose a meaning to get a suggestion": "Elegí un significado para pedir una sugerencia",
   "No suggestion right now. Try again in a moment.": "Ahora no hay sugerencia. Probá de nuevo en un rato.",
+  "That's all the AI translations for today. Write the meaning yourself, or try tomorrow.": "Ya usaste las traducciones de IA de hoy. Escribí vos el significado, o probá mañana.",
+  "That's all the AI sentences for today. Write yours, or try tomorrow.": "Ya usaste las oraciones de IA de hoy. Escribí la tuya, o probá mañana.",
   "Use it": "Usarla",
   "Another one": "Otra",
   "Delete word": "Borrar palabra",

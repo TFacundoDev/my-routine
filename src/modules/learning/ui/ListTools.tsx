@@ -2,13 +2,14 @@
 
 import { useState, type ClipboardEvent } from "react";
 import { plural, t, type PlainMessage } from "@/shared/i18n";
-import { Icon, Sheet, SheetActions, useToast, type IconName } from "@/shared/ui";
+import { Sheet, SheetActions, useToast } from "@/shared/ui";
 import { newLines, type ListLine } from "../domain/text-list";
+import { ToolButton } from "./ToolButton";
 
 interface ListToolsProps {
   /** De quién es la lista: el proyecto o el tema. */
   name: string;
-  /** La lista entera como texto. Vacía = todavía no hay nada para copiar. */
+  /** Lo que falta, como texto. Vacía = no hay nada para copiar. */
   text: string;
   /** Lo que ya está, para no agregarlo de nuevo. */
   existing: string[];
@@ -19,7 +20,7 @@ interface ListToolsProps {
   onPasting: (text: string | null) => void;
 }
 
-/** Copiar la lista entera, o pegar varias cosas juntas. */
+/** Copiar lo que falta, o pegar varias cosas juntas. */
 export function ListTools({ name, text, existing, onAdd, placeholder, pasting, onPasting }: ListToolsProps) {
   const toast = useToast();
   // Sin permiso para copiar se muestra el texto, para copiarlo a mano.
@@ -86,19 +87,6 @@ function PasteForm({ initial, existing, placeholder, onAdd }: { initial: string;
       </p>
       <SheetActions saveLabel={lines.length > 0 ? t("Add {count}", { count: lines.length }) : t("Add")} disabled={lines.length === 0} />
     </form>
-  );
-}
-
-function ToolButton({ icon, label, onClick }: { icon: IconName; label: string; onClick: () => void }) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className="flex min-h-11 cursor-pointer items-center gap-2 rounded-xl px-3 text-sm font-semibold text-muted transition-colors hover:text-ink active:bg-bg"
-    >
-      <Icon name={icon} size={18} />
-      {label}
-    </button>
   );
 }
 

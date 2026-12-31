@@ -6,20 +6,20 @@ import { conceptsAsText, ideasAsText, newLines } from "./text-list";
 const line = (text: string, done = false) => ({ text, done });
 
 describe("copiar y pegar listas", () => {
-  it("copia las ideas pendientes primero y marca las hechas", () => {
+  it("copia solo las ideas que faltan", () => {
     const tasks = [
       { id: "1", text: "Login", done: true },
       { id: "2", text: "Modo oscuro", done: false },
     ];
-    expect(ideasAsText(tasks)).toBe("- Modo oscuro\n- [x] Login");
+    expect(ideasAsText(tasks)).toBe("- Modo oscuro");
   });
 
-  it("copia los conceptos en su orden", () => {
+  it("copia los conceptos que faltan aprender, en su orden", () => {
     const item = (title: string, position: number, status: 0 | 1 | 2) => createEntity<TopicItem>({ topicId: "t", title, status, position });
-    expect(conceptsAsText([item("Redes", 1, 0), item("Volúmenes", 0, 2)])).toBe("- [x] Volúmenes\n- Redes");
+    expect(conceptsAsText([item("Redes", 1, 0), item("Volúmenes", 0, 2), item("Compose", 0, 1)])).toBe("- Compose\n- Redes");
   });
 
-  it("lo copiado se puede pegar en otro lado y queda igual", () => {
+  it("una casilla marcada entra como hecha", () => {
     expect(newLines("- Modo oscuro\n- [x] Login", []).lines).toEqual([line("Modo oscuro"), line("Login", true)]);
   });
 

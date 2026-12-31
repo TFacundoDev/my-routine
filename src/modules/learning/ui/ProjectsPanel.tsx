@@ -1,16 +1,14 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
-import { useToday } from "@/shared/hooks/use-today";
+import { useKeptText } from "@/shared/hooks/use-kept-text";
 import { plural, t } from "@/shared/i18n";
-import { Button, Icon, Sheet, TextField, type IconName } from "@/shared/ui";
+import { AddField, Button, Icon, Sheet, TextField } from "@/shared/ui";
 import { useLearningActions } from "../application/use-learning";
-import { completedIdeas, reorder, type Project } from "../domain/learning";
-import { CompletedIdeas } from "./CompletedIdeas";
+import { reorder, type Project } from "../domain/learning";
 import { IdeaBar } from "./ConceptBar";
 import { ProjectIdeas } from "./ProjectIdeas";
-import { ProjectsEditor } from "./ProjectsEditor";
 import { Shelf, type ShelfItem } from "./Shelf";
+import { useRemovals } from "./use-removals";
 
 interface ProjectsPanelProps {
   projects: Project[];
@@ -34,15 +32,11 @@ function projectItem(project: Project): ShelfItem {
   };
 }
 
-/** Tus proyectos con sus ideas, lo ya completado, y la ventana para sumar uno. Lo usan Proyectos y la guía de primer uso. */
+/** Tus proyectos con sus ideas. Abajo de la lista se suman todos los que quieras; el botón "+" abre una ventana para uno. */
 export function ProjectsPanel({ projects, adding, onAdding }: ProjectsPanelProps) {
   const actions = useLearningActions();
-  const [open, setOpen] = useState<string | null>(null);
-  const completed = completedIdeas(projects, useToday());
-  const completedCount = completed.reduce((sum, { ideas }) => sum + ideas.length, 0);
-  const [showCompleted, setShowCompleted] = useState(false);
-  const [editing, setEditing] = useState(false);
-  if (editing && projects.length > 0) return <ProjectsEditor projects={projects} onDone={() => setEditing(false)} />;
+  const [open, setOpen] = useKeptText("open-project");
+  const { removeProject } = useRemovals();
   return (
     <>
       {projects.length === 0 ? (
@@ -56,27 +50,28 @@ export function ProjectsPanel({ projects, adding, onAdding }: ProjectsPanelProps
       ) : (
         <Shelf
           label={t("Projects")}
-          open={open}
-          onOpen={setOpen}
+          open={open || null}
+          onOpen={(id) => setOpen(id ?? "")}
           onMove={(from, to) => actions.saveProjectOrder.mutate(reorder(projects, from, to))}
-          items={projects.map(projectItem)}
+          items={projects.map((project) => ({
+            ...projectItem(project),
+            nameLabel: t("Project name"),
+            onRename: (name) => actions.saveProject.mutate({ ...project, name }),
+            onDelete: () => void removeProject(project),
+          }))}
           footer={
-            <div className="flex flex-wrap items-center justify-between">
-              <FooterButton icon="edit" onClick={() => setEditing(true)}>
-                {t("Edit projects")}
-              </FooterButton>
-              {completedCount > 0 && (
-                <FooterButton icon="check" onClick={() => setShowCompleted(true)}>
-                  {t("Completed")} {completedCount}
-                </FooterButton>
-              )}
-            </div>
+            <AddField
+              tone="learn"
+              label={t("New project")}
+              addLabel={t("Add the project")}
+              placeholder={t("New project")}
+              onAdd={(name) => actions.addProject.mutate(name)}
+              keep="project"
+              className="bg-surface"
+            />
           }
         />
       )}
-      <Sheet open={showCompleted && completedCount > 0} onClose={() => setShowCompleted(false)} title={t("Completed")}>
-        <CompletedIdeas projects={completed} />
-      </Sheet>
       <Sheet open={adding} onClose={() => onAdding(false)} title={t("New project")}>
         <NewProject
           onAdd={(name) => {
@@ -90,23 +85,16 @@ export function ProjectsPanel({ projects, adding, onAdding }: ProjectsPanelProps
   );
 }
 
-function FooterButton({ icon, onClick, children }: { icon: IconName; onClick: () => void; children: ReactNode }) {
-  return (
-    <button type="button" onClick={onClick} className="flex min-h-11 cursor-pointer items-center gap-2 px-3 text-sm font-semibold text-muted hover:text-ink">
-      <Icon name={icon} size={16} className="flex-none" />
-      <span>{children}</span>
-    </button>
-  );
-}
-
 function NewProject({ onAdd }: { onAdd: (name: string) => void }) {
-  const [name, setName] = useState("");
+  const [name, setName] = useKeptText("new-project");
   return (
     <form
       className="flex flex-col gap-3"
       onSubmit={(e) => {
         e.preventDefault();
-        if (name.trim()) onAdd(name.trim());
+        if (!name.trim()) return;
+        onAdd(name.trim());
+        setName("");
       }}
     >
       <TextField label={t("Name")} placeholder={t("e.g. my first app")} autoFocus value={name} onChange={(e) => setName(e.target.value)} />
