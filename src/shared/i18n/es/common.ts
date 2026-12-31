@@ -34,15 +34,8 @@ export const common = {
   "The file couldn't be read.": "No se pudo leer el archivo.",
 
   "Add something": "Agregar algo",
-  "What do you want to add?": "¿Qué querés agregar?",
   "Add a word": "Agregar una palabra",
   "Add something to learn": "Agregar algo para aprender",
-  "Project idea": "Idea de un proyecto",
-  "English word": "Palabra en inglés",
-  "Save it now, complete it later.": "Guardala ahora y completala después.",
-  "Something to learn": "Algo para aprender",
-  "A new topic, or a concept in a topic.": "Un tema nuevo, o un concepto de un tema.",
-  "A change or something to add.": "Un cambio o algo para sumar.",
 
   Add: "Agregar",
   "Add “{text}”": "Agregar “{text}”",
@@ -97,4 +90,8 @@ export const common = {
   "All|dates": "Todas",
   "Upcoming dates": "Próximas fechas",
   "Backup downloaded: {name}": "Copia descargada: {name}",
+
+  "Move to another day": "Pasar a otro día",
+  "Move {day} to…": "Pasar el {day} a…",
+  "They swap": "Se intercambian",
 } as const;

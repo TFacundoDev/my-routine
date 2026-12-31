@@ -130,4 +130,18 @@ export const english = {
     "Completá estas palabras en inglés. Respondé SOLO con una línea por palabra, con este formato:",
   "word | Spanish translation | short English sentence that uses it": "palabra | traducción al español | oración corta en inglés que la use",
   "No titles, no numbering and no extra text.": "Sin títulos, sin numerar y sin texto de más.",
+
+  "Games and sites": "Juegos y páginas",
+  "Game: fill in the missing words of a song": "Juego: completás las palabras que faltan de una canción",
+  "Listen to a sentence and type it": "Escuchás una oración y la escribís",
+  "Short talks with accents from all over the world": "Charlas cortas con acentos de todo el mundo",
+  "Hear a word said by real people on YouTube, and repeat it": "Escuchás una palabra dicha por gente real en YouTube y la repetís",
+  "Answer out loud and Cambridge tells you your level": "Respondés en voz alta y Cambridge te dice tu nivel",
+  "Talk to someone who wants to learn Spanish": "Hablás con alguien que quiere aprender español",
+  "Write a text and Cambridge corrects it": "Escribís un texto y Cambridge te lo corrige",
+  "Game: type in English against the clock": "Juego: escribís en inglés contra reloj",
+  "Emails and messages to copy the style, with exercises": "Mails y mensajes de ejemplo, con ejercicios",
+  "Game: make words in 3 minutes": "Juego: armás palabras en 3 minutos",
+  "Game: choose the meaning; each hit donates rice": "Juego: elegís el significado y cada acierto dona arroz",
+  "Game: guess the word from its definition": "Juego: adivinás la palabra por su definición",
 } as const;

@@ -7,7 +7,7 @@ import { t } from "@/shared/i18n";
 import { matches } from "@/shared/lib/text";
 import { Button, Fab, Icon, Sheet } from "@/shared/ui";
 import { useLearning } from "../application/use-learning";
-import { LearningCaptureForm } from "./LearningCaptureForm";
+import { LearningCapture } from "./LearningCapture";
 import { LegacyInbox } from "./LegacyInbox";
 import { ConceptRow } from "./ConceptList";
 import { TopicSheet } from "./TopicSheet";
@@ -99,7 +99,7 @@ export function TopicsScreen() {
 
       <Fab tone="learn" label={t("Add a category, topic or concept")} onClick={() => setCapture(true)} />
       <Sheet open={capture} onClose={() => setCapture(false)} title={t("Add something to learn")}>
-        {capture && <LearningCaptureForm defaultCategoryId={viewing?.id ?? null} onDone={() => setCapture(false)} />}
+        <LearningCapture defaultCategoryId={viewing?.id ?? null} />
       </Sheet>
       <TopicSheet topic={topics.find((t) => t.id === topicId) ?? null} topics={topics} categories={categories} items={items} onClose={() => setTopicId(null)} />
     </div>

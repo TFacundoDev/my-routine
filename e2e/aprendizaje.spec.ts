@@ -146,7 +146,7 @@ test("en Hoy un solo campo busca lo que hiciste o lo anota", async ({ page, star
 test("anotar una idea desde Hoy aparece en el proyecto", async ({ page, start }) => {
   await start(learning());
   await page.getByRole("button", { name: "Add something", exact: true }).click();
-  await page.getByRole("button", { name: /^Project idea/ }).click();
+  await page.getByRole("button", { name: "Idea", exact: true }).click();
   await page.getByLabel("Idea", { exact: true }).fill("Modo oscuro");
   await page.getByRole("button", { name: "Add", exact: true }).click();
   await expect(page.getByText("Idea added to Mi Rutina")).toBeVisible();
@@ -155,6 +155,24 @@ test("anotar una idea desde Hoy aparece en el proyecto", async ({ page, start })
   await page.getByRole("button", { name: /^Mi Rutina/ }).click();
   await page.getByRole("checkbox", { name: "Modo oscuro: pending" }).click();
   await expect(page.getByRole("button", { name: "Completed 1" })).toBeVisible();
+});
+
+test("el + agrega varios seguidos, en el tema elegido, y se deshace el último", async ({ page, start }) => {
+  await start(learning());
+  await page.getByRole("button", { name: "Add something", exact: true }).click();
+  const sheet = page.getByRole("dialog", { name: "Add something" });
+  await sheet.getByRole("button", { name: "Concept", exact: true }).click();
+  // Al elegir qué, ya se puede escribir.
+  await expect(sheet.getByRole("textbox")).toBeFocused();
+  for (const title of ["Volumes", "Networks"]) {
+    await page.keyboard.type(title);
+    await page.keyboard.press("Enter");
+    await expect(sheet.getByRole("status")).toContainText(`“${title}” added to Docker`);
+  }
+  await sheet.getByRole("button", { name: "Undo" }).click();
+  const titles = async () => (await savedRows(page, "topicItems")).filter((i) => i.deletedAt === null).map((i) => i.title);
+  await expect.poll(titles).toContain("Volumes");
+  await expect.poll(titles).not.toContain("Networks");
 });
 
 test("dentro de un tema se cambia el estado de un concepto y se agregan otros", async ({ page, start }) => {
@@ -238,6 +256,9 @@ test("se suman todas las categorías, temas y proyectos que quieras", async ({ p
     await sheet.getByRole("button", { name: kind, exact: true }).click();
     await sheet.getByRole("textbox").fill(name);
     await page.keyboard.press("Enter");
+    // Queda abierta para seguir agregando.
+    await expect(sheet.getByRole("status")).toContainText(name);
+    await sheet.getByRole("button", { name: "Close" }).click();
     await expect(sheet).toHaveCount(0);
   };
   for (const name of ["Frontend", "Redes", "Bases"]) {
@@ -366,6 +387,7 @@ test("al agregar un tema se elige su categoría o se crea una", async ({ page, s
   await expect(page.getByRole("dialog").getByRole("button", { name: "Backend" })).toHaveAttribute("aria-pressed", "true");
   await page.getByLabel("Topic", { exact: true }).last().fill("SQL");
   await save.click();
+  await page.getByRole("button", { name: "Close" }).click();
   await expect(page.getByRole("button", { name: "Backend 2 topics" })).toBeVisible();
 
   await add.click();
@@ -374,6 +396,7 @@ test("al agregar un tema se elige su categoría o se crea una", async ({ page, s
   await page.getByRole("button", { name: "New category" }).click();
   await page.getByLabel("Category name").fill("Frontend");
   await save.click();
+  await page.getByRole("button", { name: "Close" }).click();
   await expect(page.getByRole("button", { name: "Frontend 1 topic" })).toBeVisible();
 });
 

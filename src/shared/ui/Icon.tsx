@@ -38,6 +38,7 @@ const paths = {
   moon: "M20 14.5A8.5 8.5 0 1 1 9.5 4 7 7 0 0 0 20 14.5z",
   dessert: "M7 10a5 5 0 0 1 10 0|M6 10h12l-6 11z",
   minus: "M5 12h14",
+  external: "M14 4h6v6M20 4l-9 9|M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5",
   calendar: "M4 6h16v14H4z|M4 10h16M8 3v4M16 3v4",
   user: "M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8z|M4 20a8 8 0 0 1 16 0",
   copy: "M9 9h11v11H9z|M5 15H4V4h11v1",

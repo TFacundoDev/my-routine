@@ -30,6 +30,9 @@ export function useLearning() {
   return useQuery({ queryKey: learningKeys.all, queryFn: () => getLearningRepository().load() });
 }
 
+/** Si ya hay algún tema donde poner conceptos. */
+export const useHasTopics = (): boolean => (useLearning().data?.topics.length ?? 0) > 0;
+
 /** Puntos que pasaron a "aprendido" dentro del rango (para el resumen semanal). */
 export function useLearnedBetween(from: string, to: string): number | undefined {
   const { data } = useLearning();

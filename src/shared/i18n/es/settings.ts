@@ -86,4 +86,10 @@ export const settings = {
   "The backup couldn't be restored.": "No se pudo restaurar la copia.",
   "Remind me every week": "Recordarme cada semana",
   "Show the welcome guide again": "Ver de nuevo la bienvenida",
+
+  Empty: "Vacío",
+  "Uses the Weekend schedule": "Usa el horario de Fin de semana",
+  "{count} block": "{count} bloque",
+  "{count} blocks": "{count} bloques",
+  "{day} is now on {other}": "Lo del {day} pasó al {other}",
 } as const;

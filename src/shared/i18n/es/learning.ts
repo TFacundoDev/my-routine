@@ -100,7 +100,6 @@ export const learning = {
   "{text}: done": "{text}: hecha",
 
   "What it is": "Qué es",
-  "Which project": "Qué proyecto",
   "Which topic": "Qué tema",
   "e.g. add dark mode": "ej. agregar modo oscuro",
   "“{value}” added to {name}": "Se agregó “{value}” a {name}",
