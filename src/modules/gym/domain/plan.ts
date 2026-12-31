@@ -118,6 +118,16 @@ export function planForWeekday(weekday: number, days: DayPlan[]): DayPlan | unde
   return days.find((p) => p.weekday === weekday);
 }
 
+/** Pasa el entrenamiento de un día a otro. Si ese día ya tenía uno, cambian de lugar; si no, el primero queda libre. */
+export function moveDay(days: DayPlan[], from: number, to: number): DayPlan[] {
+  const moving = planForWeekday(from, days);
+  if (!moving || from === to) return days;
+  const place = (day: DayPlan, weekday: number): DayPlan => ({ ...trainingDay(weekday), focus: day.focus, exercises: day.exercises });
+  const other = planForWeekday(to, days);
+  const rest = days.filter((d) => d.weekday !== from && d.weekday !== to);
+  return [...rest, place(moving, to), ...(other ? [place(other, from)] : [])].sort((a, b) => a.weekday - b.weekday);
+}
+
 /** El próximo día de la rutina después de un día de la semana (0 = lunes), dando la vuelta a la semana. */
 export function nextPlanAfter(weekday: number, days: DayPlan[]): DayPlan | undefined {
   const sorted = [...days].sort((a, b) => a.weekday - b.weekday);
