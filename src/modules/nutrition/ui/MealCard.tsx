@@ -7,6 +7,8 @@ import { MealImage } from "./MealImage";
 interface MealCardProps {
   name: string;
   detail: string;
+  /** "3 unidades", si se cuenta o no es lo habitual. */
+  amount?: string | null;
   protein: number | null;
   active: boolean;
   icon: IconName;
@@ -20,7 +22,7 @@ interface MealCardProps {
 }
 
 /** Un plato para elegir: el dibujo con sus gramos de proteína, el nombre y con qué va. Elegido, se llena de color. */
-export function MealCard({ name, detail, protein, active, icon, optionKey, onOpen, onPick, onRemove }: MealCardProps) {
+export function MealCard({ name, detail, amount, protein, active, icon, optionKey, onOpen, onPick, onRemove }: MealCardProps) {
   const { main, sides } = splitName(name);
   const corner = "absolute top-0.5 right-0.5 flex size-11 cursor-pointer items-center justify-center";
   return (
@@ -44,6 +46,7 @@ export function MealCard({ name, detail, protein, active, icon, optionKey, onOpe
         <span className="flex flex-col gap-0.5 p-3">
           <span className="text-[15px] leading-snug font-semibold break-words">{main}</span>
           {sides && <span className={cn("text-[13px] leading-snug", !active && "text-muted")}>+ {sides}</span>}
+          {amount && <span className={cn("text-[13px] leading-snug", !active && "text-muted")}>{amount}</span>}
           <span className={cn("pt-0.5 text-[13px] font-semibold", !active && "text-food")}>{detail}</span>
         </span>
       </button>

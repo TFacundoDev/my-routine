@@ -1300,3 +1300,67 @@ export const hamCheeseCut = (r) =>
   Array.from({ length: 2 }, (_, i) => p(`M${r * 0.2} ${-12 + i * 14}L${r} ${-26 + i * 28}L${r} ${-6 + i * 28}L${r * 0.2} ${0 + i * 14}Z`, i ? "#fdeebb" : "#efa49b")).join("");
 export const quenelle = (x, y, color, dark) =>
   lift(piece(blob(x, y, 84, 54, 0.05, 14), color, dark, line(`M${x - 50} ${y - 10}Q${x} ${y - 42} ${x + 48} ${y - 16}`, "#dda06a", 9), 8));
+
+/* ───────── Guisos, pastas rellenas y parrilla ───────── */
+
+export const gnocchi = (n, x, y, rx, ry) =>
+  scatter(n, x, y, rx, ry, (a, b) => at(a, b, rnd(0, 180), lift(piece(blob(0, 0, 27, 18, 0.05, 12), pick(["#fbe8b4", "#f6dd9e", "#fdefc8"]), "#c9a052", line("M-13 -8L-13 8M-4 -11L-4 11M5 -11L5 11M14 -8L14 8", "#e2c078", 3), 4), true)));
+/** Fideos cortos de guiso (tirabuzón), sueltos en el caldo. */
+export const noodles = (n, x, y, rx, ry) =>
+  scatter(n, x, y, rx, ry, (a, b) => at(a, b, rnd(0, 360), piece(slab(0, 0, 50, 17, 8, 2), pick(["#f8dc92", "#f2cf78", "#fbe5a8"]), "#bf9238", line("M-16 -7L-9 7M-5 -7L2 7M7 -7L14 7", "#d9ac4e", 3), 3)));
+/** Una porción de lasaña de costado: capas de masa y relleno, gratinada arriba. */
+export function lasagna(x, y, filling, dark, s = 1) {
+  const layer = (top, h, color, edge) => {
+    const wave = Array.from({ length: 11 }, (_, i) => [-170 + i * 34, top + h + (i % 2 ? 5 : -3)]);
+    return piece(smooth([[-170, top], [0, top - 3], [170, top], ...wave.reverse()]), color, edge, "", 3);
+  };
+  const layers = [0, 1, 2].map((i) => layer(-22 + i * 48, 24, filling, dark) + layer(2 + i * 48, 22, "#fae6ae", "#d3aa5c")).join("");
+  return at(
+    x,
+    y,
+    0,
+    lift(p("M-172 -30L172 -30L172 122L-172 122Z", dark) + layers) +
+      piece("M-172 -26L-132 -112L206 -112L172 -26Q0 -14 -172 -26Z", "#fbdf95", "#d6a548", browned(20, 18, -68, 130, 28) + specks(20, 18, -68, 140, 32, ["#5f8a36"], 2, 4), 5) +
+      p("M172 -26L206 -112L206 34L172 122Z", dark),
+    s,
+  );
+}
+/** Un canelón enrollado, con el relleno asomando en la punta. */
+export const cannelloni = (x, y, rot, fill, s = 1) =>
+  at(x, y, rot, lift(piece(slab(0, 0, 270, 76, 34, 4), "#fbe6ae", "#cfa456", browned(9, -10, -4, 110, 22), 6)) + piece(blob(128, 0, 17, 32, 0.05, 12), fill[1], "#00000033", scatter(12, 128, 0, 11, 24, (a, b) => p(blob(a, b, 6, 5, 0.2, 7), pick(fill)))), s);
+/** Una tira de asado, con sus huesos. */
+export const ribs = (x, y, rot, s = 1) =>
+  at(
+    x,
+    y,
+    rot,
+    lift(
+      piece(slab(0, 0, 330, 122, 30, 6), "#8f4a2e", "#54261a", line("M-120 -40L-96 40M-46 -44L-22 44M34 -44L58 44M112 -40L134 38", "#5d2b1b", 9) + browned(12, 0, 0, 140, 42) + specks(26, 0, 0, 140, 44, ["#f3e4c8"], 1.5, 3), 9) +
+        [-112, -38, 40, 114].map((a) => piece(blob(a, 57, 23, 14, 0.06, 10), "#f3e6cd", "#c4a982", p(blob(a, 57, 10, 6, 0.1, 8), "#c98f74"), 3)).join(""),
+    ),
+    s,
+  );
+export const grilledChorizo = (x, y, rot, s = 1) =>
+  at(x, y, rot, lift(piece(smooth([[-104, -6], [-70, -31], [0, -36], [72, -30], [104, -4], [74, 28], [0, 34], [-72, 28]]), "#b04a2b", "#6f2816", line("M-56 -28L-42 26M-14 -34L0 32M30 -33L44 28", "#5d2010", 7) + p(blob(-10, -20, 62, 6, 0.1), "#d87a55", 'opacity=".6"'), 7)), s);
+/** Un pancho visto de arriba; `top` va sobre la salchicha. */
+export const hotDog = (x, y, rot, top = "", s = 1) =>
+  at(
+    x,
+    y,
+    rot,
+    lift(piece(slab(0, 0, 400, 132, 60, 4), "#e5a755", "#b0702b", p(slab(0, 0, 370, 76, 36, 3), "#fbe7c0"), 8)) +
+      lift(piece(slab(0, 0, 424, 52, 26, 3), "#cf6045", "#97392a", p(slab(-10, -13, 330, 8, 4, 1), "#ea9076", 'opacity=".8"'), 6), true) +
+      top,
+    s,
+  );
+export const mustard = (w = 330) => drizzle(0, 0, w / 2, 13, "#f2c230", 9);
+/** Media verdura ahuecada y rellena: zapallito, morrón o tomate. */
+export const stuffed = (x, y, [skin, dark, flesh], fill, top = "", s = 1) =>
+  at(x, y, rnd(-12, 12), lift(piece(blob(0, 0, 102, 94, 0.05, 14), skin, dark, "", 10)) + p(blob(0, -3, 88, 80, 0.04, 14), flesh) + clip(blob(0, -3, 76, 68, 0.06, 14), p(blob(0, 0, 90, 84, 0.02), fill[0]) + scatter(46, 0, 0, 72, 66, (a, b) => piece(blob(a, b, rnd(9, 15), rnd(7, 11), 0.2, 7), pick(fill), "#00000033", "", 2.5))) + top, s);
+export const meatball = (x, y, r = 40, colors = ["#8f4c31", "#54291a", "#a8633f"]) =>
+  lift(piece(blob(x, y, r, r, 0.05, 14), colors[0], colors[1], scatter(9, x, y, r * 0.7, r * 0.7, (a, b) => p(blob(a, b, rnd(5, 9), rnd(4, 7), 0.2, 7), colors[2])) + p(blob(x - r * 0.3, y - r * 0.4, r * 0.3, r * 0.16, 0.1), "#ffffff", 'opacity=".25"'), 7), true);
+export const beans = (n, x, y, rx, ry) => scatter(n, x, y, rx, ry, (a, b) => at(a, b, rnd(0, 360), piece(blob(0, 0, 16, 10, 0.08, 9), pick(["#fbf0dc", "#f1e1c2"]), "#c2a578", "", 3)));
+export const chickpeas = (n, x, y, rx, ry) => scatter(n, x, y, rx, ry, (a, b) => piece(blob(a, b, 14, 13, 0.07, 9), pick(["#f3d190", "#e8bf74", "#f8dea8"]), "#b98a43", "", 3));
+export const cheeseCubes = (n, x, y, rx, ry) => chunks(n, x, y, rx, ry, ["#fdf0bf", "#fbe59c"], "#dcb85c", 14, 19);
+/** Hojas de espinaca cocida, sueltas entre otra cosa. */
+export const scatterGreens = (x, y, rx, ry) => scatter(26, x, y, rx, ry, (a, b) => at(a, b, rnd(0, 360), piece(blob(0, 0, rnd(20, 32), rnd(11, 16), 0.2, 9), pick(["#4f7a2d", "#6b9338", "#5d8733"]), "#345419", line("M-16 0L16 0", "#8fb55c", 2.5), 3)));

@@ -2,6 +2,7 @@ import { z } from "zod";
 import { baseEntitySchema } from "@/shared/domain/entity";
 import { t } from "@/shared/i18n";
 import { plain } from "@/shared/lib/text";
+import { amountLabel, proteinOf } from "./amount";
 import { DISHES, type Dish, type MealOption } from "./dishes";
 
 const mealSchema = z.enum(["breakfast", "lunch", "snack", "dinner", "dessert"]);
@@ -18,6 +19,7 @@ export interface MealDef {
   dishes: Dish[];
 }
 
+// Acá lo mismo se almuerza que se cena: cada una muestra primero lo suyo y después lo de la otra.
 export const MEALS: MealDef[] = [
   {
     meal: "breakfast",
@@ -33,7 +35,7 @@ export const MEALS: MealDef[] = [
     fromMinute: 12 * 60,
     target: 40,
     tip: t("Your plate: a palm of protein, a fist of carbs, and vegetables."),
-    dishes: DISHES.lunch,
+    dishes: [...DISHES.lunch, ...DISHES.dinner],
   },
   {
     meal: "snack",
@@ -49,7 +51,7 @@ export const MEALS: MealDef[] = [
     fromMinute: 20 * 60,
     target: 35,
     tip: t("After training: protein to recover."),
-    dishes: DISHES.dinner,
+    dishes: [...DISHES.dinner, ...DISHES.lunch],
   },
   {
     meal: "dessert",
@@ -65,6 +67,8 @@ export const mealChoiceSchema = baseEntitySchema.extend({
   date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
   meal: mealSchema,
   optionKey: z.string().nullable(),
+  /** Cuánto, en la medida del plato (5 empanadas). Null: lo habitual. */
+  amount: z.number().positive().max(100).nullable().default(null),
   /** Algo que no está en las opciones, escrito a mano. */
   customName: z.string().nullable().default(null),
   customProtein: z.number().int().min(0).max(300).nullable().default(null),
@@ -86,22 +90,26 @@ export function hasOwnMeal(own: ReadonlyArray<Pick<OwnMeal, "name">>, name: stri
 }
 
 /** Lo que se elige para una comida: una opción de la lista u otra cosa escrita a mano. */
-export type MealPick = { optionKey: string } | { customName: string; customProtein: number | null };
+export type MealPick = { optionKey: string; amount?: number | null } | { customName: string; customProtein: number | null };
 
-type ChoiceFields = Pick<MealChoice, "optionKey" | "customName" | "customProtein">;
+type ChoiceFields = Pick<MealChoice, "optionKey" | "amount" | "customName" | "customProtein">;
 
 export function hasChoice(choice: Partial<ChoiceFields> | undefined): boolean {
   return Boolean(choice?.optionKey || choice?.customName);
 }
 
 export function choiceName(choice: Partial<ChoiceFields> | undefined): string | null {
-  if (!choice) return null;
-  return choice.customName ?? findOption(choice.optionKey ?? null)?.name ?? null;
+  if (choice?.customName) return choice.customName;
+  const option = findOption(choice?.optionKey ?? null);
+  if (!option) return null;
+  const amount = amountLabel(option, choice?.amount);
+  return amount ? `${option.name} (${amount})` : option.name;
 }
 
 export function choiceProtein(choice: Partial<ChoiceFields>): number {
   if (choice.customName) return choice.customProtein ?? 0;
-  return findOption(choice.optionKey ?? null)?.protein ?? 0;
+  const option = findOption(choice.optionKey ?? null);
+  return option ? proteinOf(option, choice.amount) : 0;
 }
 
 export function findMeal(meal: Meal): MealDef {

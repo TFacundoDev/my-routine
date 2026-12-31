@@ -22,18 +22,35 @@ const empanadas = (peek) => onBoard("blue", f.empanada(250, 220, -18, 1.2) + f.e
 const toasts = (topping, kind) => f.toast(212, 222, -14, topping(), 1.26, kind) + f.toast(422, 218, 9, topping(), 1.26, kind) + f.toast(314, 428, -3, topping(), 1.26, kind);
 const two = (topping, kind) => f.toast(222, 300, -10, topping(), 1.45, kind) + f.toast(424, 318, 8, topping(), 1.45, kind);
 const oatBowl = (cloth, base, dark, more, extra) => inBowl(cloth, base, dark, f.oatFlakes(150, 360, 300, 210, 210) + more, extra);
-const mold = (cloth, top, inside) => {
+const mold = (cloth, top, inside, filling = f.ground(210, 478, 385, 172, 78)) => {
   const dish = (w, h, color) => `<rect x="${400 - w / 2}" y="${300 - h / 2}" width="${w}" height="${h}" rx="46" fill="${color}"/>`;
   return (
     f.cloth(cloth) +
     `<g filter="url(#shadow)">${dish(640, 440, "#f7f2e8")}</g>` +
     dish(590, 390, "#d9cfbd") +
     dish(580, 380, inside) +
-    f.ground(210, 478, 385, 172, 78) +
+    filling +
     `<path d="M118 118H682V300C600 330 560 270 470 310C400 340 370 300 300 340C300 420 330 470 260 482L118 482Z" fill="${top[1]}" transform="translate(3 7)"/><path d="M118 118H682V300C600 330 560 270 470 310C400 340 370 300 300 340C300 420 330 470 260 482L118 482Z" fill="${top[0]}"/>` +
     f.browned(34, 380, 210, 240, 80)
   );
 };
+
+/** Un plato hondo con caldo, que se come con cuchara. */
+const potStew = (cloth, broth, food) => f.cloth(cloth) + f.plate(370, 305, 280) + f.bowl(370, 300, 222, `<rect width="800" height="600" fill="${broth}"/>` + food) + f.spoon(722, 300, 6);
+const chopVeg = (n = 8) => f.stirVeg(370, 300, 165, 165, n);
+const stewRice = () => f.rice(370, 300, 196, 196, ["#fbe3b4", "#f3d391"], "#d89a4c", 330);
+const parsley = () => f.herbs(26, 370, 300, 160, 160);
+const lasagnaPlate = (fill, dark, more = "") => full("red", f.tomatoSauce(400, 372, 226, 96) + f.lasagna(390, 300, fill, dark, 1.12) + more);
+const three = (fill, sauce) => full("green", [175, 300, 425].map((y, i) => f.cannelloni(400, y, i * 4 - 4, fill, 1.12)).join("") + sauce + f.gratedCheese(40, 400, 300, 92, 150));
+const ragu = () => f.tomatoSauce(400, 300, 74, 190) + f.whiteSauce(396, 300, 34, 150);
+const inTwos = (cloth, draw) => f.cloth(cloth) + f.board(400, 300, 690, 520) + draw(210) + draw(395);
+const balls = (colors) => [[285, 215], [385, 190], [250, 315], [350, 300], [290, 405], [395, 390]].map(([x, y]) => f.meatball(x, y, 46, colors)).join("");
+const LENTIL_BALL = ["#96653a", "#663f1f", "#b98952"];
+const vegCups = (skin, fill, top) => full("green", [[285, 205], [500, 215], [290, 400], [505, 395]].map(([x, y]) => f.stuffed(x, y, skin, fill, top, 0.98)).join(""));
+const ZUCCHINI = ["#6f9a43", "#456b24", "#e6efb8"];
+const saladBowl = (food) => f.cloth("green") + f.bowl(360, 305, 250, `<rect width="800" height="600" fill="#cfc3a4"/><circle cx="352" cy="296" r="214" fill="#efe6cf"/>` + f.lettuceBed(360, 300, 190) + f.scatterTomato(6, 360, 300, 165, 165) + food) + f.fork(715, 300, 6);
+const eggs = (n = 3) => [[270, 235, -20], [445, 250, 24], [345, 410, 4], [450, 385, 50]].slice(0, n).map(([x, y, r]) => f.boiledEgg(x, y, r, 1.05)).join("");
+const fajitas = (food) => full("mustard", [205, 405].map((y, i) => f.wrap(350, y, i * 14 - 8, 1.4)).join("") + f.at(195, -5, 0, food));
 
 /** Un dibujo por cada variante de cada plato, con su misma clave. */
 export const SCENES = {
@@ -768,4 +785,82 @@ export const SCENES = {
   "ds-flan.pudding": () => inBowl("pink", "#fbe9b7", "#dcc07c", f.swirl(360, 300, 165, "#f2d893") + f.cinnamon(360, 300, 70, 70)),
   "ds-flan.ice": () =>
     inBowl("pink", "#e8eef0", "#c3cfd3", f.scoop(285, 320, 118, "#c98a4e", "#99622c") + f.scoop(440, 290, 118, "#fbe9c0", "#dcbf85") + f.strawberry(365, 175, 0, 1.4)),
+
+  /* Guisos */
+  "l-rice-stew": () => potStew("red", "#c8642f", stewRice() + chopVeg() + f.stirMeat(370, 300, 150, 150, undefined, undefined, 12) + parsley()),
+  "l-rice-stew.chicken": () => potStew("red", "#c8642f", stewRice() + chopVeg() + f.stirMeat(370, 300, 150, 150, ...f.CHICKEN, 13) + parsley()),
+  "l-rice-stew.chorizo": () => potStew("red", "#c8642f", stewRice() + f.peas(44, 370, 300, 175, 175) + f.sausageSlices(13, 370, 300, 160, 160) + parsley()),
+  "l-rice-stew.lentil": () => potStew("red", "#a65a2c", stewRice() + f.lentils(170, 370, 300, 185, 185) + f.carrots(9, 370, 300, 160, 160) + parsley()),
+  "l-noodle-stew": () => potStew("red", "#c4552b", f.noodles(46, 370, 300, 185, 185) + f.carrots(6, 370, 300, 160, 160) + f.potatoes(5, 370, 300, 150, 150) + f.stirMeat(370, 300, 150, 150, undefined, undefined, 11)),
+  "l-noodle-stew.chicken": () => potStew("red", "#c4552b", f.noodles(46, 370, 300, 185, 185) + f.carrots(6, 370, 300, 160, 160) + f.peas(16, 370, 300, 160, 160) + f.stirMeat(370, 300, 150, 150, ...f.CHICKEN, 12)),
+  "l-noodle-stew.chorizo": () => potStew("red", "#c4552b", f.noodles(50, 370, 300, 185, 185) + f.potatoes(5, 370, 300, 150, 150) + f.sausageSlices(12, 370, 300, 160, 160) + parsley()),
+  "l-noodle-stew.mince": () => potStew("red", "#c4552b", f.noodles(46, 370, 300, 185, 185) + f.ground(70, 370, 300, 165, 165) + f.carrots(6, 370, 300, 160, 160) + parsley()),
+  "l-chicken-stew": () => potStew("mustard", "#cc6a30", f.potatoes(12, 370, 300, 175, 175) + f.carrots(7, 370, 300, 170, 170) + f.at(370, 295, 0, f.chickenLeg(0, 0, -20, 1.05))),
+  "l-chicken-stew.peas": () => potStew("mustard", "#d98238", f.peas(90, 370, 300, 185, 185) + f.potatoes(6, 370, 300, 170, 170) + f.at(370, 295, 0, f.chickenLeg(0, 0, 24, 1.05))),
+  "l-chicken-stew.polenta": () => full("mustard", f.mash(405, 305, 200, 180, ["#fbd35b", "#dca82f", "#f5c744"]) + f.tomatoSauce(400, 300, 130, 110) + f.stirVeg(400, 300, 130, 105, 5) + f.chickenLeg(385, 290, -24, 1.05)),
+  "l-chicken-stew.cream": () => full("mustard", f.potatoes(13, 530, 330, 90, 130) + f.whiteSauce(300, 305, 138, 176) + f.grilled(300, 300, -72, undefined, undefined, undefined, 1.16) + f.herbs(30, 300, 300, 110, 150)),
+  "l-locro": () => potStew("blue", "#e09a3a", f.beans(34, 370, 300, 180, 180) + f.corn(60, 370, 300, 180, 180) + f.sweetPotatoes(6, 370, 300, 160, 160) + f.stirMeat(370, 300, 140, 140, ...f.PORK, 6) + f.sausageSlices(8, 370, 300, 150, 150) + parsley()),
+  "l-locro.carbonada": () => potStew("blue", "#cf7430", f.corn(70, 370, 300, 180, 180) + f.sweetPotatoes(9, 370, 300, 165, 165) + f.potatoes(5, 370, 300, 150, 150) + f.stirMeat(370, 300, 150, 150, undefined, undefined, 11) + parsley()),
+  "d-soup": () => potStew("green", "#f0c564", f.noodles(26, 370, 300, 180, 180) + f.carrots(9, 370, 300, 165, 165) + f.stirMeat(370, 300, 145, 145, ...f.CHICKEN, 9) + parsley()),
+  "d-soup.squash": () => f.cloth("green") + f.plate(320, 305, 270) + f.bowl(320, 300, 214, '<rect width="800" height="600" fill="#ef9f3b"/>' + f.swirl(320, 300, 150, "#f7bd6c") + f.cheeseCubes(9, 320, 300, 90, 90) + f.herbs(24, 320, 300, 120, 120)) + f.toast(690, 210, 14, "", 1.15) + f.toast(700, 395, -8, "", 1.15),
+  "d-soup.rice": () => potStew("green", "#efcf7a", f.rice(370, 300, 170, 170, undefined, "#efcf7a", 110) + f.stirVeg(370, 300, 165, 165, 12) + f.at(20, 0, 0, eggs(3)) + parsley()),
+  "d-soup.lentil": () => potStew("green", "#9a5c33", f.lentils(210, 370, 300, 180, 180) + f.carrots(10, 370, 300, 165, 165) + f.gratedCheese(34, 370, 300, 80, 70) + f.basil(370, 296, 0, 0.9)),
+
+  /* Pastas rellenas y al horno */
+  "l-gnocchi": () => full("green", f.gnocchi(34, 400, 300, 170, 158) + f.tomatoSauce(400, 298, 118, 100) + f.gnocchi(5, 400, 298, 66, 54) + f.gratedCheese(46, 400, 290, 100, 84) + f.basil(420, 272, 20, 1.1)),
+  "l-gnocchi.meat": () => full("green", f.gnocchi(36, 400, 300, 170, 158) + f.meatSauce(400, 296, 124, 104) + f.gratedCheese(40, 400, 290, 92, 74)),
+  "l-gnocchi.cream": () => full("green", f.gnocchi(36, 400, 300, 170, 158) + f.whiteSauce(400, 298, 130, 110) + f.at(400, 292, 0, f.hamFold(-56, 0, 0.8) + f.hamFold(52, -26, 0.75) + f.hamFold(30, 44, 0.75)) + f.herbs(30, 400, 298, 110, 92)),
+  "l-gnocchi.chicken": () => full("green", f.gnocchi(36, 400, 300, 170, 158) + f.tomatoSauce(400, 298, 128, 108) + f.stirMeat(400, 295, 105, 88, ...f.CHICKEN, 9) + f.gratedCheese(24, 400, 290, 90, 74)),
+  "l-lasagna": () => lasagnaPlate("#a5432c", "#6d2a1c"),
+  "l-lasagna.ham": () => lasagnaPlate("#f0a79e", "#cf7a73"),
+  "l-lasagna.spinach": () => lasagnaPlate("#6f9a43", "#446b24"),
+  "l-lasagna.chicken": () => lasagnaPlate("#ecc48c", "#b98347"),
+  "l-cannelloni": () => three(["#6f9a43", "#4f7a2d", "#f4ecd2"], ragu()),
+  "l-cannelloni.beef": () => three(["#a05a3c", "#7b3d27", "#8d4a30"], ragu()),
+  "l-cannelloni.ham": () => three(["#fdeebb", "#efa49b", "#e6857d"], f.whiteSauce(400, 300, 70, 190)),
+  "l-cannelloni.corn": () => three(["#fbd550", "#f6c638", "#fff0bd"], f.whiteSauce(400, 300, 70, 190)),
+  "l-pasta.butter": () => full("green", f.spaghetti(400, 300, 200, 186) + f.gratedCheese(80, 400, 295, 110, 92) + f.brick(400, 285, -8, 66, 48, "#fdf0a8", "#e0c25a") + f.herbs(30, 400, 300, 140, 124)),
+
+  /* Parrilla y carnes */
+  "l-asado": () => full("red", f.salad(555, 320, 74, 125) + f.ribs(300, 205, -8, 0.98) + f.ribs(310, 385, 5, 0.98)),
+  "l-asado.mixed": () => full("red", f.salad(555, 320, 74, 125) + f.ribs(305, 205, -8, 0.98) + f.grilledChorizo(305, 385, 8, 1.35)),
+  "l-asado.choripan": () => onBoard("red", f.hotDog(390, 300, -8, f.grilledChorizo(0, 0, 0, 1.85) + f.herbs(70, 0, 0, 160, 40), 1.45)),
+  "l-asado.matambre": () => full("red", f.salad(560, 330, 66, 118) + f.at(315, 295, -14, f.steak(0, 0, 0, 1.45) + f.tomatoSauce(0, 0, 118, 66) + f.whiteSauce(0, 0, 96, 50) + f.tomatoSlice(-42, -4, 28) + f.tomatoSlice(34, 8, 28) + f.herbs(30, 0, 0, 90, 46))),
+  "l-asado.potato": () => full("red", f.russianSalad(555, 315, 82, 135) + f.ribs(300, 205, -8, 0.98) + f.ribs(310, 385, 5, 0.98)),
+  "l-meatballs": () => full("red", f.mash(545, 310, 92, 138) + f.tomatoSauce(320, 305, 150, 165) + balls() + f.herbs(26, 320, 300, 120, 130)),
+  "l-meatballs.rice": () => full("red", f.rice(545, 305, 94, 142) + f.tomatoSauce(320, 305, 150, 165) + balls() + f.herbs(26, 320, 300, 120, 130)),
+  "l-meatballs.pasta": () => full("red", f.spaghetti(400, 300, 200, 186) + f.tomatoSauce(400, 300, 140, 124) + f.at(400, 300, 0, [[-70, -40], [20, -62], [-28, 34], [62, 24]].map(([x, y]) => f.meatball(x, y, 42)).join("")) + f.gratedCheese(24, 400, 290, 100, 84)),
+  "l-meatballs.lentil": () => full("red", f.mash(545, 310, 92, 138) + f.tomatoSauce(320, 305, 150, 165) + balls(LENTIL_BALL) + f.herbs(26, 320, 300, 120, 130)),
+  "l-milanesa.fries": () => full("red", f.fries(540, 320, 92, 140, 44) + f.milanesa(290, 300, -72, 1.3) + f.lemon(420, 118, 20, 0.95)),
+  "l-milanesa.rice": () => full("red", f.rice(530, 310, 102, 142) + f.milanesa(292, 300, -72, 1.3) + f.lemon(420, 118, 20, 0.95)),
+  "l-shepherd.chicken": () => mold("red", ["#fbe3a0", "#dcb35a"], "#c98f50", f.stirMeat(478, 390, 165, 72, ...f.CHICKEN, 34)),
+  "d-hotdog": () => inTwos("mustard", (y) => f.hotDog(400, y, -3, f.mustard(), 1.15)),
+  "d-hotdog.cheese": () => inTwos("mustard", (y) => f.hotDog(400, y, -3, f.at(0, 0, 0, f.hamFold(-120, 2, 0.8) + f.hamFold(10, 0, 0.8) + f.hamFold(130, 2, 0.8)) + f.strings(36, 0, 0, 170, 22), 1.15)),
+  "d-hotdog.egg": () => inTwos("mustard", (y) => f.hotDog(400, y, -3, [-150, -50, 50, 150].map((x) => f.lettuce(x, -44, 34, 0) + f.tomatoSlice(x + 34, 40, 24)).join("") + f.choppedEgg(0, 0, 160, 18), 1.15)),
+  "d-fajitas": () => fajitas(f.stirVeg(350, 305, 62, 150, 9) + f.stirMeat(350, 305, 56, 140, undefined, undefined, 9)),
+  "d-fajitas.chicken": () => fajitas(f.stirVeg(350, 305, 62, 150, 9) + f.stirMeat(350, 305, 56, 140, ...f.CHICKEN, 9)),
+  "d-fajitas.beans": () => fajitas(f.beans(40, 350, 305, 62, 150) + f.cheeseCubes(8, 350, 305, 52, 130) + f.herbs(18, 350, 305, 60, 140)),
+
+  /* Tartas, pizzas y empanadas que se sumaron */
+  "l-tart.beef": () => pie(["#8d4a30", "#7b3d27", "#a05a3c", "#f1dcae"], ""),
+  "l-tart.zucchini": () => pie(["#f6ebb5", "#9cbc5c", "#7fa345", "#fbd876"], ""),
+  "l-tart.onion": () => pie(["#fdf0c4", "#f7e0a0", "#fffaf0", "#e3b96a"], f.browned(12, 0, 0, 66, 100)),
+  "d-pizza.calabresa": () => pizza(cheesePizza() + f.sausageSlices(17, 400, 300, 175, 175)),
+  "d-pizza.rucula": () => pizza(cheesePizza() + [[315, 220, 10], [465, 205, 60], [300, 370, 100], [430, 400, -20], [500, 320, 40]].map(([x, y, r]) => f.at(x, y, r, f.hamFold(0, 0, 0.8))).join("") + f.spinachPile(400, 300, 110, 105)),
+  "d-pizza.egg": () => pizza(cheesePizza() + [[330, 215, 10], [480, 260, 60], [330, 390, 100], [470, 390, -20]].map(([x, y, r]) => f.at(x, y, r, f.hamFold(0, 0, 0.72))).join("") + f.choppedEgg(400, 300, 160, 160)),
+  "d-empanadas.onion": () => onBoard("blue", f.empanada(250, 220, -18, 1.2) + f.empanada(545, 240, 14, 1.2) + f.openEmpanada(390, 430, -4, 1.2, ["#fffaf0", "#fbeab8", "#f3d391"])),
+  "d-empanadas.spinach": () => onBoard("blue", f.empanada(250, 220, -18, 1.2) + f.empanada(545, 240, 14, 1.2) + f.openEmpanada(390, 430, -4, 1.2, ["#6f9a43", "#4f7a2d", "#f4ecd2"])),
+
+  /* Verduras, ensaladas y huevos */
+  "l-stuffed": () => vegCups(ZUCCHINI, ["#a05a3c", "#7b3d27", "#8d4a30"], f.gratedCheese(18, 0, 0, 50, 44)),
+  "l-stuffed.ham": () => vegCups(ZUCCHINI, ["#fdeebb", "#efa49b", "#fbdf95"], f.browned(6, 0, 0, 46, 40)),
+  "l-stuffed.pepper": () => vegCups(["#d8432f", "#9c2a1b", "#f0937c"], ["#fffaf0", "#a05a3c", "#8d4a30"], f.herbs(10, 0, 0, 44, 40)),
+  "l-stuffed.tuna": () => vegCups(["#e05a45", "#a8321f", "#f6b19c"], ["#fffaf0", "#eed3bb", "#e3c0a4"], f.herbs(10, 0, 0, 44, 40)),
+  "d-salad": () => saladBowl(f.stirMeat(360, 300, 150, 150, ...f.CHICKEN, 13) + eggs(2) + f.gratedCheese(26, 360, 300, 140, 140)),
+  "d-salad.tuna": () => saladBowl(f.tunaFlakes(30, 360, 300, 110, 105) + eggs(3)),
+  "d-salad.chickpea": () => saladBowl(f.chickpeas(60, 360, 300, 160, 160) + f.cheeseCubes(16, 360, 300, 150, 150)),
+  "d-salad.ham": () => saladBowl(f.at(360, 300, 0, f.hamFold(-90, 70) + f.hamFold(80, 90) + f.hamFold(20, -110)) + f.cheeseCubes(14, 360, 300, 140, 140) + eggs(4)),
+  "d-scramble": () => full("mustard", f.toast(565, 185, 14, "", 1.15) + f.scrambled(370, 335, 200, 145) + f.stirVeg(370, 330, 160, 110, 15) + f.herbs(26, 370, 330, 160, 110)),
+  "d-scramble.gramajo": () => full("mustard", f.scrambled(400, 305, 205, 165) + f.fries(400, 300, 165, 130, 34) + f.at(400, 300, 0, f.hamFold(-90, -40, 0.75) + f.hamFold(70, -60, 0.75) + f.hamFold(-20, 70, 0.75) + f.hamFold(110, 50, 0.7)) + f.peas(24, 400, 300, 165, 130)),
+  "d-scramble.spinach": () => full("mustard", f.toast(565, 185, 14, "", 1.15) + f.scrambled(370, 335, 200, 145) + f.scatterGreens(370, 330, 165, 115)),
 };

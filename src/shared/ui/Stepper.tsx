@@ -60,7 +60,7 @@ export function Stepper({ label, name, value, step, min = 0, max = Infinity, onC
           }}
           className="w-full min-w-0 bg-transparent text-center font-display !text-[26px] leading-none font-bold outline-none placeholder:text-current/60"
         />
-        <span aria-hidden="true" className="text-[13px] font-semibold">
+        <span aria-hidden="true" className="text-[13px] font-semibold whitespace-nowrap">
           {label}
         </span>
       </label>
