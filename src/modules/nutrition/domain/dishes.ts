@@ -1,6 +1,6 @@
 import { t, type PlainMessage } from "@/shared/i18n";
 import type { FoodKey } from "./foods";
-import { recipeFoods, recipeProtein, type IngredientKey, type Recipe } from "./ingredients";
+import { recipeFoods, recipeProtein, type IngredientKey, type Measure, type Recipe } from "./ingredients";
 
 /** Una forma de hacer un plato: es lo que se elige y se guarda. Su dibujo es public/meals/<clave>.webp. */
 export interface MealOption {
@@ -10,7 +10,19 @@ export interface MealOption {
   /** Gramos, calculados con lo que lleva. */
   protein: number;
   foods: FoodKey[];
+  serving: Serving;
 }
+
+/** Cómo se cuenta un plato (empanadas, porciones) y cuántas son lo habitual: para esa cantidad es la receta. */
+export interface Serving {
+  measure: Measure;
+  count: number;
+  /** De a cuánto se suma o se resta. */
+  step: number;
+}
+const PLATE: Serving = { measure: "portion", count: 1, step: 0.5 };
+/** Lo que se come de a uno: no hay media empanada. */
+const units = (measure: Measure, count: number): Serving => ({ measure, count, step: 1 });
 
 export interface Dish {
   key: string;
@@ -23,26 +35,29 @@ interface Change {
   without?: IngredientKey[];
   /** Lo que se suma, o la cantidad nueva de algo que ya estaba. */
   with?: Recipe;
+  /** Cuántas unidades son lo habitual, si no son las mismas que las del plato. */
+  count?: number;
 }
 type Version = [key: string, name: PlainMessage, change?: Change];
 
-const option = (key: string, name: PlainMessage, recipe: Recipe): MealOption => ({
+const option = (key: string, name: PlainMessage, recipe: Recipe, serving: Serving): MealOption => ({
   key,
   name: t(name),
   recipe,
   protein: recipeProtein(recipe),
   foods: recipeFoods(recipe),
+  serving,
 });
 
-function dish(key: string, name: PlainMessage, why: PlainMessage, recipe: Recipe, versions: Version[]): Dish {
+function dish(key: string, name: PlainMessage, why: PlainMessage, recipe: Recipe, versions: Version[], serving = PLATE): Dish {
   return {
     key,
     why: t(why),
     versions: [
-      option(key, name, recipe),
+      option(key, name, recipe, serving),
       ...versions.map(([version, versionName, change = {}]) => {
         const kept = Object.fromEntries(Object.entries(recipe).filter(([ingredient]) => !change.without?.includes(ingredient as IngredientKey)));
-        return option(`${key}.${version}`, versionName, { ...kept, ...change.with });
+        return option(`${key}.${version}`, versionName, { ...kept, ...change.with }, { ...serving, count: change.count ?? serving.count });
       }),
     ],
   };
@@ -103,6 +118,8 @@ export const DISHES = {
       ["chicken", "Chicken milanesa with mashed potatoes", { without: ["milanesa"], with: { chickenMilanesa: 1.2 } }],
       ["sandwich", "Milanesa sandwich", { without: ["mash"], with: { milanesa: 1, roll: 1.5, salad: 0.5, cheese: 1 } }],
       ["soy", "Soy milanesas with mashed squash", { without: ["milanesa", "mash"], with: { soyMilanesa: 2, squash: 1, creamCheese: 1 } }],
+      ["fries", "Milanesa with fries", { without: ["mash"], with: { fries: 1.5 } }],
+      ["rice", "Milanesa with rice", { without: ["mash"], with: { rice: 1.2 } }],
     ]),
     dish("l-roast", "Roast beef with potatoes", "Lots of protein and iron", { beef: 1.4, potato: 1.5 }, [
       ["sweet", "Roast beef with sweet potato and squash", { without: ["potato"], with: { sweetPotato: 1, squash: 0.5 } }],
@@ -114,6 +131,7 @@ export const DISHES = {
       ["polenta", "Polenta with meat sauce and cheese", { without: ["pasta"], with: { polenta: 1.5, mince: 0.8, creamCheese: 1 } }],
       ["tuna", "Pasta with tuna and tomato", { without: ["mince", "grated"], with: { tuna: 1 } }],
       ["lentil", "Pasta with lentil sauce", { without: ["mince"], with: { lentils: 0.7, grated: 2 } }],
+      ["butter", "Pasta with butter and cheese", { without: ["mince", "sauce"], with: { butter: 1, grated: 3 } }],
     ]),
     dish("l-fish", "Fish with rice or salad", "Light protein", { hake: 1.1, rice: 1 }, [
       ["potato", "Hake with boiled potatoes", { without: ["rice"], with: { potato: 1.5 } }],
@@ -137,11 +155,71 @@ export const DISHES = {
       ["chicken", "Chicken pie + salad", { without: ["ham"], with: { chicken: 0.6 } }],
       ["corn", "Corn pie + salad", { without: ["ham"], with: { corn: 0.7 } }],
       ["tuna", "Tuna pie + salad", { without: ["ham", "mozzarella"], with: { tuna: 0.7 } }],
+      ["beef", "Beef pie + salad", { without: ["ham", "mozzarella"], with: { mince: 0.8, onion: 0.5 } }],
+      ["zucchini", "Zucchini and cheese pie + salad", { without: ["ham"], with: { veg: 0.7, egg: 1, mozzarella: 1.2 } }],
+      ["onion", "Cheese and onion pie + salad", { without: ["ham"], with: { onion: 1, mozzarella: 1.5 } }],
     ]),
     dish("l-shepherd", "Shepherd's pie", "Beef and mash in one dish", { mince: 1, mash: 1.2, egg: 0.5, onion: 0.5 }, [
       ["cheese", "Shepherd's pie with cheese on top", { with: { mozzarella: 0.7 } }],
       ["squash", "Squash shepherd's pie", { without: ["mash"], with: { squash: 1.2, mozzarella: 0.7 } }],
       ["lentil", "Lentil shepherd's pie", { without: ["mince"], with: { lentils: 1, mozzarella: 1 } }],
+      ["chicken", "Chicken shepherd's pie", { without: ["mince"], with: { chicken: 0.9 } }],
+    ]),
+    dish("l-rice-stew", "Rice stew with beef", "One pot, warm and filling", { rice: 1.5, beef: 0.8, sauce: 0.5, veg: 0.5 }, [
+      ["chicken", "Rice stew with chicken", { without: ["beef"], with: { chicken: 0.8 } }],
+      ["chorizo", "Rice stew with chorizo and peas", { without: ["beef"], with: { chorizo: 1.5, peas: 0.5 } }],
+      ["lentil", "Rice and lentil stew", { without: ["beef"], with: { rice: 1, lentils: 1 } }],
+    ]),
+    dish("l-noodle-stew", "Noodle stew with beef", "Energy that lasts all day", { pasta: 1.3, beef: 0.8, potato: 0.5, sauce: 0.5, veg: 0.5 }, [
+      ["chicken", "Noodle stew with chicken", { without: ["beef"], with: { chicken: 0.8 } }],
+      ["chorizo", "Noodle stew with chorizo", { without: ["beef"], with: { chorizo: 1.5 } }],
+      ["mince", "Noodle stew with minced beef", { without: ["beef"], with: { mince: 0.8 } }],
+    ]),
+    dish("l-chicken-stew", "Stewed chicken with potatoes", "Homemade and cheap", { leg: 1, potato: 1, veg: 0.5, sauce: 0.5 }, [
+      ["peas", "Stewed chicken with peas", { without: ["potato"], with: { potato: 0.5, peas: 1 } }],
+      ["polenta", "Stewed chicken with polenta", { without: ["potato"], with: { polenta: 1.2 } }],
+      ["cream", "Creamy chicken with potatoes", { without: ["leg", "sauce", "veg"], with: { chicken: 1.2, cream: 3 } }],
+    ]),
+    dish("l-locro", "Locro", "Hearty, for cold days", { corn: 1, beans: 0.5, pork: 0.5, chorizo: 0.5, squash: 0.4 }, [
+      ["carbonada", "Beef, corn and squash stew", { without: ["beans", "pork", "chorizo"], with: { beef: 0.9, potato: 0.5, corn: 0.5 } }],
+    ]),
+    dish("l-gnocchi", "Gnocchi with tomato sauce and cheese", "A classic on the 29th", { gnocchi: 1.7, sauce: 1, grated: 2 }, [
+      ["meat", "Gnocchi with meat sauce", { with: { mince: 0.6, grated: 1 } }],
+      ["cream", "Gnocchi with white sauce and ham", { without: ["sauce"], with: { cream: 3, ham: 2 } }],
+      ["chicken", "Gnocchi with chicken and tomato sauce", { with: { chicken: 0.7, grated: 1 } }],
+    ]),
+    dish("l-lasagna", "Beef lasagna", "Cook once, eat twice", { pasta: 1, mince: 0.7, mozzarella: 1, sauce: 0.5, cream: 2 }, [
+      ["ham", "Ham and cheese lasagna", { without: ["mince"], with: { ham: 3, mozzarella: 1.5 } }],
+      ["spinach", "Spinach and ricotta lasagna", { without: ["mince"], with: { spinach: 1, ricotta: 4 } }],
+      ["chicken", "Chicken lasagna", { without: ["mince"], with: { chicken: 0.6 } }],
+    ]),
+    dish(
+      "l-cannelloni",
+      "Spinach and ricotta cannelloni",
+      "Good for leftovers",
+      { crepe: 3, spinach: 0.7, ricotta: 4, sauce: 0.5, cream: 2 },
+      [
+        ["beef", "Beef cannelloni", { without: ["ricotta", "spinach"], with: { mince: 0.8 } }],
+        ["ham", "Ham and cheese cannelloni", { without: ["ricotta", "spinach"], with: { ham: 3, mozzarella: 1 } }],
+        ["corn", "Corn cannelloni", { without: ["ricotta", "spinach"], with: { corn: 0.8, mozzarella: 1 } }],
+      ],
+      units("unit", 3),
+    ),
+    dish("l-asado", "Barbecued ribs with salad", "Sunday lunch", { ribs: 1.5, salad: 2 }, [
+      ["mixed", "Barbecued ribs and chorizo with salad", { with: { ribs: 1, freshChorizo: 1 } }],
+      ["choripan", "Choripán", { without: ["ribs", "salad"], with: { freshChorizo: 1, roll: 1.5, salad: 0.3 } }],
+      ["matambre", "Flank steak with cheese and tomato", { without: ["ribs"], with: { beef: 1.3, mozzarella: 1, sauce: 0.3, salad: 1 } }],
+      ["potato", "Barbecued ribs with potato salad", { without: ["salad"], with: { russian: 1 } }],
+    ]),
+    dish("l-meatballs", "Meatballs with mashed potatoes", "Easy to make and freeze", { mince: 1, egg: 0.3, sauce: 0.7, mash: 1 }, [
+      ["rice", "Meatballs with rice", { without: ["mash"], with: { rice: 1.2 } }],
+      ["pasta", "Meatballs with spaghetti", { without: ["mash"], with: { pasta: 1.3 } }],
+      ["lentil", "Lentil meatballs with mashed potatoes", { without: ["mince"], with: { lentils: 1, egg: 0.7, grated: 2 } }],
+    ]),
+    dish("l-stuffed", "Stuffed zucchini with beef", "Lots of vegetables", { veg: 1.5, mince: 0.8, rice: 0.3, mozzarella: 0.7 }, [
+      ["ham", "Stuffed zucchini with ham and cheese", { without: ["mince"], with: { ham: 2, mozzarella: 1.2, egg: 0.5 } }],
+      ["pepper", "Stuffed peppers with beef and rice", { with: { rice: 0.6 } }],
+      ["tuna", "Stuffed tomatoes with tuna and rice", { without: ["mince", "mozzarella"], with: { tuna: 0.8, rice: 0.7 } }],
     ]),
   ],
   snack: [
@@ -212,22 +290,77 @@ export const DISHES = {
       ["egg", "Fried rice with chicken and egg", { without: ["peas"], with: { egg: 1 } }],
       ["tuna", "Rice with tuna and peas", { without: ["chicken"], with: { tuna: 0.8 } }],
     ]),
-    dish("d-pizza", "Homemade pizza (3 slices)", "A treat, with cheese", { dough: 2, mozzarella: 1.5, sauce: 0.3 }, [
-      ["ham", "Ham and pepper pizza (3 slices)", { with: { ham: 2 } }],
-      ["fugazzeta", "Fugazzeta (2 slices)", { without: ["sauce"], with: { mozzarella: 2, onion: 1 } }],
-      ["tuna", "Tuna pizza (3 slices)", { with: { mozzarella: 1, tuna: 0.5 } }],
-      ["napo", "Tomato and garlic pizza (3 slices)", { with: { salad: 0.5 } }],
-    ]),
-    dish("d-empanadas", "Beef empanadas (3)", "Quick when there's no time", { disc: 3, mince: 0.6, egg: 0.5, onion: 0.5 }, [
-      ["chicken", "Chicken empanadas (3)", { without: ["mince"], with: { chicken: 0.6 } }],
-      ["ham", "Ham and cheese empanadas (3)", { without: ["mince", "egg", "onion"], with: { ham: 2, mozzarella: 1.2 } }],
-      ["corn", "Corn empanadas (3)", { without: ["mince", "egg"], with: { corn: 0.8, mozzarella: 0.7 } }],
-      ["tuna", "Tuna empanadas (3)", { without: ["mince"], with: { tuna: 0.7 } }],
-    ]),
+    dish(
+      "d-pizza",
+      "Homemade pizza",
+      "A treat, with cheese",
+      { dough: 2, mozzarella: 1.5, sauce: 0.3 },
+      [
+        ["ham", "Ham and pepper pizza", { with: { ham: 2 } }],
+        ["fugazzeta", "Fugazzeta", { count: 2, without: ["sauce"], with: { mozzarella: 2, onion: 1 } }],
+        ["tuna", "Tuna pizza", { with: { mozzarella: 1, tuna: 0.5 } }],
+        ["napo", "Tomato and garlic pizza", { with: { salad: 0.5 } }],
+        ["calabresa", "Pizza with chorizo", { with: { mozzarella: 1.2, chorizo: 1 } }],
+        ["rucula", "Pizza with ham and arugula", { with: { ham: 2, salad: 0.3 } }],
+        ["egg", "Pizza with ham and egg", { with: { ham: 1, egg: 1 } }],
+      ],
+      units("portion", 3),
+    ),
+    dish(
+      "d-empanadas",
+      "Beef empanadas",
+      "Quick when there's no time",
+      { disc: 3, mince: 0.6, egg: 0.5, onion: 0.5 },
+      [
+        ["chicken", "Chicken empanadas", { without: ["mince"], with: { chicken: 0.6 } }],
+        ["ham", "Ham and cheese empanadas", { without: ["mince", "egg", "onion"], with: { ham: 2, mozzarella: 1.2 } }],
+        ["corn", "Corn empanadas", { without: ["mince", "egg"], with: { corn: 0.8, mozzarella: 0.7 } }],
+        ["tuna", "Tuna empanadas", { without: ["mince"], with: { tuna: 0.7 } }],
+        ["onion", "Cheese and onion empanadas", { without: ["mince", "egg"], with: { mozzarella: 1.5, onion: 0.7 } }],
+        ["spinach", "Spinach and white sauce empanadas", { without: ["mince", "onion"], with: { spinach: 0.6, cream: 2, grated: 2 } }],
+      ],
+      units("unit", 3),
+    ),
     dish("d-tortilla", "Potato omelette", "Light for the evening", { egg: 2.5, potato: 1.5, onion: 0.5 }, [
       ["spanish", "Potato omelette with chorizo", { with: { chorizo: 1 } }],
       ["spinach", "Spinach omelette", { without: ["potato"], with: { egg: 3, spinach: 1, grated: 2 } }],
       ["ham", "Potato omelette stuffed with ham and cheese", { with: { ham: 2, mozzarella: 0.7 } }],
+    ]),
+    dish("d-soup", "Chicken noodle soup", "Light and warm", { chicken: 0.7, pasta: 0.6, veg: 1 }, [
+      ["squash", "Squash soup with cheese and toast", { without: ["chicken", "pasta", "veg"], with: { squash: 1.3, creamCheese: 1, bread: 2 } }],
+      ["rice", "Vegetable soup with rice and egg", { without: ["chicken", "pasta"], with: { rice: 0.6, egg: 2 } }],
+      ["lentil", "Lentil soup", { without: ["chicken", "pasta"], with: { lentils: 1, grated: 1 } }],
+    ]),
+    dish(
+      "d-hotdog",
+      "Hot dogs",
+      "Once in a while",
+      { sausage: 2, longBun: 2 },
+      [
+        ["cheese", "Hot dogs with ham and cheese", { with: { ham: 2, cheese: 2 } }],
+        ["egg", "Hot dogs with egg, lettuce and tomato", { with: { egg: 1, salad: 0.5 } }],
+      ],
+      units("unit", 2),
+    ),
+    dish(
+      "d-fajitas",
+      "Beef fajitas",
+      "With your hands, and lots of vegetables",
+      { wrap: 2, beef: 1, veg: 1 },
+      [
+        ["chicken", "Chicken fajitas", { without: ["beef"], with: { chicken: 1 } }],
+        ["beans", "Bean and cheese fajitas", { without: ["beef"], with: { beans: 0.7, mozzarella: 1, veg: 0.5 } }],
+      ],
+      units("unit", 2),
+    ),
+    dish("d-salad", "Chicken salad with egg", "Fresh and with protein", { chicken: 1, salad: 2, egg: 1, grated: 1 }, [
+      ["tuna", "Tuna and egg salad", { without: ["chicken", "grated"], with: { tuna: 1 } }],
+      ["chickpea", "Chickpea and cheese salad", { without: ["chicken", "grated"], with: { chickpeas: 0.7, creamCheese: 1 } }],
+      ["ham", "Ham, cheese and egg salad", { without: ["chicken", "grated"], with: { ham: 2, cheese: 2, egg: 2 } }],
+    ]),
+    dish("d-scramble", "Scrambled eggs with zucchini", "Ready in 15 minutes", { egg: 3, veg: 1, cheese: 1, bread: 1 }, [
+      ["gramajo", "Eggs with ham and fries", { without: ["veg", "cheese", "bread"], with: { ham: 2, fries: 1, peas: 0.5 } }],
+      ["spinach", "Scrambled eggs with spinach", { without: ["veg"], with: { spinach: 1 } }],
     ]),
   ],
   dessert: [
@@ -255,3 +388,30 @@ export const DISHES = {
     ]),
   ],
 } satisfies Record<string, Dish[]>;
+
+/** Para encontrar más rápido entre los platos de almuerzo y cena, que son muchos. */
+export const DISH_GROUPS: ReadonlyArray<{ key: string; label: string; dishes: readonly string[] }> = [
+  {
+    key: "meat",
+    label: t("Meat & chicken"),
+    dishes: [
+      "l-chicken-rice",
+      "l-milanesa",
+      "l-roast",
+      "l-burger",
+      "l-shepherd",
+      "l-asado",
+      "l-meatballs",
+      "d-chicken",
+      "d-beef",
+      "d-milanesa",
+      "d-rice-chicken",
+      "d-hotdog",
+      "d-fajitas",
+    ],
+  },
+  { key: "dough", label: t("Pizza, pies & empanadas"), dishes: ["l-tart", "d-pizza", "d-empanadas"] },
+  { key: "stew", label: t("Stews & soups"), dishes: ["l-lentils", "l-rice-stew", "l-noodle-stew", "l-chicken-stew", "l-locro", "d-soup"] },
+  { key: "pasta", label: t("Pasta"), dishes: ["l-pasta", "l-gnocchi", "l-lasagna", "l-cannelloni", "d-pasta-chicken"] },
+  { key: "light", label: t("Fish, eggs & vegetables"), dishes: ["l-fish", "l-stuffed", "d-tortilla", "d-salad", "d-scramble"] },
+];

@@ -3,27 +3,38 @@
 import { useState } from "react";
 import { t } from "@/shared/i18n";
 import { cn } from "@/shared/lib/cn";
-import { Button, Icon, ProgressBar } from "@/shared/ui";
+import { Button, Icon, ProgressBar, Stepper } from "@/shared/ui";
+import { amountFor, amountOf, proteinOf, recipeOf } from "../domain/amount";
 import type { Dish } from "../domain/dishes";
-import { portions } from "../domain/ingredients";
+import { measured, portions, recipeGrams } from "../domain/ingredients";
 import { MealImage } from "./MealImage";
 
 interface DishDetailProps {
   dish: Dish;
   /** Proteína orientativa de la comida. */
   target: number;
-  /** La variante que ya está elegida hoy, de este plato o de otro. */
-  chosenKey: string | null;
+  /** Con cuál se abre, si no hay una elegida. */
+  initialKey?: string | undefined;
+  /** Lo que ya está elegido hoy, de este plato o de otro. */
+  chosen: { key: string; amount: number | null } | null;
   onBack: () => void;
   /** null: dejar la comida sin elegir. */
-  onChoose: (key: string | null) => void;
+  onChoose: (pick: { optionKey: string; amount: number | null } | null) => void;
 }
 
 /** Un plato abierto: el dibujo, sus variantes, y cuánto lleva de cada cosa la que se está mirando. */
-export function DishDetail({ dish, target, chosenKey, onBack, onChoose }: DishDetailProps) {
-  const [key, setKey] = useState(dish.versions.some((v) => v.key === chosenKey) ? chosenKey : dish.versions[0].key);
+export function DishDetail({ dish, initialKey, target, chosen, onBack, onChoose }: DishDetailProps) {
+  const [key, setKey] = useState(dish.versions.some((v) => v.key === chosen?.key) ? chosen?.key : initialKey);
+  /** Lo que se cambió acá; null: lo ya anotado o lo habitual. */
+  const [edited, setAmount] = useState<number | null>(null);
   const version = dish.versions.find((v) => v.key === key) ?? dish.versions[0];
-  const chosen = version.key === chosenKey;
+  const saved = version.key === chosen?.key ? chosen : null;
+  const amount = edited ?? amountOf(version, saved?.amount);
+  const isSaved = saved !== null && amount === amountOf(version, saved.amount);
+  const { count, step, measure } = version.serving;
+  const protein = proteinOf(version, amount);
+  const recipe = recipeOf(version, amount);
+  const enough = amountFor(version, target);
   return (
     <section aria-label={version.name} className="flex animate-[fade-in_160ms_ease-out] flex-col gap-4">
       <button type="button" onClick={onBack} className="-mt-1 -ml-1 flex min-h-11 cursor-pointer items-center gap-1 self-start text-sm font-semibold text-food">
@@ -37,10 +48,42 @@ export function DishDetail({ dish, target, chosenKey, onBack, onChoose }: DishDe
             <h3 className="font-display text-xl leading-snug font-bold break-words">{version.name}</h3>
             <p className="text-sm text-muted">{dish.why}</p>
           </div>
-          <div className="flex items-center gap-3">
-            <span className="flex-none font-display text-2xl font-bold tabular-nums">{t("{grams} g protein", { grams: version.protein })}</span>
-            <ProgressBar value={Math.min(version.protein, target)} max={target} tone="food" className="flex-1" label={t("Protein for this meal")} />
-          </div>
+          {/* Se puede cambiar cualquiera de los dos: cuánto se come, o a cuánta proteína se quiere llegar. */}
+          <section aria-label={t("How much")} className="flex flex-col gap-2.5 rounded-2xl bg-food-soft p-3 text-food-ink">
+            <div className="grid grid-cols-2 gap-2 xl:grid-cols-1">
+              <Stepper
+                className="bg-surface text-ink"
+                label={measure === "unit" ? t("units") : t("portions")}
+                name={t("How much you eat")}
+                value={amount}
+                step={step}
+                min={step}
+                max={count * 10}
+                onChange={(value) => value !== null && setAmount(value)}
+              />
+              <Stepper
+                className="bg-surface text-ink"
+                label={t("g protein")}
+                name={t("Protein to reach")}
+                value={(version.protein * amount) / count}
+                step={(version.protein * step) / count}
+                min={1}
+                max={version.protein * 10}
+                format={(value) => String(Math.round(value))}
+                onChange={(value) => value !== null && setAmount(amountFor(version, value))}
+              />
+            </div>
+            <ProgressBar value={Math.min(protein, target)} max={target} tone="food" label={t("Protein for this meal")} />
+            <button
+              type="button"
+              aria-pressed={amount === enough}
+              onClick={() => setAmount(enough)}
+              className="flex min-h-11 cursor-pointer items-center gap-2 text-left text-sm font-semibold transition-transform active:scale-[0.98]"
+            >
+              <Icon name={amount === enough ? "check" : "swap"} size={18} className="flex-none" />
+              {t("To reach {grams} g: {amount}", { grams: target, amount: measured(measure, enough) })}
+            </button>
+          </section>
           {dish.versions.length > 1 && (
             <div className="flex flex-col gap-2">
               <h4 className="text-[15px] font-semibold">{t("Ways to make it")}</h4>
@@ -52,7 +95,10 @@ export function DishDetail({ dish, target, chosenKey, onBack, onChoose }: DishDe
                       key={v.key}
                       type="button"
                       aria-pressed={active}
-                      onClick={() => setKey(v.key)}
+                      onClick={() => {
+                        setKey(v.key);
+                        setAmount(null);
+                      }}
                       className={cn(
                         "flex min-h-13 cursor-pointer items-center gap-3 rounded-2xl border-2 bg-bg py-1 pr-3 pl-1 text-left transition-transform active:scale-[0.98]",
                         active ? "border-food" : "border-transparent",
@@ -71,9 +117,10 @@ export function DishDetail({ dish, target, chosenKey, onBack, onChoose }: DishDe
 
         <div className="flex flex-col gap-4">
           <div className="flex flex-col gap-1">
-            <h4 className="text-[15px] font-semibold">{t("What's in it, for one person")}</h4>
+            <h4 className="text-[15px] font-semibold">{t("What's in {amount}", { amount: measured(measure, amount) })}</h4>
+            <p className="text-[13px] text-muted">{t("About {grams} g on the plate", { grams: recipeGrams(recipe) })}</p>
             <ul aria-label={t("Ingredients")} className="flex flex-col divide-y divide-line-soft">
-              {portions(version.recipe).map((portion) => (
+              {portions(recipe).map((portion) => (
                 <li key={portion.key} className="flex items-center gap-3 py-2.5">
                   <span className="flex min-w-0 flex-1 flex-col">
                     <span className="text-[15px] leading-snug font-semibold">{portion.name}</span>
@@ -90,12 +137,12 @@ export function DishDetail({ dish, target, chosenKey, onBack, onChoose }: DishDe
         </div>
       </div>
       <Button
-        variant={chosen ? "secondary" : "primary"}
+        variant={isSaved ? "secondary" : "primary"}
         size="lg"
         className="sticky bottom-0 flex-none shadow-lg lg:bottom-4 xl:w-[calc(50%-0.75rem)] xl:self-end"
-        onClick={() => onChoose(chosen ? null : version.key)}
+        onClick={() => onChoose(isSaved ? null : { optionKey: version.key, amount: amount === count ? null : amount })}
       >
-        {chosen ? t("Take it off today") : t("I'm having this")}
+        {isSaved ? t("Take it off today") : t("I'm having this")}
       </Button>
     </section>
   );

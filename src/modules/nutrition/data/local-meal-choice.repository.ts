@@ -17,6 +17,7 @@ export class LocalMealChoiceRepository implements MealChoiceRepository {
   async choose(date: string, meal: Meal, pick: MealPick | null): Promise<MealChoice> {
     const fields = {
       optionKey: pick && "optionKey" in pick ? pick.optionKey : null,
+      amount: pick && "optionKey" in pick ? (pick.amount ?? null) : null,
       customName: pick && "customName" in pick ? pick.customName : null,
       customProtein: pick && "customName" in pick ? pick.customProtein : null,
     };

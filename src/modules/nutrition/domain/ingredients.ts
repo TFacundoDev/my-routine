@@ -17,9 +17,14 @@ const MEASURES = {
   can: (amount: string, many: boolean) => (many ? t("{amount} cans", { amount }) : t("{amount} can", { amount })),
 };
 
+export type Measure = keyof typeof MEASURES;
+
+/** "3 unidades", "1½ porciones" */
+export const measured = (measure: Measure, amount: number): string => MEASURES[measure](formatAmount(amount), amount > 1);
+
 interface Ingredient {
   name: string;
-  measure: keyof typeof MEASURES;
+  measure: Measure;
   /** Cuánto pesa una medida (en ml si es líquido). */
   grams: number;
   /** Proteína cada 100 g, listo para comer. Valores aproximados de tablas de composición de alimentos. */
@@ -112,6 +117,13 @@ export const INGREDIENTS = {
   pudding: item("Milk pudding", "pot", 110, 3.5, { food: "milk" }),
   iceCream: item("Ice cream", "portion", 70, 3.5, { food: "milk" }),
   wrap: item("Wheat tortilla", "unit", 40, 8),
+  gnocchi: item("Cooked gnocchi", "cup", 150, 4.5),
+  crepe: item("Crepe", "unit", 40, 6.5, { food: "eggs" }),
+  ribs: item("Barbecued ribs", "palm", 100, 24, { food: "beef" }),
+  freshChorizo: item("Grilled chorizo", "unit", 90, 18),
+  sausage: item("Sausage", "unit", 40, 12),
+  longBun: item("Hot dog bun", "unit", 45, 9),
+  butter: item("Butter", "spoon", 12, 0.8, { food: "milk" }),
   sugar: item("Sugar", "spoon", 10, 0),
 } satisfies Record<string, Ingredient>;
 export type IngredientKey = keyof typeof INGREDIENTS;
@@ -145,11 +157,18 @@ export function portions(recipe: Recipe): Portion[] {
   return entries(recipe).map(({ key, amount, ingredient }) => ({
     key,
     name: ingredient.name,
-    measure: MEASURES[ingredient.measure](formatAmount(amount), amount > 1),
+    measure: measured(ingredient.measure, amount),
     weight: `${Math.round((amount * ingredient.grams) / 5) * 5} ${ingredient.liquid ? "ml" : "g"}`,
     protein: Math.round((amount * ingredient.grams * ingredient.protein) / 100),
   }));
 }
+
+/** La misma receta para comer más o menos que lo habitual. */
+export const scaleRecipe = (recipe: Recipe, factor: number): Recipe => Object.fromEntries(entries(recipe).map(({ key, amount }) => [key, amount * factor]));
+
+/** Lo que pesa la comida en el plato, sin contar lo que se toma. */
+export const recipeGrams = (recipe: Recipe): number =>
+  Math.round(entries(recipe).reduce((sum, { amount, ingredient }) => sum + (ingredient.liquid ? 0 : amount * ingredient.grams), 0) / 10) * 10;
 
 export const recipeProtein = (recipe: Recipe): number =>
   Math.round(entries(recipe).reduce((sum, { amount, ingredient }) => sum + (amount * ingredient.grams * ingredient.protein) / 100, 0));

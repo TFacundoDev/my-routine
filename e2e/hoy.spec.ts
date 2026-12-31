@@ -48,6 +48,27 @@ test("un plato muestra sus gramos y se elige en la variante que quieras", async 
   await expect.poll(async () => (await savedRows(page, "mealChoices")).map((m) => m.optionKey)).toEqual(["b-eggs.fried"]);
 });
 
+test("se busca una comida y se elige cuánto: por cantidad o por la proteína a la que querés llegar", async ({ page, start }) => {
+  await start();
+  await page.goto("/comida");
+  // Las empanadas también están en el almuerzo.
+  await page.getByRole("button", { name: /^Lunch/ }).click();
+  await page.getByRole("searchbox", { name: "Search for a meal" }).fill("ham and cheese emp");
+  await page.getByRole("button", { name: /^Ham and cheese empanadas, / }).click();
+  const amount = page.getByLabel("How much you eat");
+  await expect(amount).toHaveValue("3");
+  await page.getByRole("button", { name: "More units" }).click();
+  await expect(amount).toHaveValue("4");
+  await expect(page.getByRole("list", { name: "Ingredients" })).toContainText("4 units");
+  await page.getByLabel("Protein to reach").fill("60");
+  await page.keyboard.press("Tab");
+  const units = Number(await amount.inputValue());
+  expect(units).toBeGreaterThan(4);
+  await page.getByRole("button", { name: "I'm having this" }).click();
+  await expect.poll(async () => (await savedRows(page, "mealChoices")).map((m) => [m.optionKey, m.amount])).toEqual([["d-empanadas.ham", units]]);
+  await expect(page.getByRole("button", { name: /^Lunch/ })).toContainText(`Ham and cheese empanadas (${units} units)`);
+});
+
 test("quitar una comida de la lista no borra lo que ya comiste hoy", async ({ page, start }) => {
   await start({ ownMeals: [entity({ meal: "breakfast", name: "Chipá", protein: 12 })] });
   await (await openBlock(page, "Desayuno")).getByRole("button", { name: /^Chipá/ }).click();

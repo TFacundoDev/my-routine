@@ -1,5 +1,6 @@
 import { existsSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { DISHES, DISH_GROUPS } from "./dishes";
 import { choiceName, currentMeal, mealInSchedule, findMeal, MEALS, proteinForDay, splitName, visibleDishes } from "./meals";
 
 describe("comidas", () => {
@@ -40,8 +41,15 @@ describe("comidas", () => {
   });
 
   it("las claves de opciones no se repiten", () => {
-    const keys = MEALS.flatMap((m) => m.dishes.flatMap((d) => d.versions.map((v) => v.key)));
+    const keys = Object.values(DISHES).flatMap((dishes) => dishes.flatMap((d) => d.versions.map((v) => v.key)));
     expect(new Set(keys).size).toBe(keys.length);
+  });
+
+  it("lo mismo se puede almorzar que cenar, y cada plato está en un solo grupo", () => {
+    const keys = (meal: "lunch" | "dinner") => findMeal(meal).dishes.map((d) => d.key);
+    expect(keys("dinner")[0]).toBe("d-chicken");
+    expect(keys("lunch").sort()).toEqual(keys("dinner").sort());
+    expect(DISH_GROUPS.flatMap((g) => g.dishes).sort()).toEqual(keys("lunch").sort());
   });
 });
 
