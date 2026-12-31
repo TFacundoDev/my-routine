@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { choiceName, currentMeal, mealInSchedule, findMeal, MEALS, proteinForDay, splitName, visibleOptions } from "./meals";
+import { choiceName, currentMeal, mealInSchedule, findMeal, MEALS, proteinForDay, splitName, visibleDishes } from "./meals";
 
 describe("comidas", () => {
   it("tiene las cinco comidas del día", () => {
@@ -8,14 +8,21 @@ describe("comidas", () => {
 
   it("suma solo la proteína de lo que anotaste", () => {
     expect(proteinForDay([])).toBe(0);
-    expect(proteinForDay([{ optionKey: "b-eggs" }, { optionKey: "l-chicken-rice" }, { optionKey: null }])).toBe(73);
+    expect(proteinForDay([{ optionKey: "b-eggs" }, { optionKey: "l-chicken-rice.leg" }, { optionKey: null }])).toBe(78);
   });
 
-  it("oculta las opciones con alimentos que no comés", () => {
-    const breakfast = findMeal("breakfast");
-    const visible = visibleOptions(breakfast, ["eggs"]);
-    expect(visible.some((o) => o.foods.includes("eggs"))).toBe(false);
-    expect(visible.length).toBeGreaterThan(0);
+  it("oculta las variantes con alimentos que no comés, y el plato entero si no queda ninguna", () => {
+    const names = (hidden: string[]) => visibleDishes(findMeal("breakfast"), hidden).map((d) => d.key);
+    expect(names([])).toContain("b-omelette");
+    expect(names(["eggs"])).not.toContain("b-omelette");
+    // Sin huevo, el revuelto no va; las tostadas con queso siguen aunque no comas jamón.
+    const toast = visibleDishes(findMeal("breakfast"), ["ham"]).find((d) => d.key === "b-cheese");
+    expect(toast?.versions.map((v) => v.key)).toEqual(["b-cheese", "b-cheese.spread", "b-cheese.ricotta"]);
+  });
+
+  it("si la de siempre no se puede, muestra la primera variante que sí", () => {
+    const lunch = visibleDishes(findMeal("lunch"), ["fish"]).find((d) => d.key === "l-fish");
+    expect(lunch?.versions[0].key).toBe("l-fish.tuna");
   });
 
   it("elige la comida según la hora", () => {
@@ -27,7 +34,7 @@ describe("comidas", () => {
   });
 
   it("las claves de opciones no se repiten", () => {
-    const keys = MEALS.flatMap((m) => m.options.map((o) => o.key));
+    const keys = MEALS.flatMap((m) => m.dishes.flatMap((d) => d.versions.map((v) => v.key)));
     expect(new Set(keys).size).toBe(keys.length);
   });
 });
@@ -35,7 +42,7 @@ describe("comidas", () => {
 describe("lo que comiste", () => {
   it("algo escrito a mano suma la proteína que anotaste, o nada si no sabés", () => {
     const custom = { optionKey: null, customName: "Empanadas", customProtein: 20 };
-    expect(proteinForDay([custom, { optionKey: "b-eggs" }])).toBe(53);
+    expect(proteinForDay([custom, { optionKey: "b-eggs" }])).toBe(52);
     expect(proteinForDay([{ ...custom, customProtein: null }])).toBe(0);
     expect(choiceName(custom)).toBe("Empanadas");
   });

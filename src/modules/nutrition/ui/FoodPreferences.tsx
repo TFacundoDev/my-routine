@@ -4,7 +4,7 @@ import { useSettings, useUpdateSettings } from "@/modules/settings";
 import { t } from "@/shared/i18n";
 import { cn } from "@/shared/lib/cn";
 import { Icon } from "@/shared/ui";
-import { FOODS } from "../domain/meals";
+import { FOODS } from "../domain/foods";
 
 /** Sección de Ajustes: los alimentos que comés. Los apagados no aparecen en las opciones de comida. */
 export function FoodPreferences() {
