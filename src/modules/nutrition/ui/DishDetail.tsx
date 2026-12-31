@@ -6,8 +6,7 @@ import { cn } from "@/shared/lib/cn";
 import { Button, Icon, ProgressBar } from "@/shared/ui";
 import type { Dish } from "../domain/dishes";
 import { portions } from "../domain/ingredients";
-import { photo } from "../domain/photos";
-import { MealPhoto } from "./MealPhoto";
+import { MealImage } from "./MealImage";
 
 interface DishDetailProps {
   dish: Dish;
@@ -20,12 +19,11 @@ interface DishDetailProps {
   onChoose: (key: string | null) => void;
 }
 
-/** Un plato abierto: la foto, sus variantes, y cuánto lleva de cada cosa la que se está mirando. */
+/** Un plato abierto: el dibujo, sus variantes, y cuánto lleva de cada cosa la que se está mirando. */
 export function DishDetail({ dish, target, chosenKey, onBack, onChoose }: DishDetailProps) {
   const [key, setKey] = useState(dish.versions.some((v) => v.key === chosenKey) ? chosenKey : dish.versions[0].key);
   const version = dish.versions.find((v) => v.key === key) ?? dish.versions[0];
   const chosen = version.key === chosenKey;
-  const { credit, page } = photo(version.photo);
   return (
     <section aria-label={version.name} className="flex animate-[fade-in_160ms_ease-out] flex-col gap-4">
       <button type="button" onClick={onBack} className="-mt-1 -ml-1 flex min-h-11 cursor-pointer items-center gap-1 self-start text-sm font-semibold text-food">
@@ -34,12 +32,7 @@ export function DishDetail({ dish, target, chosenKey, onBack, onChoose }: DishDe
       </button>
       <div className="flex flex-col gap-4 xl:grid xl:grid-cols-2 xl:items-start xl:gap-6">
         <div className="flex flex-col gap-3">
-          <div className="flex flex-col gap-1">
-            <MealPhoto name={version.photo} icon="food" sizes="(min-width: 1024px) 400px, 100vw" className="aspect-[16/10] w-full rounded-2xl" />
-            <a href={page} target="_blank" rel="noopener noreferrer" className="self-end text-xs text-muted">
-              {t("Photo: {credit}", { credit })}
-            </a>
-          </div>
+          <MealImage optionKey={version.key} icon="food" className="aspect-[4/3] w-full rounded-2xl sm:aspect-[16/10]" />
           <div className="flex flex-col gap-0.5">
             <h3 className="font-display text-xl leading-snug font-bold break-words">{version.name}</h3>
             <p className="text-sm text-muted">{dish.why}</p>

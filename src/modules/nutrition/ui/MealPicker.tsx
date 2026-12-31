@@ -35,7 +35,7 @@ export function MealPicker({ date, meal, onClose }: MealPickerProps) {
 }
 
 /**
- * Las opciones de una comida, con su foto y su proteína. Tocar una muestra qué lleva y sus variantes; el círculo la elige
+ * Las opciones de una comida, con su dibujo y su proteína. Tocar una muestra qué lleva y sus variantes; el círculo la elige
  * directo. La última tarjeta sirve para anotar otra cosa. Se usa en Comida y en el bloque de esa comida en Hoy.
  */
 export function MealOptions({ date, meal, onDone }: { date: string; meal: Meal; onDone: () => void }) {
@@ -124,7 +124,7 @@ export function MealOptions({ date, meal, onDone }: { date: string; meal: Meal; 
               protein={shown.protein}
               active={chosen !== undefined}
               icon={MEAL_ICONS[meal]}
-              photo={shown.photo}
+              optionKey={shown.key}
               onOpen={() => setOpen(dish.key)}
               onPick={() => save(chosen ? null : { optionKey: shown.key })}
             />

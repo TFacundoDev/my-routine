@@ -1,3 +1,4 @@
+import { existsSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { choiceName, currentMeal, mealInSchedule, findMeal, MEALS, proteinForDay, splitName, visibleDishes } from "./meals";
 
@@ -31,6 +32,11 @@ describe("comidas", () => {
     expect(currentMeal(16 * 60)).toBe("snack");
     expect(currentMeal(20 * 60 + 30)).toBe("dinner");
     expect(currentMeal(22 * 60)).toBe("dessert");
+  });
+
+  it("cada variante tiene su dibujo", () => {
+    const missing = MEALS.flatMap((m) => m.dishes.flatMap((d) => d.versions.map((v) => v.key))).filter((key) => !existsSync(`public/meals/${key}.webp`));
+    expect(missing).toEqual([]);
   });
 
   it("las claves de opciones no se repiten", () => {

@@ -26,7 +26,6 @@ export const food = {
   "{count} versions": "{count} variantes",
   "Choose {name}": "Elegir {name}",
   "See all the options": "Ver todas las opciones",
-  "Photo: {credit}": "Foto: {credit}",
   "{grams} g protein": "{grams} g proteína",
   "Protein for this meal": "Proteína para esta comida",
   "What's in it, for one person": "Qué lleva, para una persona",

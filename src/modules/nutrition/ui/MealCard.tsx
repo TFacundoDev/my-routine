@@ -2,8 +2,7 @@ import { t } from "@/shared/i18n";
 import { cn } from "@/shared/lib/cn";
 import { Icon, type IconName } from "@/shared/ui";
 import { splitName } from "../domain/meals";
-import type { PhotoKey } from "../domain/photos";
-import { MealPhoto } from "./MealPhoto";
+import { MealImage } from "./MealImage";
 
 interface MealCardProps {
   name: string;
@@ -11,7 +10,8 @@ interface MealCardProps {
   protein: number | null;
   active: boolean;
   icon: IconName;
-  photo?: PhotoKey;
+  /** La variante que se muestra: de ahí sale el dibujo. */
+  optionKey?: string;
   /** Tocar la tarjeta: abre el plato o, en una comida propia, la elige. */
   onOpen: () => void;
   /** Elegirla sin abrirla. */
@@ -19,8 +19,8 @@ interface MealCardProps {
   onRemove?: (() => void) | undefined;
 }
 
-/** Un plato para elegir: la foto con sus gramos de proteína, el nombre y con qué va. Elegido, se llena de color. */
-export function MealCard({ name, detail, protein, active, icon, photo, onOpen, onPick, onRemove }: MealCardProps) {
+/** Un plato para elegir: el dibujo con sus gramos de proteína, el nombre y con qué va. Elegido, se llena de color. */
+export function MealCard({ name, detail, protein, active, icon, optionKey, onOpen, onPick, onRemove }: MealCardProps) {
   const { main, sides } = splitName(name);
   const corner = "absolute top-0.5 right-0.5 flex size-11 cursor-pointer items-center justify-center";
   return (
@@ -36,7 +36,7 @@ export function MealCard({ name, detail, protein, active, icon, photo, onOpen, o
         )}
       >
         <span className="relative w-full">
-          <MealPhoto name={photo} icon={icon} sizes="(min-width: 640px) 240px, 50vw" className="aspect-[4/3] w-full" />
+          <MealImage optionKey={optionKey} icon={icon} className="aspect-[4/3] w-full" />
           <span className="absolute bottom-2 left-2 rounded-full bg-surface px-2.5 py-1 font-display text-base leading-none font-bold text-ink tabular-nums">
             {protein ?? "?"} g
           </span>

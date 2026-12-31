@@ -1,7 +1,7 @@
 /**
  * Service worker mínimo para que la app abra sin conexión.
  * - Páginas: red primero, y si no hay conexión, la última versión guardada.
- * - Archivos estáticos de Next (con hash en el nombre) y fotos de comidas: caché primero.
+ * - Archivos estáticos de Next (con hash en el nombre) y dibujos de comidas (al cambiar uno, subir CACHE): caché primero.
  * Los datos no pasan por acá: viven en IndexedDB.
  */
 const CACHE = "my-routine-v6";
@@ -49,7 +49,7 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  if (url.pathname.startsWith("/_next/static/") || url.pathname.startsWith("/icons/") || url.pathname === "/_next/image" || url.pathname.endsWith(".woff2")) {
+  if (url.pathname.startsWith("/_next/static/") || url.pathname.startsWith("/icons/") || url.pathname.startsWith("/meals/") || url.pathname.endsWith(".woff2")) {
     event.respondWith(
       caches.match(request).then(
         (cached) =>
