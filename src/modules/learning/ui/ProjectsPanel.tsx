@@ -2,7 +2,7 @@
 
 import { useKeptText } from "@/shared/hooks/use-kept-text";
 import { plural, t } from "@/shared/i18n";
-import { AddField, Button, Icon, Sheet, TextField } from "@/shared/ui";
+import { Button, Icon, Sheet, TextField } from "@/shared/ui";
 import { useLearningActions } from "../application/use-learning";
 import { reorder, type Project } from "../domain/learning";
 import { IdeaBar } from "./ConceptBar";
@@ -32,7 +32,7 @@ function projectItem(project: Project): ShelfItem {
   };
 }
 
-/** Tus proyectos con sus ideas. Abajo de la lista se suman todos los que quieras; el botón "+" abre una ventana para uno. */
+/** Tus proyectos con sus ideas. Se suma uno con el botón "+" de la pantalla. */
 export function ProjectsPanel({ projects, adding, onAdding }: ProjectsPanelProps) {
   const actions = useLearningActions();
   const [open, setOpen] = useKeptText("open-project");
@@ -59,17 +59,6 @@ export function ProjectsPanel({ projects, adding, onAdding }: ProjectsPanelProps
             onRename: (name) => actions.saveProject.mutate({ ...project, name }),
             onDelete: () => void removeProject(project),
           }))}
-          footer={
-            <AddField
-              tone="learn"
-              label={t("New project")}
-              addLabel={t("Add the project")}
-              placeholder={t("New project")}
-              onAdd={(name) => actions.addProject.mutate(name)}
-              keep="project"
-              className="bg-surface"
-            />
-          }
         />
       )}
       <Sheet open={adding} onClose={() => onAdding(false)} title={t("New project")}>
