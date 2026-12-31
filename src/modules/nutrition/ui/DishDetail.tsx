@@ -41,6 +41,32 @@ export function DishDetail({ dish, target, chosenKey, onBack, onChoose }: DishDe
             <span className="flex-none font-display text-2xl font-bold tabular-nums">{t("{grams} g protein", { grams: version.protein })}</span>
             <ProgressBar value={Math.min(version.protein, target)} max={target} tone="food" className="flex-1" label={t("Protein for this meal")} />
           </div>
+          {dish.versions.length > 1 && (
+            <div className="flex flex-col gap-2">
+              <h4 className="text-[15px] font-semibold">{t("Ways to make it")}</h4>
+              <div role="group" aria-label={t("Ways to make it")} className="flex flex-col gap-1.5">
+                {dish.versions.map((v) => {
+                  const active = v.key === version.key;
+                  return (
+                    <button
+                      key={v.key}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() => setKey(v.key)}
+                      className={cn(
+                        "flex min-h-13 cursor-pointer items-center gap-3 rounded-2xl border-2 bg-bg py-1 pr-3 pl-1 text-left transition-transform active:scale-[0.98]",
+                        active ? "border-food" : "border-transparent",
+                      )}
+                    >
+                      <MealImage optionKey={v.key} icon="food" className="h-12 w-16 flex-none rounded-xl" />
+                      <span className="min-w-0 flex-1 text-[15px] leading-snug font-semibold">{v.name}</span>
+                      <span className="flex-none font-display text-base font-bold tabular-nums">{v.protein} g</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
         </div>
 
         <div className="flex flex-col gap-4">
@@ -61,37 +87,16 @@ export function DishDetail({ dish, target, chosenKey, onBack, onChoose }: DishDe
               ))}
             </ul>
           </div>
-
-          {dish.versions.length > 1 && (
-            <div className="flex flex-col gap-2">
-              <h4 className="text-[15px] font-semibold">{t("Ways to make it")}</h4>
-              <div role="group" aria-label={t("Ways to make it")} className="flex flex-col gap-1.5">
-                {dish.versions.map((v) => {
-                  const active = v.key === version.key;
-                  return (
-                    <button
-                      key={v.key}
-                      type="button"
-                      aria-pressed={active}
-                      onClick={() => setKey(v.key)}
-                      className={cn(
-                        "flex min-h-13 cursor-pointer items-center gap-3 rounded-2xl border-2 bg-bg px-3 py-2 text-left transition-transform active:scale-[0.98]",
-                        active ? "border-food" : "border-transparent",
-                      )}
-                    >
-                      <span className="min-w-0 flex-1 text-[15px] leading-snug font-semibold">{v.name}</span>
-                      <span className="flex-none font-display text-base font-bold tabular-nums">{v.protein} g</span>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          )}
-          <Button variant={chosen ? "secondary" : "primary"} size="lg" onClick={() => onChoose(chosen ? null : version.key)}>
-            {chosen ? t("Take it off today") : t("I'm having this")}
-          </Button>
         </div>
       </div>
+      <Button
+        variant={chosen ? "secondary" : "primary"}
+        size="lg"
+        className="sticky bottom-0 flex-none shadow-lg lg:bottom-4 xl:w-[calc(50%-0.75rem)] xl:self-end"
+        onClick={() => onChoose(chosen ? null : version.key)}
+      >
+        {chosen ? t("Take it off today") : t("I'm having this")}
+      </Button>
     </section>
   );
 }
