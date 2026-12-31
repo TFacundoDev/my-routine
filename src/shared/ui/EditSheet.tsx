@@ -1,3 +1,4 @@
+import type { Ref } from "react";
 import { t } from "@/shared/i18n";
 import { cn } from "../lib/cn";
 import { Button } from "./Button";
@@ -12,12 +13,15 @@ interface HeroInputProps {
   tone: Tone;
   placeholder?: string;
   autoFocus?: boolean;
+  /** "none" para lo que se escribe en otro idioma o sin mayúscula. */
+  autoCapitalize?: "none";
+  ref?: Ref<HTMLTextAreaElement>;
   onBlur?: () => void;
   className?: string;
 }
 
 /** El nombre de lo que se edita, en grande y sobre el color de su sección. El lápiz avisa que se puede tocar. */
-export function HeroInput({ label, value, onChange, tone, placeholder, autoFocus, onBlur, className = "rounded-2xl px-5 py-4" }: HeroInputProps) {
+export function HeroInput({ label, value, onChange, tone, placeholder, autoFocus, autoCapitalize, ref, onBlur, className = "rounded-2xl px-5 py-4" }: HeroInputProps) {
   return (
     <label
       className={cn(
@@ -28,7 +32,9 @@ export function HeroInput({ label, value, onChange, tone, placeholder, autoFocus
     >
       {/* textarea y no input: un nombre largo pasa al renglón de abajo en vez de cortarse. Enter guarda. */}
       <textarea
+        ref={ref}
         rows={1}
+        autoCapitalize={autoCapitalize}
         aria-label={label}
         value={value}
         autoFocus={autoFocus}

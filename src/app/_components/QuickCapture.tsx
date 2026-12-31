@@ -2,69 +2,42 @@
 
 import { useState } from "react";
 import { AddWord } from "@/modules/english";
-import { LearningCaptureForm } from "@/modules/learning";
+import { LEARNING_KINDS, LearningCaptureForm, useHasTopics, type LearningKind } from "@/modules/learning";
+import { useKeptText } from "@/shared/hooks/use-kept-text";
 import { t } from "@/shared/i18n";
-import { Fab, Icon, Sheet, type IconName } from "@/shared/ui";
+import { Fab, KindTiles, Sheet } from "@/shared/ui";
 
-type Step = "choose" | "word" | "learning" | "idea";
-
-/**
- * Botón "+" de Hoy: anotar rápido una palabra de inglés o algo para aprender
- * (un tema nuevo o un concepto dentro de un tema), sin salir de Hoy.
- */
+/** Botón "+" de Hoy: anotar una palabra, una idea o algo para aprender, sin salir de Hoy. */
 export function QuickCapture() {
-  const [step, setStep] = useState<Step | null>(null);
-  const close = () => setStep(null);
-  const title = step === "word" ? t("Add a word") : step === "learning" ? t("Add something to learn") : step === "idea" ? t("Project idea") : t("What do you want to add?");
-
+  const [open, setOpen] = useState(false);
   return (
     <>
-      <Fab label={t("Add something")} onClick={() => setStep("choose")} />
-      <Sheet open={step !== null} onClose={close} title={title}>
-        {step === "choose" && (
-          <div className="flex flex-col gap-2">
-            <Choice icon="talk" title={t("English word")} text={t("Save it now, complete it later.")} onClick={() => setStep("word")} />
-            <Choice icon="learn" title={t("Something to learn")} text={t("A new topic, or a concept in a topic.")} onClick={() => setStep("learning")} />
-            <Choice icon="edit" title={t("Project idea")} text={t("A change or something to add.")} onClick={() => setStep("idea")} />
-          </div>
-        )}
-        {step === "word" && (
-          <div className="flex flex-col gap-3">
-            <BackButton onClick={() => setStep("choose")} />
-            <AddWord />
-          </div>
-        )}
-        {step === "learning" && <LearningCaptureForm onBack={() => setStep("choose")} onDone={close} />}
-        {step === "idea" && <LearningCaptureForm defaultTarget="idea" onBack={() => setStep("choose")} onDone={close} />}
+      <Fab label={t("Add something")} onClick={() => setOpen(true)} />
+      <Sheet open={open} onClose={() => setOpen(false)} title={t("Add something")}>
+        <Capture />
       </Sheet>
     </>
   );
 }
 
-function Choice({ icon, title, text, onClick }: { icon: IconName; title: string; text: string; onClick: () => void }) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className="flex min-h-16 cursor-pointer items-center gap-3 rounded-2xl border border-line bg-surface px-3.5 py-3 text-left hover:bg-surface-muted"
-    >
-      <span className="flex size-10 flex-none items-center justify-center rounded-xl bg-accent-soft text-accent-ink">
-        <Icon name={icon} size={22} />
-      </span>
-      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <span className="text-[15px] font-semibold">{title}</span>
-        <span className="text-[13px] text-muted">{text}</span>
-      </span>
-      <Icon name="chevronRight" size={18} className="flex-none text-muted" />
-    </button>
-  );
-}
+const LEARNING: LearningKind[] = ["idea", "concept", "topic"];
 
-function BackButton({ onClick }: { onClick: () => void }) {
+/** Arriba se elige qué; abajo, sus campos. Abre en lo último que agregaste. */
+function Capture() {
+  const hasTopics = useHasTopics();
+  const [kept, setKind] = useKeptText("add-kind");
+  // Sin temas, un concepto no tiene dónde ir.
+  const learning = LEARNING.filter((kind) => kind !== "concept" || hasTopics);
+  const kind = learning.find((k) => k === kept);
   return (
-    <button type="button" onClick={onClick} className="-ml-1 flex min-h-11 cursor-pointer items-center gap-1 self-start text-sm font-semibold text-accent">
-      <Icon name="chevronLeft" size={18} />
-      {t("Back")}
-    </button>
+    <div className="flex flex-col gap-4">
+      <KindTiles<LearningKind | "word">
+        label={t("What it is")}
+        value={kind ?? "word"}
+        onChange={setKind}
+        kinds={[{ value: "word", label: t("Word"), icon: "talk", tone: "accent" }, ...learning.map((k) => LEARNING_KINDS[k])]}
+      />
+      {kind ? <LearningCaptureForm kind={kind} /> : <AddWord />}
+    </div>
   );
 }

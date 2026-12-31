@@ -3,7 +3,7 @@
 import { useRef, useState } from "react";
 import { t } from "@/shared/i18n";
 import { whenSaved } from "@/shared/query/when-saved";
-import { Button, Icon, TextField } from "@/shared/ui";
+import { HeroInput, Icon, JustAdded, SheetActions, TextField } from "@/shared/ui";
 import { isDictionaryAvailable } from "../application/use-dictionary";
 import { useWordMutations } from "../application/use-english";
 import type { Word } from "../domain/english";
@@ -16,7 +16,7 @@ import { MeaningPicker } from "./MeaningPicker";
  */
 export function AddWord({ onAdded }: { onAdded?: (word: Word) => void }) {
   const { add, remove } = useWordMutations();
-  const field = useRef<HTMLInputElement>(null);
+  const field = useRef<HTMLTextAreaElement>(null);
   const [text, setText] = useState("");
   const [translation, setTranslation] = useState("");
   /** La palabra de la que se están viendo los significados. */
@@ -41,22 +41,20 @@ export function AddWord({ onAdded }: { onAdded?: (word: Word) => void }) {
         });
       }}
     >
-      <label className="flex flex-col gap-1 text-[13px] font-medium text-muted">
-        {t("English word or phrase")}
-        <input
-          ref={field}
-          placeholder={t("e.g. bottleneck")}
-          autoCapitalize="none"
-          autoFocus
-          value={text}
-          onChange={(e) => {
-            setText(e.target.value);
-            // Los significados a la vista son de la palabra de antes.
-            setLookingUp(null);
-          }}
-          className="h-12 w-full rounded-xl border border-line bg-surface px-3 text-base text-ink placeholder:text-muted"
-        />
-      </label>
+      <HeroInput
+        ref={field}
+        tone="accent"
+        label={t("English word or phrase")}
+        placeholder={t("e.g. bottleneck")}
+        autoCapitalize="none"
+        autoFocus
+        value={text}
+        onChange={(value) => {
+          setText(value);
+          // Los significados a la vista son de la palabra de antes.
+          setLookingUp(null);
+        }}
+      />
       <div className="flex flex-col gap-1">
         <TextField label={t("Meaning (optional)")} placeholder={t("In Spanish")} value={translation} onChange={(e) => setTranslation(e.target.value)} />
         {isDictionaryAvailable() && word && lookingUp !== word && (
@@ -67,24 +65,16 @@ export function AddWord({ onAdded }: { onAdded?: (word: Word) => void }) {
         )}
       </div>
       {lookingUp === word && word && <MeaningPicker word={word} translation={translation} onChange={setTranslation} />}
-      <Button type="submit" variant="primary" size="lg" disabled={!word}>
-        {t("Add")}
-      </Button>
+      <SheetActions saveLabel={t("Add")} disabled={!word} />
       {last && (
-        <p role="status" className="flex min-h-10 items-center gap-2 text-sm text-muted">
-          <Icon name="check" size={16} strokeWidth={3} className="flex-none text-ok" />
-          <span className="min-w-0 flex-1 truncate">{t("“{word}” saved", { word: last.word })}</span>
-          <button
-            type="button"
-            onClick={() => {
-              remove.mutate(last.id);
-              setLast(null);
-            }}
-            className="min-h-10 flex-none cursor-pointer px-1 font-semibold text-accent"
-          >
-            {t("Undo")}
-          </button>
-        </p>
+        <JustAdded
+          onUndo={() => {
+            remove.mutate(last.id);
+            setLast(null);
+          }}
+        >
+          {t("“{word}” saved", { word: last.word })}
+        </JustAdded>
       )}
     </form>
   );

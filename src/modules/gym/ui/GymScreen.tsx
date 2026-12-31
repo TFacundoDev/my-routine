@@ -8,6 +8,7 @@ import { weekdayIndex } from "@/shared/lib/dates";
 import { Button, Icon, PageHeader, type IconName } from "@/shared/ui";
 import { defaultWeekday, resolvePlanForDate, useDaySets, useExampleRoutine, useRoutine } from "../application/use-workout";
 import { nextPlanAfter, trainingDay } from "../domain/plan";
+import { MoveDay } from "./MoveDay";
 import { RoutineSetup } from "./RoutineSetup";
 import { TrainingTips } from "./TrainingTips";
 import { WorkoutPlayer } from "./WorkoutPlayer";
@@ -20,6 +21,7 @@ export function GymScreen() {
   const exampleRoutine = useExampleRoutine();
   const [weekdayChoice, setWeekdayChoice] = useState<number | null>(null);
   const [editing, setEditing] = useState(false);
+  const [moving, setMoving] = useState(false);
   const [tipsOpen, setTipsOpen] = useState(false);
 
   if (!routine || isPending) return <p className="pt-10 text-sm text-muted">{t("Loading…")}</p>;
@@ -107,6 +109,11 @@ export function GymScreen() {
         // key: cada día arranca en su primer ejercicio pendiente.
         <WorkoutPlayer key={plan.weekday} date={date} plan={plan} />
       )}
+      <Button variant="link" className="self-start text-muted" onClick={() => setMoving(true)}>
+        <Icon name="swap" size={16} />
+        {t("Move to another day")}
+      </Button>
+      <MoveDay open={moving} onClose={() => setMoving(false)} day={plan} routine={routine} onMoved={setWeekdayChoice} />
       <TrainingTips open={tipsOpen} onClose={() => setTipsOpen(false)} />
     </div>
   );

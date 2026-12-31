@@ -1,5 +1,5 @@
 import { ROUTINE_ID } from "../src/modules/gym/domain/plan";
-import { doneBlock, entity, expect, openBlock, settings, test } from "./fixtures";
+import { doneBlock, entity, expect, isDesktop, openBlock, savedRows, settings, test } from "./fixtures";
 
 const routine = {
   ...entity({}),
@@ -33,6 +33,19 @@ test("agregar una comida propia y elegirla marca el bloque, y queda guardada", a
   await again.getByLabel("What meal").fill("chipá con MATE");
   await expect(again.getByText("It's already on your list.")).toBeVisible();
   await expect(again.getByRole("button", { name: "Add to Breakfast" })).toBeDisabled();
+});
+
+test("un plato muestra sus gramos y se elige en la variante que quieras", async ({ page, start }) => {
+  await start();
+  await page.goto("/comida");
+  // En la compu el desayuno ya está abierto.
+  if (!isDesktop(page)) await page.getByRole("button", { name: /^Breakfast/ }).click();
+  await page.getByRole("button", { name: /^3 scrambled eggs/ }).click();
+  const dish = page.getByRole("region", { name: /^3 scrambled eggs/ });
+  await expect(dish.getByRole("list", { name: "Ingredients" })).toContainText("150 g");
+  await dish.getByRole("button", { name: /^3 fried eggs/ }).click();
+  await page.getByRole("button", { name: "I'm having this" }).click();
+  await expect.poll(async () => (await savedRows(page, "mealChoices")).map((m) => m.optionKey)).toEqual(["b-eggs.fried"]);
 });
 
 test("quitar una comida de la lista no borra lo que ya comiste hoy", async ({ page, start }) => {

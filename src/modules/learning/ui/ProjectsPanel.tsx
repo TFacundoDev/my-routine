@@ -2,7 +2,7 @@
 
 import { useKeptText } from "@/shared/hooks/use-kept-text";
 import { plural, t } from "@/shared/i18n";
-import { Button, Icon, Sheet, TextField } from "@/shared/ui";
+import { Button, HeroInput, Icon, Sheet, SheetActions } from "@/shared/ui";
 import { useLearningActions } from "../application/use-learning";
 import { reorder, type Project } from "../domain/learning";
 import { IdeaBar } from "./ConceptBar";
@@ -86,10 +86,8 @@ function NewProject({ onAdd }: { onAdd: (name: string) => void }) {
         setName("");
       }}
     >
-      <TextField label={t("Name")} placeholder={t("e.g. my first app")} autoFocus value={name} onChange={(e) => setName(e.target.value)} />
-      <Button type="submit" variant="primary" size="lg" disabled={!name.trim()}>
-        {t("Add")}
-      </Button>
+      <HeroInput tone="learn" label={t("Name")} placeholder={t("e.g. my first app")} autoFocus value={name} onChange={setName} />
+      <SheetActions saveLabel={t("Add")} disabled={!name.trim()} />
     </form>
   );
 }

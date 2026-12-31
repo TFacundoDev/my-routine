@@ -184,4 +184,7 @@ export const gym = {
   "if it's the joint and not the muscle, change the exercise": "si es la articulación y no el músculo, cambiá el ejercicio",
   Weeks: "Semanas",
   "in a row beat one perfect day": "seguidas rinden más que un día perfecto",
+
+  Rest: "Descanso",
+  "{focus} is now on {day}": "{focus} pasó al {day}",
 } as const;

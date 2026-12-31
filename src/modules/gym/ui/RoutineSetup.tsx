@@ -7,6 +7,7 @@ import { Button, Icon, useConfirm } from "@/shared/ui";
 import { useExampleRoutine, useRoutine, useSaveRoutine } from "../application/use-workout";
 import { TRAINING_WEEKDAYS, trainingDay } from "../domain/plan";
 import { DayEditor } from "./DayEditor";
+import { MoveDay } from "./MoveDay";
 
 /**
  * Armar la rutina: los días de la semana arriba (tocar uno con + lo suma, los demás se eligen para editar)
@@ -18,6 +19,7 @@ export function RoutineSetup({ initialWeekday }: { initialWeekday?: number }) {
   const saveRoutine = useSaveRoutine();
   const exampleRoutine = useExampleRoutine();
   const [weekdayChoice, setWeekdayChoice] = useState<number | null>(initialWeekday ?? null);
+  const [moving, setMoving] = useState(false);
   if (!routine) return <p className="text-sm text-muted">{t("Loading…")}</p>;
   const days = routine;
   const day = days.find((d) => d.weekday === weekdayChoice) ?? days[0];
@@ -71,6 +73,10 @@ export function RoutineSetup({ initialWeekday }: { initialWeekday?: number }) {
         <>
           <DayEditor key={day.weekday} day={day} onChange={(next) => saveRoutine.mutate(days.map((d) => (d.weekday === next.weekday ? next : d)))} />
           <div className="flex flex-wrap justify-between gap-x-4">
+            <Button variant="link" onClick={() => setMoving(true)}>
+              <Icon name="swap" size={16} />
+              {t("Move to another day")}
+            </Button>
             <Button variant="link" className="text-muted" onClick={() => void removeDay(day)}>
               <Icon name="trash" size={16} />
               {t("Remove {day}", { day: midSentence(day.name) })}
@@ -79,6 +85,7 @@ export function RoutineSetup({ initialWeekday }: { initialWeekday?: number }) {
               {t("Use the example")}
             </Button>
           </div>
+          <MoveDay open={moving} onClose={() => setMoving(false)} day={day} routine={days} onMoved={setWeekdayChoice} />
         </>
       )}
     </div>

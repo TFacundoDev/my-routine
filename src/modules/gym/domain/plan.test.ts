@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { changeExerciseName, exerciseOptions, newExercise, nextPlanAfter, shortFocus, trainingDay } from "./plan";
+import { changeExerciseName, exerciseOptions, moveDay, newExercise, nextPlanAfter, shortFocus, trainingDay } from "./plan";
 
 describe("próximo día de la rutina", () => {
   const days = [trainingDay(0), trainingDay(2), trainingDay(4)];
@@ -25,6 +25,28 @@ describe("cambiar un ejercicio", () => {
     expect(changeExerciseName(bench, "Press de Facu", "Mancuernas")).toMatchObject({ exercise: { key: bench.key, name: "Press de Facu", alternatives: [] }, replacement: null });
     // Un reemplazo viejo que ya no está entre los parecidos no se pierde al cambiar solo las series.
     expect(changeExerciseName(bench, "Otro viejo", "Otro viejo")).toEqual({ exercise: bench, replacement: "Otro viejo" });
+  });
+});
+
+describe("pasar un entrenamiento a otro día", () => {
+  const plan = (weekday: number, focus: string) => ({ ...trainingDay(weekday), focus, exercises: [newExercise(focus)] });
+  const days = [plan(0, "Pecho"), plan(2, "Piernas")];
+  const summary = (list: typeof days) => list.map((d) => [d.weekday, d.name, d.focus, d.exercises[0]?.name]);
+
+  it("a un día libre: el de antes queda libre", () => {
+    expect(summary(moveDay(days, 0, 3))).toEqual([
+      [2, trainingDay(2).name, "Piernas", "Piernas"],
+      [3, trainingDay(3).name, "Pecho", "Pecho"],
+    ]);
+  });
+
+  it("a un día con entrenamiento: cambian de lugar, y moverlo de vuelta lo deja como estaba", () => {
+    const swapped = moveDay(days, 0, 2);
+    expect(summary(swapped)).toEqual([
+      [0, trainingDay(0).name, "Piernas", "Piernas"],
+      [2, trainingDay(2).name, "Pecho", "Pecho"],
+    ]);
+    expect(moveDay(swapped, 2, 0)).toEqual(days);
   });
 });
 

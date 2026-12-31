@@ -1,4 +1,4 @@
-import { entity, expect, settings, test } from "./fixtures";
+import { entity, expect, savedRows, settings, test } from "./fixtures";
 
 test("Ajustes es un mosaico: cada sección se abre y se vuelve", async ({ page, start, isMobile }) => {
   await start();
@@ -120,4 +120,38 @@ test("entrenando se ven otras opciones, y un ejercicio se reemplaza desde la edi
   await page.getByRole("button", { name: /The one in your routine/ }).click();
   await page.getByRole("button", { name: "Save" }).click();
   await expect(page.getByRole("region", { name: "Barbell bench press" })).toBeVisible();
+});
+
+test("todo lo de un día de gym pasa a otro, y se puede deshacer", async ({ page, start }) => {
+  await start();
+  await page.goto("/gym");
+  await page.getByRole("button", { name: "Use an example" }).click();
+  const days = async () => ((await savedRows(page, "routines"))[0]?.days as Array<{ weekday: number; focus: string }>).map((d) => `${d.weekday} ${d.focus.split(":")[0]}`);
+  await page.getByRole("button", { name: "Move to another day" }).click();
+  await page
+    .getByRole("dialog", { name: "Move Monday to…" })
+    .getByRole("button", { name: /^Tuesday/ })
+    .click();
+  await expect.poll(days).toEqual(["1 Push", "2 Legs & core", "4 Pull"]);
+  // Si el otro día tiene algo, cambian de lugar.
+  await page.getByRole("button", { name: "Move to another day" }).click();
+  await page
+    .getByRole("dialog", { name: "Move Tuesday to…" })
+    .getByRole("button", { name: /^Friday/ })
+    .click();
+  await expect.poll(days).toEqual(["1 Pull", "2 Legs & core", "4 Push"]);
+  await page.getByRole("button", { name: "Undo" }).click();
+  await expect.poll(days).toEqual(["1 Push", "2 Legs & core", "4 Pull"]);
+});
+
+test("en un horario por día, todo lo de un día pasa a otro", async ({ page, start }) => {
+  await start();
+  await page.goto("/ajustes#schedule");
+  await page.getByRole("button", { name: "One per day" }).click();
+  await page.getByRole("button", { name: "Move to another day" }).click();
+  await page.getByRole("dialog", { name: "Move Mon to…" }).getByRole("button", { name: /^Sat/ }).click();
+  const week = async () => ((await savedRows(page, "settings"))[0]?.stages as Array<{ week: unknown[][] }>)[0]?.week.map((d) => d.length);
+  await expect.poll(week).toEqual([0, 6, 6, 6, 6, 6]);
+  await page.getByRole("button", { name: "Undo" }).click();
+  await expect.poll(week).toEqual([6, 6, 6, 6, 6, 0]);
 });
