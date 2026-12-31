@@ -9,9 +9,10 @@ import { Button, CheckButton, Icon } from "@/shared/ui";
 import { useActivities, useActivityMutations, useEnglishDay, useToggleEnglish } from "../application/use-english";
 import { CATEGORIES, DEFAULT_ACTIVITIES, type Activity, type ActivityCategory } from "../domain/activities";
 import { CATEGORY_ICONS } from "./category-icons";
+import { PracticeSites } from "./PracticeSites";
 
 /**
- * Los tipos de práctica como botones: el que ya hiciste hoy queda en verde. Tocar uno muestra sus actividades.
+ * Los tipos de práctica como botones: el que ya hiciste hoy queda en verde. Tocar uno muestra sus actividades y, en Idiomas, juegos y páginas.
  * Dentro del bloque de Hoy (`inset`) arranca abierto en lo primero que falta; en Idiomas, cerrado.
  */
 export function ActivitiesPanel({ inset = false }: { inset?: boolean }) {
@@ -75,6 +76,7 @@ export function ActivitiesPanel({ inset = false }: { inset?: boolean }) {
               {t("Add suggested activities")}
             </Button>
           )}
+          {!inset && <PracticeSites category={open} />}
         </div>
       )}
     </div>

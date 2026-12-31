@@ -222,3 +222,14 @@ test.describe("escuchar en inglés", () => {
     expect(await spoken(page)).toEqual([]);
   });
 });
+
+test("cada tipo de práctica tiene juegos y páginas, que se abren aparte", async ({ page, start }) => {
+  await start();
+  await page.goto("/idiomas");
+  for (const name of ["Listen", "Speak", "Write", "Words"]) {
+    await page.getByRole("group", { name: "Practice types" }).getByRole("button", { name, exact: true }).click();
+    const links = page.getByRole("region", { name: "Games and sites" }).getByRole("link");
+    await expect(links).toHaveCount(3);
+    await expect(links.first()).toHaveAttribute("target", "_blank");
+  }
+});
