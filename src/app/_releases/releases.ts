@@ -28,6 +28,20 @@ import type { Release } from "./release";
  */
 export const RELEASES: readonly [Release, ...Release[]] = [
   {
+    version: "1.8.0",
+    date: "2026-12-31",
+    changes: [
+      {
+        kind: "new",
+        en: "Every meal has a drawing, its ingredients in grams and other ways to make it.",
+        es: "Cada comida tiene su dibujo, los gramos y otras formas de hacerla.",
+      },
+      { kind: "new", en: "Move a whole day of your routine to another day.", es: "Pasá todo un día de tu rutina a otro día." },
+      { kind: "new", en: "Games and sites to practice each part of English.", es: "Juegos y páginas para practicar cada parte del inglés." },
+      { kind: "better", en: "The + button is faster: pick what, write, and keep adding.", es: "El botón + es más rápido: elegís qué, escribís y seguís sumando." },
+    ],
+  },
+  {
     version: "1.7.1",
     date: "2026-12-31",
     changes: [{ kind: "better", en: "Categories, topics and projects are added with the + button.", es: "Las categorías, los temas y los proyectos se agregan con el botón +." }],
