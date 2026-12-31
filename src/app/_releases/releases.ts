@@ -28,6 +28,15 @@ import type { Release } from "./release";
  */
 export const RELEASES: readonly [Release, ...Release[]] = [
   {
+    version: "1.9.0",
+    date: "2026-12-31",
+    changes: [
+      { kind: "new", en: "Stews, barbecue, gnocchi, lasagna, soups and many more meals.", es: "Guisos, asado, ñoquis, lasaña, sopas y muchas comidas más." },
+      { kind: "new", en: "Say how much you eat, or see how much you need for your protein.", es: "Anotá cuánto comés, o mirá cuánto necesitás para tu proteína." },
+      { kind: "better", en: "Search meals, and have any lunch for dinner or the other way round.", es: "Buscá comidas, y elegí las mismas para el almuerzo y la cena." },
+    ],
+  },
+  {
     version: "1.8.0",
     date: "2026-12-31",
     changes: [
