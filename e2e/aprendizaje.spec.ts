@@ -229,26 +229,32 @@ test("lo que se estaba escribiendo sigue ahí al volver", async ({ page, start }
   await expect(idea).toHaveValue("");
 });
 
-test("se suman categorías, temas y proyectos uno atrás del otro", async ({ page, start }) => {
+test("se suman todas las categorías, temas y proyectos que quieras", async ({ page, start }) => {
   await start(learning());
   await page.goto("/aprendizaje/temas");
-  for (const name of ["Frontend", "Redes", "Bases"]) {
-    await page.getByLabel("New category").fill(name);
+  const add = async (kind: string, name: string) => {
+    await page.getByRole("button", { name: "Add a category, topic or concept" }).click();
+    const sheet = page.getByRole("dialog", { name: "Add something to learn" });
+    await sheet.getByRole("button", { name: kind, exact: true }).click();
+    await sheet.getByRole("textbox").fill(name);
     await page.keyboard.press("Enter");
+    await expect(sheet).toHaveCount(0);
+  };
+  for (const name of ["Frontend", "Redes", "Bases"]) {
+    await add("Category", name);
     await expect(page.getByRole("button", { name: `${name} 0 topics` })).toBeVisible();
   }
+  // Un tema va a la categoría que está abierta.
   await page.getByRole("button", { name: /^Frontend/ }).click();
-  for (const name of ["React", "CSS"]) {
-    await page.getByLabel("New topic").fill(name);
-    await page.keyboard.press("Enter");
-  }
+  for (const name of ["React", "CSS"]) await add("Topic", name);
   await expect(page.getByRole("button", { name: "Frontend 2 topics" })).toBeVisible();
 
   await page.goto("/aprendizaje/proyectos");
   for (const name of ["CVA", "Juntada"]) {
-    await page.getByLabel("New project").fill(name);
+    await page.getByRole("button", { name: "Add a project" }).click();
+    await page.getByLabel("Name", { exact: true }).fill(name);
     await page.keyboard.press("Enter");
-    await expect(page.getByRole("list", { name: "Projects" }).getByRole("button", { name })).toBeVisible();
+    await expect(page.getByRole("list", { name: "Projects" }).getByRole("button", { name, exact: true })).toBeVisible();
   }
 });
 

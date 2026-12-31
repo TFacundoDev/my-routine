@@ -99,7 +99,7 @@ export function TopicsScreen() {
 
       <Fab tone="learn" label={t("Add a category, topic or concept")} onClick={() => setCapture(true)} />
       <Sheet open={capture} onClose={() => setCapture(false)} title={t("Add something to learn")}>
-        {capture && <LearningCaptureForm defaultTarget={topics.length > 0 ? "concept" : "topic"} defaultCategoryId={viewing?.id ?? null} onDone={() => setCapture(false)} />}
+        {capture && <LearningCaptureForm defaultCategoryId={viewing?.id ?? null} onDone={() => setCapture(false)} />}
       </Sheet>
       <TopicSheet topic={topics.find((t) => t.id === topicId) ?? null} topics={topics} categories={categories} items={items} onClose={() => setTopicId(null)} />
     </div>

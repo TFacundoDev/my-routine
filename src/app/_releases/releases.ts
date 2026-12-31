@@ -28,6 +28,11 @@ import type { Release } from "./release";
  */
 export const RELEASES: readonly [Release, ...Release[]] = [
   {
+    version: "1.7.1",
+    date: "2026-12-31",
+    changes: [{ kind: "better", en: "Categories, topics and projects are added with the + button.", es: "Las categorías, los temas y los proyectos se agregan con el botón +." }],
+  },
+  {
     version: "1.7.0",
     date: "2026-12-31",
     changes: [

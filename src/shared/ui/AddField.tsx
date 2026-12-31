@@ -42,17 +42,15 @@ interface AddFieldProps {
   onPaste?: (event: ClipboardEvent<HTMLInputElement>) => void;
   /** Con un nombre propio, lo que quedó a medio escribir sigue ahí al volver. */
   keep?: string;
-  /** El fondo, si no va adentro de una tarjeta. */
-  className?: string;
 }
 
 /** Un renglón más de la lista donde se escribe algo nuevo. Enter o el botón (que aparece al escribir) lo suman. */
-export function AddField({ tone, label, addLabel, placeholder, onAdd, onPaste, keep, className = "bg-bg" }: AddFieldProps) {
+export function AddField({ tone, label, addLabel, placeholder, onAdd, onPaste, keep }: AddFieldProps) {
   const [text, setText] = useKeptText(keep);
   const empty = !text.trim();
   return (
     <form
-      className={cn("flex min-h-13 items-center rounded-2xl pr-1", className)}
+      className="flex min-h-13 items-center rounded-2xl bg-bg pr-1"
       onSubmit={(e) => {
         e.preventDefault();
         if (empty) return;

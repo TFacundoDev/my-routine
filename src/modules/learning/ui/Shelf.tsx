@@ -44,8 +44,6 @@ interface ShelfProps {
   renderCard?: (id: string) => ReactNode;
   /** Una carpeta más que aparece solo mientras se arrastra una tarjeta, para poder soltarla ahí. */
   whileLifted?: ShelfItem | undefined;
-  /** Va debajo de la lista. */
-  footer?: ReactNode;
 }
 
 /**
@@ -86,7 +84,7 @@ function useFolders({ items, whileLifted, onMove }: InnerProps) {
 }
 
 function StackedShelf(props: InnerProps) {
-  const { label, open, onOpen, footer } = props;
+  const { label, open, onOpen } = props;
   const { shown, sortable, step } = useFolders(props);
   return (
     <div className="flex flex-col gap-2">
@@ -114,13 +112,12 @@ function StackedShelf(props: InnerProps) {
           })}
         </ul>
       </SortableContext>
-      {footer}
     </div>
   );
 }
 
 function SideShelf(props: InnerProps) {
-  const { label, items, open, onOpen, footer } = props;
+  const { label, items, open, onOpen } = props;
   const { shown, sortable, step } = useFolders(props);
   const selected = items.find((i) => i.id === open) ?? items[0];
   return (
@@ -142,7 +139,6 @@ function SideShelf(props: InnerProps) {
             })}
           </ul>
         </SortableContext>
-        {footer}
       </div>
       {selected && (
         <section key={selected.id} aria-labelledby="shelf-title" className="flex animate-[fade-in_160ms_ease-out] flex-col gap-4 rounded-3xl bg-surface p-5">
